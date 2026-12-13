@@ -75,13 +75,13 @@ Dependencies: none; target METHOD.md.
   [PR #8](https://github.com/guillaumeboileaupro/RALPS/pull/8) is merged. The source-layout check passed and
   the Codex review had no findings. CI does not run the Rust or Python tests. CUDA was not run.
 
-- [ ] P01.5 Derive work/span and traffic bounds
+- [x] P01.5 Derive work/span and traffic bounds
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for derive work/span and traffic bounds.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `cebc268` plus the P01.5 changes: `tests/cost_bounds_contract.rs`
   passed (4 tests). It counts key accesses for 800 combinations of input and configuration and
@@ -90,15 +90,26 @@ Dependencies: none; target METHOD.md.
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
   The span and time bounds are derived but not tested. No performance was measured.
   Applied numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #9](https://github.com/guillaumeboileaupro/RALPS/pull/9) is merged. The source-layout check passed. The
+  Codex review had one finding on the rejected-root span. Commit `59e73fb` fixed it, and Codex did not
+  review that commit. CI does not run the Rust or Python tests. CUDA was not run.
 
 - [ ] P01.6 Review radix/sample sort prior art
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for review radix/sample sort prior art.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for review radix/sample sort prior art.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `0c91d8c` plus the P01.6 changes: `docs/research/13-prior-art.md`
+  reviews 16 sources and records how each one was accessed. `tests/float_prefix_grid_contract.rs`
+  passed (3 tests) for Lemma 11. `cargo fmt --all -- --check`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (29 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
+  The search was targeted, not systematic. Repeat it before any novelty claim.
+  Applied numeric correctness, benchmark integrity and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P02 - Workspace
 

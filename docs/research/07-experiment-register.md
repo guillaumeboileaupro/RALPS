@@ -11,6 +11,6 @@
 | E07 | Correctness | Differential results |
 | E08 | Distribution robustness | Full matrix |
 | E09 | Ablation | Matched variant comparisons |
-| E10 | Novelty | Literature review |
+| E10 | Novelty | [Targeted review](13-prior-art.md), not a systematic search |
 
 All experiments are pending empirical execution. Analytical scripts are retained separately.

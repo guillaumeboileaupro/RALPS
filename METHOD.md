@@ -385,6 +385,32 @@ GPU: CUDA, block-private histograms, scans, coalesced scatter, device-resident r
 
 Correctness must pass before speed comparisons. Compare linear-only, log-only, union without recursion, recursive union, quantile and radix alternatives on identical input. Compare against parallel radix, sample sort, IPS4o and CUB. Report absolute times, speedup, load imbalance, depth, bytes moved, and negative results. No measured superiority or novelty is asserted.
 
+### Position relative to prior art
+
+The full review and its sources are in [13-prior-art.md](docs/research/13-prior-art.md).
+
+- Recursive equal-width splitting between local bounds was published as Spreadsort in 2002. The
+  linear-only ablation is therefore a known design and must be reported as a baseline.
+- Exact histograms with refined boundaries, scheduling adapted to bucket sizes and coalescing of small
+  neighboring buckets are also published.
+- The targeted search found no sorting method that selects a partition from the exact union of a linear
+  and a geometric grid. This does not prove novelty.
+- Samplesort and learned sorts derive boundaries from the data distribution. RALPS has no equivalent
+  balance guarantee, because both of its grids depend only on the local bounds.
+
+Lemma 11 (floating-point prefix grid): group positive normal binary floating-point keys by their
+exponent and their k leading fraction bits. Let N = 2^k. Groups are ordered intervals, and the ratio of
+the upper to the lower boundary of a group is between 1 + 1/(2N-1) and 1 + 1/N.
+
+Proof. A group with exponent e and leading fraction j, where 0 <= j < N, is the interval
+[2^e(1+j/N), 2^e(1+(j+1)/N)). These intervals are consecutive, and j = N-1 ends at the next power of
+two. The ratio is 1 + 1/(N+j), which decreases from 1 + 1/N at j = 0 to 1 + 1/(2N-1) at j = N-1. QED.
+
+A radix pass on leading bits therefore gives an almost geometric grid without a logarithm or a
+boundary search. A geometric-only ablation must include this grid. The lemma does not apply to
+subnormal keys. Unlike the geometric grid of Section 3, the prefix grid does not adapt to the local
+bounds. `tests/float_prefix_grid_contract.rs` checks the lemma and the subnormal exception.
+
 ## 14. Visual explanation of the algorithm
 
 ## From conventional merge to ordered placement
