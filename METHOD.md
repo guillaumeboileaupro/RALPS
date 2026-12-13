@@ -43,7 +43,26 @@ The linear coordinate measures absolute distances; the logarithmic coordinate me
 
 Let U be the sorted unique union of L and G. At most 2B-1 intervals remain. Each interval is half-open except the last, which includes b. Each key increments exactly one union counter. In the same pass both marginal histograms can be obtained by mapping union cells to their parent bins, or by reducing the union counters afterward.
 
-Two marginal histograms alone do not generally determine the intersection histogram. Therefore exact union counting is mandatory when using the combined grid for placement.
+Placement on the combined grid requires exact counts for U. Counting U directly needs one membership
+search per key. Exact marginals over the same keys also determine these counts (Lemma 2c), so direct
+counting is an implementation choice. Sampled or approximate marginals cannot reserve scatter offsets.
+
+**Membership contract (R04, R05).** The contract applies to one region with bounds a < b in the R01
+order.
+
+- Candidates are keys of the input type. Discard every candidate c that does not satisfy a < c < b.
+  This removes NaN and candidates rounded onto or past an endpoint.
+- Insert a and b, sort with the R01 order, and remove keys that are equal in that order. The stored
+  result is a = u_0 < u_1 < ... < u_m = b, with m >= 1. For floats, use `total_cmp` rather than `==`.
+- Cell j is [u_j, u_{j+1}) for j < m-1. The last cell is [u_{m-1}, b].
+- The cell of x is min(r(x)-1, m-1), where r(x) is the number of stored boundaries <= x.
+- Interval direction follows key order. For negative keys, a boundary therefore belongs to the cell
+  whose magnitudes are less than or equal to its own. Compute integer magnitudes in the unsigned
+  type because the magnitude of the signed minimum does not fit in the signed type.
+
+A constant region stops before grid construction. A key outside [a,b], an unsorted or repeated
+boundary, or a counter overflow is an internal error. Report it before scatter and never clamp the
+key into a cell.
 
 For signed domains, use separate negative and positive magnitude grids and a zero region. Reverse the negative magnitude order. Handle floating nonfinite values separately according to total order. Never apply log directly to a nonpositive value.
 
@@ -104,9 +123,46 @@ process(A, scratch, depth):
 
 ## 10. Correctness
 
-Lemma 1: the boundary construction yields a finite ordered exhaustive partition of the domain. Deduplication removes empty-width intervals without losing any key.
+Lemma 1 (exact union membership): under the Section 4 contract, each key x in [a,b] belongs to exactly
+one cell, and the cell formula returns it. There are at most 2B-1 cells.
 
-Lemma 2: exact histogram counts sum to n. Each key contributes once by the interval membership rule.
+Proof. Since u_0 = a <= x, r(x) >= 1. Let i = r(x)-1. The boundaries are strictly increasing, so
+those <= x are exactly u_0,...,u_i.
+
+- If i < m-1, then u_i <= x < u_{i+1}, so x is in cell i. For j < i, x >= u_i >= u_{j+1} excludes
+  cell j. For j > i, x < u_{i+1} <= u_j excludes cell j.
+- If i = m-1, then u_{m-1} <= x < b, so x is in the last cell. If i = m, then x = b, which is also in
+  the last cell, and the formula returns m-1. In both cases x >= u_{m-1} >= u_{j+1} excludes every
+  cell j < m-1.
+
+Each grid contributes at most B-1 interior boundaries. With the two endpoints, U has at most 2B
+boundaries and 2B-1 cells. Deduplication only removes a repeated value, so the set of boundaries and
+the covered domain do not change. The proof uses the stored boundaries and the total order only. Any
+rounding error in a candidate can change balance but cannot change correctness. QED.
+
+Lemma 2 (exact counts): let h_j be the number of keys assigned to cell j.
+
+(a) The h_j sum to the region length, because Lemma 1 assigns each key to one cell.
+
+(b) Let the linear grid, after the same clipping and deduplication, be a subset of U. Each linear cell
+is then a union of consecutive cells of U, and its count is the sum of their counts. The same holds
+for the geometric grid. Both marginals therefore follow from h without another key scan.
+
+(c) Conversely, let F(u) be the number of keys < u for u < b, and let F(b) be the region length.
+Prefix sums of an exact marginal give F at every boundary of its grid. Each boundary of U belongs to
+at least one of the two grids, so F is known on U and h_j = F(u_{j+1})-F(u_j). Both marginals must
+count the same keys against the same stored boundaries.
+
+Region composition: the ordered regions are negative NaN, negative infinity, negative finite, zero,
+positive finite, positive infinity and positive NaN. Integer types use only the negative, zero and
+positive regions. These regions are disjoint and cover every key under R01. Applying Lemma 1 inside
+each nonempty, nonconstant region and using one cell for any other nonempty region assigns each key
+to exactly one global cell. Ordering cells by region and then by index preserves key order. The region
+length counts then sum to n.
+
+`tests/union_membership_contract.rs` checks the contract against interval predicates that do not use
+the cell formula. The test includes its own small reference functions. It does not verify the
+production histogram, which is planned in P04.
 
 Lemma 3: exclusive offsets and per-worker prefixes reserve disjoint ranges whose union is [0,n). Scatter preserves the multiset.
 

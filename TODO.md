@@ -23,12 +23,20 @@ Dependencies: none; target METHOD.md.
   and definition-of-done procedures. PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.2 Prove exact union membership
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for prove exact union membership.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for prove exact union membership.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `4699475` plus the P01.2 changes: R04 and R05 cases in
+  `tests/union_membership_contract.rs` passed (6 tests), including all 16,384 pairs of candidate
+  subsets on a seven-key domain. The proof corrects an earlier claim: exact marginals do determine
+  the union counts (METHOD.md, Lemma 2c). Applied numeric correctness and definition-of-done.
+  `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all`
+  (10 tests total), and `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.3 Prove scatter disjointness
   - [ ] Review prerequisite evidence and current implementation.
