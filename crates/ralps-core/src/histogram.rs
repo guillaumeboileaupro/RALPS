@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use crate::{Bounds, ContractViolation, Region, RegionGrid, SortConfig, SortKey};
 
-/// Union grids of every region of a block, with one numbering of all cells in ascending key order.
+/// Grids of every region of a block, with one numbering of all cells in ascending key order.
 ///
 /// Every key of a cell is before every key of the next cells, also when the cells are in different
 /// regions. An empty region has no cell.
@@ -14,9 +14,23 @@ pub struct BlockGrid<K> {
 }
 
 impl<K: SortKey> BlockGrid<K> {
-    /// Build the union of the linear and geometric grids in each region that has keys.
+    /// Build the linear grid of each region that has keys.
+    pub fn linear(bounds: &Bounds<K>, config: &SortConfig) -> Self {
+        Self::build(|region| RegionGrid::linear(bounds, region, config))
+    }
+
+    /// Build the geometric grid of each region that has keys.
+    pub fn geometric(bounds: &Bounds<K>, config: &SortConfig) -> Self {
+        Self::build(|region| RegionGrid::geometric(bounds, region, config))
+    }
+
+    /// Build the union of the linear and geometric grids of each region that has keys.
     pub fn union(bounds: &Bounds<K>, config: &SortConfig) -> Self {
-        let regions = Region::ALL.map(|region| RegionGrid::union(bounds, region, config));
+        Self::build(|region| RegionGrid::union(bounds, region, config))
+    }
+
+    fn build(grid: impl Fn(Region) -> Option<RegionGrid<K>>) -> Self {
+        let regions = Region::ALL.map(grid);
         let mut offsets = [0; Region::ALL.len() + 1];
         for (index, grid) in regions.iter().enumerate() {
             offsets[index + 1] = offsets[index] + grid.as_ref().map_or(0, RegionGrid::cell_count);
@@ -46,15 +60,32 @@ impl<K: SortKey> BlockGrid<K> {
             .ok_or(ContractViolation::KeyOutsideBounds)?;
         Ok(self.offsets[region as usize] + grid.cell_of(key)?)
     }
+
+    /// Return the cell of `coarse` that contains each cell of this grid.
+    fn parent_cells(&self, coarse: &Self) -> Result<Vec<usize>, ContractViolation> {
+        let mut parents = Vec::with_capacity(self.cell_count());
+        for region in Region::ALL {
+            match (self.region(region), coarse.region(region)) {
+                (None, None) => {}
+                (Some(fine), Some(grid)) => {
+                    let first = coarse.offsets[region as usize];
+                    let cells = fine.parent_cells(grid)?;
+                    parents.extend(cells.into_iter().map(|cell| first + cell));
+                }
+                _ => return Err(ContractViolation::InvalidBoundaries),
+            }
+        }
+        Ok(parents)
+    }
 }
 
 /// Exact number of keys in each cell of a [`BlockGrid`] (Lemma 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnionHistogram {
+pub struct Histogram {
     counts: Vec<u64>,
 }
 
-impl UnionHistogram {
+impl Histogram {
     /// Read each key once and increment one counter. Each key needs one binary search.
     ///
     /// The grid must come from bounds that include `keys`. Otherwise the result is
@@ -84,6 +115,28 @@ impl UnionHistogram {
         Ok(self)
     }
 
+    /// Return the histogram of `coarse` without reading the keys again (Lemma 2).
+    ///
+    /// This histogram must be counted on `fine`, and every boundary of `coarse` must be a boundary of
+    /// `fine`. For the union grid, `coarse` can be the linear or the geometric grid of the same bounds
+    /// and configuration. The result is then the marginal histogram of this grid.
+    pub fn marginal<K: SortKey>(
+        &self,
+        fine: &BlockGrid<K>,
+        coarse: &BlockGrid<K>,
+    ) -> Result<Self, ContractViolation> {
+        if self.counts.len() != fine.cell_count() {
+            return Err(ContractViolation::CountMismatch);
+        }
+        let mut counts = vec![0_u64; coarse.cell_count()];
+        for (parent, &count) in fine.parent_cells(coarse)?.into_iter().zip(&self.counts) {
+            counts[parent] = counts[parent]
+                .checked_add(count)
+                .ok_or(ContractViolation::ArithmeticOverflow)?;
+        }
+        Ok(Self { counts })
+    }
+
     /// Counts in ascending cell order.
     pub fn counts(&self) -> &[u64] {
         &self.counts
@@ -100,11 +153,12 @@ impl UnionHistogram {
 
 #[cfg(test)]
 mod tests {
-    use super::UnionHistogram;
+    use super::{BlockGrid, Histogram};
     use crate::ContractViolation::{ArithmeticOverflow, CountMismatch};
+    use crate::{Bounds, SortParameters};
 
-    fn histogram(counts: &[u64]) -> UnionHistogram {
-        UnionHistogram {
+    fn histogram(counts: &[u64]) -> Histogram {
+        Histogram {
             counts: counts.to_vec(),
         }
     }
@@ -122,5 +176,19 @@ mod tests {
             Ok(histogram(&[2, u64::MAX]))
         );
         assert_eq!(full.merge(&histogram(&[1])), Err(CountMismatch));
+    }
+
+    #[test]
+    fn marginal_overflow_is_reported() {
+        let parameters = SortParameters {
+            grid_intervals: 2,
+            ..SortParameters::default()
+        };
+        let (bounds, config) = (Bounds::of(&[1_u32, 100]), parameters.validate().unwrap());
+        // The boundaries are 10 and 51. The linear grid only has 51.
+        let union = BlockGrid::union(&bounds, &config);
+        let linear = BlockGrid::linear(&bounds, &config);
+        let result = histogram(&[u64::MAX, 1, 0]).marginal(&union, &linear);
+        assert_eq!(result, Err(ArithmeticOverflow));
     }
 }

@@ -98,6 +98,16 @@ impl<K: SortKey> RegionGrid<K> {
         Some(Self { range, interior })
     }
 
+    /// Linear grid alone. It has at most B cells.
+    pub fn linear(bounds: &Bounds<K>, region: Region, config: &SortConfig) -> Option<Self> {
+        Self::from_candidates(bounds, region, linear_candidates(bounds, region, config))
+    }
+
+    /// Geometric grid alone. It has at most B cells.
+    pub fn geometric(bounds: &Bounds<K>, region: Region, config: &SortConfig) -> Option<Self> {
+        Self::from_candidates(bounds, region, geometric_candidates(bounds, region, config))
+    }
+
     /// Union of the linear and geometric grids. It has at most 2B - 1 cells (Lemma 1).
     pub fn union(bounds: &Bounds<K>, region: Region, config: &SortConfig) -> Option<Self> {
         let mut candidates = linear_candidates(bounds, region, config);
@@ -117,6 +127,35 @@ impl<K: SortKey> RegionGrid<K> {
 
     pub fn cell_count(&self) -> usize {
         self.interior.len() + 1
+    }
+
+    /// Return the cell of `coarse` that contains each cell of this grid.
+    ///
+    /// Every boundary of `coarse` must be a boundary of this grid, with the same region bounds.
+    /// Otherwise a cell could be split between two cells, and the result is
+    /// [`ContractViolation::InvalidBoundaries`].
+    pub fn parent_cells(&self, coarse: &Self) -> Result<Vec<usize>, ContractViolation> {
+        let is_same = |left: &K, right: &K| left.total_order(right).is_eq();
+        let (range, other) = (self.range, coarse.range);
+        if !is_same(&range.min(), &other.min()) || !is_same(&range.max(), &other.max()) {
+            return Err(ContractViolation::InvalidBoundaries);
+        }
+        let mut parents = Vec::with_capacity(self.cell_count());
+        let mut parent = 0;
+        parents.push(parent);
+        for boundary in &self.interior {
+            // Both lists are increasing, so one pass finds every common boundary.
+            let next = coarse.interior.get(parent);
+            if next.is_some_and(|next| is_same(next, boundary)) {
+                parent += 1;
+            }
+            parents.push(parent);
+        }
+        if parent == coarse.interior.len() {
+            Ok(parents)
+        } else {
+            Err(ContractViolation::InvalidBoundaries)
+        }
     }
 
     /// Return the only cell that contains the key (Lemma 1). A boundary belongs to the cell above it.

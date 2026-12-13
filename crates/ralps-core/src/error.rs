@@ -71,7 +71,7 @@ impl Error for ConfigError {}
 pub enum ContractViolation {
     /// A key is below the first boundary or above the last one.
     KeyOutsideBounds,
-    /// Boundaries are unsorted or repeated in the total order.
+    /// Boundaries are unsorted or repeated in the total order, or two grids do not match.
     InvalidBoundaries,
     /// Counts do not sum to the number of keys.
     CountMismatch,
@@ -87,7 +87,9 @@ impl fmt::Display for ContractViolation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::KeyOutsideBounds => f.write_str("a key is outside the region bounds"),
-            Self::InvalidBoundaries => f.write_str("boundaries are unsorted or repeated"),
+            Self::InvalidBoundaries => {
+                f.write_str("boundaries are unsorted, repeated or do not match")
+            }
             Self::CountMismatch => f.write_str("counts do not match the number of keys"),
             Self::ArithmeticOverflow => f.write_str("a count, offset or size overflowed"),
             Self::OutputTooSmall => f.write_str("the output buffer is shorter than the input"),

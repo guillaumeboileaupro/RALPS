@@ -1,8 +1,8 @@
 //! Checks the exact union counts against R04 and Lemmas 1 and 2 of METHOD.md.
 
 use ralps_core::{
-    BlockGrid, Bounds, ContractViolation, Region, RegionGrid, SortConfig, SortKey, SortParameters,
-    UnionHistogram,
+    BlockGrid, Bounds, ContractViolation, Histogram, Region, RegionGrid, SortConfig, SortKey,
+    SortParameters,
 };
 
 fn config(grid_intervals: usize) -> SortConfig {
@@ -16,9 +16,9 @@ fn config(grid_intervals: usize) -> SortConfig {
 }
 
 /// Build the grid of a block, count its keys and check the sums.
-fn profile<K: SortKey>(keys: &[K], intervals: usize) -> (BlockGrid<K>, UnionHistogram) {
+fn profile<K: SortKey>(keys: &[K], intervals: usize) -> (BlockGrid<K>, Histogram) {
     let grid = BlockGrid::union(&Bounds::of(keys), &config(intervals));
-    let histogram = UnionHistogram::count(&grid, keys).unwrap();
+    let histogram = Histogram::count(&grid, keys).unwrap();
     assert_eq!(histogram.counts().len(), grid.cell_count());
     assert_eq!(histogram.total(), Ok(keys.len() as u64));
     for region in Region::ALL {
@@ -121,7 +121,7 @@ fn keys_outside_the_bounds_are_errors() {
             Err(ContractViolation::KeyOutsideBounds)
         );
         let keys = [inside, &[outside]].concat();
-        let result = UnionHistogram::count(&grid, &keys);
+        let result = Histogram::count(&grid, &keys);
         assert_eq!(result, Err(ContractViolation::KeyOutsideBounds));
     }
     rejects(&[10_u32, 20], 9);
@@ -147,13 +147,13 @@ fn chunks_can_be_counted_separately_and_merged_in_any_order() {
         .collect();
     let (grid, expected) = profile(&keys, 16);
     for size in [1, 7, 4_096, 20_000] {
-        let parts: Vec<UnionHistogram> = keys
+        let parts: Vec<Histogram> = keys
             .chunks(size)
-            .map(|chunk| UnionHistogram::count(&grid, chunk).unwrap())
+            .map(|chunk| Histogram::count(&grid, chunk).unwrap())
             .collect();
-        let empty = UnionHistogram::count(&grid, &[]).unwrap();
-        let forward = parts.iter().try_fold(empty.clone(), UnionHistogram::merge);
-        let backward = parts.iter().rev().try_fold(empty, UnionHistogram::merge);
+        let empty = Histogram::count(&grid, &[]).unwrap();
+        let forward = parts.iter().try_fold(empty.clone(), Histogram::merge);
+        let backward = parts.iter().rev().try_fold(empty, Histogram::merge);
         assert_eq!(forward.as_ref(), Ok(&expected));
         assert_eq!(backward.as_ref(), Ok(&expected));
     }

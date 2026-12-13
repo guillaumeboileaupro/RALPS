@@ -413,13 +413,13 @@ complete, so P04.5 and later tasks can start.
   [PR #20](https://github.com/guillaumeboileaupro/RALPS/pull/20) is merged. The source-layout and tests checks
   passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P04.5 Implement exact union counts
+- [x] P04.5 Implement exact union counts
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement exact union counts.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `eed0226` plus the P04.5 changes: R04 cases passed in
   `crates/ralps-core/tests/union_counts.rs` (6 tests), `crates/ralps-core/src/histogram.rs` (1 test) and
@@ -430,15 +430,28 @@ complete, so P04.5 and later tasks can start.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Counting is sequential. Its speed was not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #29](https://github.com/guillaumeboileaupro/RALPS/pull/29) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P04.6 Derive both marginals
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for derive both marginals.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for derive both marginals.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `81ae02c` plus the P04.6 changes: Lemma 2 cases passed in
+  `crates/ralps-core/tests/marginals.rs` (4 tests) and `crates/ralps-core/src/histogram.rs` (1 new test).
+  They include Example A of `docs/research/11-worked-examples.md`.
+  `crates/ralps-bench/tests/profile_distributions.rs` also checks both marginals of the 13 protocol
+  distributions for the six key types.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (147 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P04.7 Test against independent membership oracle
   - [ ] Review prerequisite evidence and current implementation.
