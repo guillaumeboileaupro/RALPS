@@ -2,7 +2,7 @@
 //!
 //! This crate must not depend on threads or on a device runtime. It currently contains the
 //! validated configuration, the error types, the key order, the reference oracle, the region bounds
-//! and the candidates of the linear and geometric grids.
+//! and the union of the linear and geometric grids.
 
 mod bounds;
 mod config;
@@ -14,6 +14,6 @@ mod oracle;
 pub use bounds::{Bounds, KeyRange, Region};
 pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
 pub use error::{ConfigError, ContractViolation, SortError};
-pub use grid::{geometric_candidates, linear_candidates};
+pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
 pub use key::SortKey;
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
