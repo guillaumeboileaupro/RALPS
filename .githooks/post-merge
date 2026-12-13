@@ -1,3 +1,5 @@
 #!/bin/sh
 set -eu
-python3 "$(git rev-parse --show-toplevel)/scripts/worktree_guard.py"
+root="$(git rev-parse --show-toplevel)"
+python3 "$root/scripts/worktree_cleanup.py"
+python3 "$root/scripts/worktree_guard.py"

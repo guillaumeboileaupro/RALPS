@@ -35,3 +35,6 @@ Run python3 scripts/worktree_guard.py before committing or pushing. Additional w
 
 ## Task execution
 Select exactly one task ID from TODO.md. Record baseline, files, invariants, negative tests, expected outputs and dependencies before implementation. Stop on failing prerequisite. Update task evidence only after actual execution. Use the simulations as analytical illustrations, not benchmark evidence.
+
+## Mandatory cleanup after PR merge or abandonment
+Run .githooks/worktree-cleanup after verifying remote PR state, from the primary worktree. The post-merge hook invokes the same cleanup after local merges. Remote GitHub merges do not trigger local hooks. Clean unlocked secondary worktrees whose HEAD is an ancestor of origin/main are removed without force. Dirty, ignored-file, locked, current, squash-merged and abandoned worktrees require manual verification and safe removal. Review prune dry-run, then run git worktree prune and git worktree list. Delete merged local branches with git branch -d only after review. Never delete uncommitted work. Cleanup is mandatory before task closure.
