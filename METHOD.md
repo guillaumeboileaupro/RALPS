@@ -80,6 +80,24 @@ Choose the candidate minimizing estimated profiling, movement, scheduling and cr
 
 Compute exclusive prefix offsets O_j=sum_{i<j} h_i. For worker t with local counts h_tj, reserve start(t,j)=O_j+sum_{s<t}h_sj. Each worker writes only its reserved interval. No atomic increment is needed in the scatter hot path when counts and worker chunks are fixed.
 
+**Scatter contract (R06).** Bin j is a cell or a group of consecutive cells from Section 4. The
+input has n keys, split into one fixed chunk per worker. Chunks are disjoint and cover the input.
+
+- The count pass and the scatter pass use the same chunks, the same stored boundaries and the same
+  bin function. The input does not change between or during the passes.
+- The output buffer holds at least n keys and does not overlap the input. The offset type can
+  represent n.
+- Before any write, use checked arithmetic to verify that the counts of worker t sum to its chunk
+  length and that all chunk lengths sum to n.
+- Each worker keeps a private cursor for each bin. The cursor begins at start(t,j) and advances by one
+  after each write. The reserved range is R(t,j) = [start(t,j), start(t,j)+h_tj).
+- A write requires cursor < start(t,j)+h_tj. An implementation may omit this check only after it
+  establishes the first condition by other means.
+
+Row sums do not detect a key counted in one bin and scattered to another. The cursor check does. Any
+violation is an internal error. The output is then incomplete and must not be published, and the
+input remains intact.
+
 The scatter creates ordered but internally unsorted blocks. Adjacent blocks cannot contain inverted keys because their intervals are disjoint and ordered.
 
 ## 7. Recursive adaptation
@@ -164,9 +182,46 @@ length counts then sum to n.
 the cell formula. The test includes its own small reference functions. It does not verify the
 production histogram, which is planned in P04.
 
-Lemma 3: exclusive offsets and per-worker prefixes reserve disjoint ranges whose union is [0,n). Scatter preserves the multiset.
+Lemma 3 (scatter disjointness): under the Section 6 contract:
 
-Lemma 4: for any earlier nonempty interval i and later interval j, every key in i is <= every key in j under the declared order.
+(a) The ranges R(t,j) are pairwise disjoint and their union is [0,n).
+
+(b) A scatter that finishes without a cursor error writes each position of [0,n) exactly once and
+preserves the multiset.
+
+(c) No two workers write the same position, and no worker writes a position that another reads.
+
+Proof of (a). Order the pairs (j,t) by bin, then by worker. By definition, start(t,j) is the sum of the
+counts of all pairs before (j,t). The end of each range is therefore the start of the next one. The
+first range starts at 0 and the last ends at n. If pair P comes before pair Q, the end of P is at most
+the start of Q, so the ranges are disjoint. For y in [0,n), take the last pair whose start is <= y. Its
+end is > y: for the last pair the end is n, and otherwise the end is the start of the next pair, which
+is > y by choice. Thus y is covered. Empty ranges do not affect the argument.
+
+Proof of (b). Worker t writes one key for each key in its chunk, which is sum_j h_tj writes. The cursor
+check allows at most h_tj writes in bin j. The total can be reached only if every bin receives exactly
+h_tj writes, so each cursor fills its range from start to end. By (a), each output position is written
+once. Every input key is in one chunk and is copied once without changing its bits, so the output
+contains the same multiset as the input.
+
+Proof of (c). Each worker writes only inside its own ranges, which are disjoint from the others by (a).
+Workers read only the input, which does not overlap the output, and their own cursors. No atomic
+operation is needed for these writes. QED.
+
+Disjoint positions do not prevent false sharing at range boundaries. This affects speed only and
+remains to be measured.
+
+Lemma 4 (block order): for any earlier nonempty bin i and later bin j, every key in i is < every key in
+j under the declared order.
+
+Proof. Bin i ends at a stored boundary u that is at most the lower boundary of bin j. Bin i is not the
+last bin, so its upper bound is exclusive. Hence x < u <= y for x in bin i and y in bin j. Across two
+regions, the region order gives the same result. By Lemma 3, bin i occupies the positions
+[O_i, O_i+h_i), all before those of bin j. QED.
+
+`tests/scatter_disjointness_contract.rs` checks Lemma 3 with small reference functions and an
+independent owner map. It does not run threads or verify the production scatter, which is planned in
+P05.
 
 Theorem: induction on remaining recursion depth. Base case uses a correct leaf sort or constant block. Inductive case preserves the multiset by Lemma 3; recursive children are sorted by induction; Lemma 4 proves their concatenation sorted.
 
