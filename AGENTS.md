@@ -29,3 +29,9 @@ Use .agents/skills for architecture, quality gates, completion, package verifica
 
 ## Definition of done
 Requirement traceability, reviewed code, passing mandatory tests, raw evidence, updated documentation, clean diff, PR review and cleanup. Stop and report blockers rather than claiming success.
+
+## Worktree enforcement
+Run python3 scripts/worktree_guard.py before committing or pushing. Additional worktrees block the default workflow. The guard is read-only and cannot delete data. Fetch origin/main before checking merged ancestry. After remote PR merge, the responsible agent must explicitly inspect and remove obsolete worktrees, including squash-merged branches whose ancestry cannot establish merge status. The post-merge hook reports violations but cannot undo a merge. Never bypass the guard; an approved exceptional worktree requires a reviewed policy change.
+
+## Task execution
+Select exactly one task ID from TODO.md. Record baseline, files, invariants, negative tests, expected outputs and dependencies before implementation. Stop on failing prerequisite. Update task evidence only after actual execution. Use the simulations as analytical illustrations, not benchmark evidence.

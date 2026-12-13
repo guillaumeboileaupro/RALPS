@@ -1,417 +1,686 @@
-# Development plan
+# RALPS development plan
 
-All phases pending verification. One agent per PR. Initial estimate 47 hours; not measured. Dependencies: P01->P02; P02->P03/P04; P04->P05->P06->P07->P08; P05->P09; P07/P09->P10; P03/P08/P10->P11->P12.
+All tasks pending verification. One agent per PR. No sprints. Initial estimates are provisional.
+
+```mermaid
+flowchart LR
+ P01-->P02-->P04-->P05-->P06-->P07-->P08-->P11-->P12
+ P02-->P03-->P11
+ P05-->P09-->P10-->P11
+ P07-->P10
+```
 
 ## P01 - Formalization
 
-Estimate: 1 hours.
+Dependencies: none. Target: METHOD.md. Estimate: 1 hours.
 
-### P01.1 - Define six numeric order contracts
+### P01.1 Define total order and bit preservation
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Define total order and bit preservation within METHOD.md.
+- Prerequisite: none evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P01.2 - Prove interval coverage and scatter permutation
+### P01.2 Prove exact union membership
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Prove exact union membership within METHOD.md.
+- Prerequisite: P01.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P01.3 - Derive termination and complexity bounds
+### P01.3 Prove scatter disjointness
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Prove scatter disjointness within METHOD.md.
+- Prerequisite: P01.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P01.4 - Review prior art and distinguish novelty hypothesis
+### P01.4 Prove recursive termination
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Prove recursive termination within METHOD.md.
+- Prerequisite: P01.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P01.5 Derive work/span and traffic bounds
 
-## P02 - Rust workspace
+- Scope: Derive work/span and traffic bounds within METHOD.md.
+- Prerequisite: P01.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Estimate: 1 hours.
+### P01.6 Review radix/sample sort prior art
 
-### P02.1 - Create four crate boundaries
+- Scope: Review radix/sample sort prior art within METHOD.md.
+- Prerequisite: P01.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
-### P02.2 - Implement six-type reference oracle
+## P02 - Workspace
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+Dependencies: P01. Target: Cargo.toml. Estimate: 1 hours.
 
-### P02.3 - Define config and error types
+### P02.1 Create core CPU GPU bench crates
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Create core CPU GPU bench crates within Cargo.toml.
+- Prerequisite: P01 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P02.4 - Verify formatting and tests
+### P02.2 Define typed config and errors
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Define typed config and errors within Cargo.toml.
+- Prerequisite: P02.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P02.3 Implement six-type oracle
+
+- Scope: Implement six-type oracle within Cargo.toml.
+- Prerequisite: P02.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P02.4 Test empty singleton and extrema
+
+- Scope: Test empty singleton and extrema within Cargo.toml.
+- Prerequisite: P02.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P02.5 Test NaN payloads and signed zero
+
+- Scope: Test NaN payloads and signed zero within Cargo.toml.
+- Prerequisite: P02.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P03 - Generators
 
-Estimate: 2 hours.
+Dependencies: P02. Target: crates/ralps-bench. Estimate: 2 hours.
 
-### P03.1 - Implement seeded distributions
+### P03.1 Implement seeded uniform and log-uniform
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement seeded uniform and log-uniform within crates/ralps-bench.
+- Prerequisite: P02 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P03.2 - Define integer rounding and float special cases
+### P03.2 Implement normal and lognormal
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement normal and lognormal within crates/ralps-bench.
+- Prerequisite: P03.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P03.3 - Record input hashes and manifests
+### P03.3 Implement exponential Pareto Zipf
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement exponential Pareto Zipf within crates/ralps-bench.
+- Prerequisite: P03.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P03.4 - Test reproducibility
+### P03.4 Implement multimodal duplicates constant
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement multimodal duplicates constant within crates/ralps-bench.
+- Prerequisite: P03.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P03.5 Implement sorted reverse narrow clusters
 
-## P04 - Dual grids
+- Scope: Implement sorted reverse narrow clusters within crates/ralps-bench.
+- Prerequisite: P03.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Estimate: 2 hours.
+### P03.6 Hash inputs and record manifest
 
-### P04.1 - Implement widened linear boundaries
+- Scope: Hash inputs and record manifest within crates/ralps-bench.
+- Prerequisite: P03.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
-### P04.2 - Implement signed geometric regions
+## P04 - Profiling
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+Dependencies: P02. Target: crates/ralps-core. Estimate: 2 hours.
 
-### P04.3 - Deduplicate rounded boundaries
+### P04.1 Reduce bounds
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Reduce bounds within crates/ralps-core.
+- Prerequisite: P02 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P04.4 - Count exact union and derive marginals
+### P04.2 Construct widened linear grid
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Construct widened linear grid within crates/ralps-core.
+- Prerequisite: P04.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P04.5 - Compare with independent oracle
+### P04.3 Construct geometric grid and signed regions
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Construct geometric grid and signed regions within crates/ralps-core.
+- Prerequisite: P04.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P04.4 Deduplicate rounded boundaries
+
+- Scope: Deduplicate rounded boundaries within crates/ralps-core.
+- Prerequisite: P04.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P04.5 Implement exact union counts
+
+- Scope: Implement exact union counts within crates/ralps-core.
+- Prerequisite: P04.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P04.6 Derive both marginals
+
+- Scope: Derive both marginals within crates/ralps-core.
+- Prerequisite: P04.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P04.7 Test against independent membership oracle
+
+- Scope: Test against independent membership oracle within crates/ralps-core.
+- Prerequisite: P04.6 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P05 - Scatter
 
-Estimate: 3 hours.
+Dependencies: P04. Target: crates/ralps-core. Estimate: 3 hours.
 
-### P05.1 - Implement checked prefix sums
+### P05.1 Implement checked prefix sums
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement checked prefix sums within crates/ralps-core.
+- Prerequisite: P04 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P05.2 - Reserve worker ranges
+### P05.2 Reserve per-worker offsets
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Reserve per-worker offsets within crates/ralps-core.
+- Prerequisite: P05.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P05.3 - Implement scalar scatter
+### P05.3 Implement scalar scatter
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement scalar scatter within crates/ralps-core.
+- Prerequisite: P05.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P05.4 - Prove permutation and ordered ranges
+### P05.4 Test empty and hot bins
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Test empty and hot bins within crates/ralps-core.
+- Prerequisite: P05.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P05.5 - Track scratch ownership
+### P05.5 Prove bitwise permutation
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Prove bitwise permutation within crates/ralps-core.
+- Prerequisite: P05.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P05.6 Reconcile scratch ownership
+
+- Scope: Reconcile scratch ownership within crates/ralps-core.
+- Prerequisite: P05.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P06 - Recursion
 
-Estimate: 4 hours.
+Dependencies: P05. Target: crates/ralps-core. Estimate: 4 hours.
 
-### P06.1 - Implement local bounds and profiles
+### P06.1 Define cost score and target load
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Define cost score and target load within crates/ralps-core.
+- Prerequisite: P05 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P06.2 - Score contiguous candidates
+### P06.2 Coalesce contiguous cells
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Coalesce contiguous cells within crates/ralps-core.
+- Prerequisite: P06.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P06.3 - Implement overload and no-progress checks
+### P06.3 Add quantile and radix fallback
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Add quantile and radix fallback within crates/ralps-core.
+- Prerequisite: P06.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P06.4 - Implement depth and cost fallback
+### P06.4 Guard no progress and constant keys
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Guard no progress and constant keys within crates/ralps-core.
+- Prerequisite: P06.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P06.5 - Test adversarial skew
+### P06.5 Bound depth and scratch
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Bound depth and scratch within crates/ralps-core.
+- Prerequisite: P06.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P06.6 Test adversarial skew
+
+- Scope: Test adversarial skew within crates/ralps-core.
+- Prerequisite: P06.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P07 - CPU
 
-Estimate: 4 hours.
+Dependencies: P06. Target: crates/ralps-cpu. Estimate: 4 hours.
 
-### P07.1 - Implement Rayon private counts
+### P07.1 Create shared Rayon pool
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Create shared Rayon pool within crates/ralps-cpu.
+- Prerequisite: P06 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P07.2 - Reduce deterministically
+### P07.2 Implement private histograms
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement private histograms within crates/ralps-cpu.
+- Prerequisite: P07.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P07.3 - Schedule independent leaves
+### P07.3 Reduce counts deterministically
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Reduce counts deterministically within crates/ralps-cpu.
+- Prerequisite: P07.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P07.4 - Stress disjoint scatter
+### P07.4 Schedule independent leaves
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Schedule independent leaves within crates/ralps-cpu.
+- Prerequisite: P07.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P07.5 - Measure scaling
+### P07.5 Audit disjoint writes
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Audit disjoint writes within crates/ralps-cpu.
+- Prerequisite: P07.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P07.6 Measure worker scaling
 
-## P08 - Optimization
+- Scope: Measure worker scaling within crates/ralps-cpu.
+- Prerequisite: P07.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Estimate: 6 hours.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
-### P08.1 - Profile scalar bottlenecks
+## P08 - SIMD
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+Dependencies: P07. Target: crates/ralps-cpu. Estimate: 6 hours.
 
-### P08.2 - Add runtime SIMD dispatch
+### P08.1 Profile scalar path
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Profile scalar path within crates/ralps-cpu.
+- Prerequisite: P07 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P08.3 - Verify scalar equivalence
+### P08.2 Detect ISA at runtime
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Detect ISA at runtime within crates/ralps-cpu.
+- Prerequisite: P08.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P08.4 - Measure cache and NUMA
+### P08.3 Implement optimized membership
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement optimized membership within crates/ralps-cpu.
+- Prerequisite: P08.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P08.5 - Ablate optimizations
+### P08.4 Test scalar equivalence
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Test scalar equivalence within crates/ralps-cpu.
+- Prerequisite: P08.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+### P08.5 Measure cache NUMA and bandwidth
+
+- Scope: Measure cache NUMA and bandwidth within crates/ralps-cpu.
+- Prerequisite: P08.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P09 - GPU
 
-Estimate: 8 hours.
+Dependencies: P05. Target: crates/ralps-gpu. Estimate: 8 hours.
 
-### P09.1 - Verify CUDA toolchain
+### P09.1 Verify CUDA toolchain
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Verify CUDA toolchain within crates/ralps-gpu.
+- Prerequisite: P05 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.2 - Implement block histograms
+### P09.2 Implement device bounds and histograms
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement device bounds and histograms within crates/ralps-gpu.
+- Prerequisite: P09.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.3 - Implement scans and scatter
+### P09.3 Implement scans and scatter
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement scans and scatter within crates/ralps-gpu.
+- Prerequisite: P09.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.4 - Implement leaf ordering
+### P09.4 Implement leaf sorting
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement leaf sorting within crates/ralps-gpu.
+- Prerequisite: P09.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.5 - Validate on device against CPU
+### P09.5 Test device bitwise equivalence
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Test device bitwise equivalence within crates/ralps-gpu.
+- Prerequisite: P09.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.6 - Compare CUB
+### P09.6 Compare CUB
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Compare CUB within crates/ralps-gpu.
+- Prerequisite: P09.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P10 - Hybrid
 
-Estimate: 6 hours.
+Dependencies: P07 P09. Target: crates/ralps-gpu. Estimate: 6 hours.
 
-### P10.1 - Model transfer and launch cost
+### P10.1 Track device residency
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Track device residency within crates/ralps-gpu.
+- Prerequisite: P07 P09 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P10.2 - Track residency and VRAM
+### P10.2 Estimate transfer and launch costs
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Estimate transfer and launch costs within crates/ralps-gpu.
+- Prerequisite: P10.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P10.3 - Implement router
+### P10.3 Check VRAM and scratch
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Check VRAM and scratch within crates/ralps-gpu.
+- Prerequisite: P10.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P10.4 - Test fallback and capacity
+### P10.4 Implement routing and fallback
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Implement routing and fallback within crates/ralps-gpu.
+- Prerequisite: P10.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P10.5 - Measure transfer-inclusive crossover
+### P10.5 Measure crossover
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Measure crossover within crates/ralps-gpu.
+- Prerequisite: P10.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
-## P11 - Experiments
+## P11 - Benchmarks
 
-Estimate: 6 hours.
+Dependencies: P03 P08 P10. Target: crates/ralps-bench. Estimate: 6 hours.
 
-### P11.1 - Run distribution matrix
+### P11.1 Run correctness matrix
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Run correctness matrix within crates/ralps-bench.
+- Prerequisite: P03 P08 P10 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P11.2 - Run scaling matrix
+### P11.2 Run distribution and scaling matrix
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Run distribution and scaling matrix within crates/ralps-bench.
+- Prerequisite: P11.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P11.3 - Run matched ablations
+### P11.3 Run matched ablations
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Run matched ablations within crates/ralps-bench.
+- Prerequisite: P11.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P11.4 - Capture raw results and failures
+### P11.4 Capture raw timings and hardware
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Capture raw timings and hardware within crates/ralps-bench.
+- Prerequisite: P11.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P11.5 - Compute uncertainty
+### P11.5 Compute uncertainty
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Compute uncertainty within crates/ralps-bench.
+- Prerequisite: P11.4 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P12 - Report
 
-Estimate: 4 hours.
+Dependencies: P11. Target: docs/research. Estimate: 4 hours.
 
-### P12.1 - Reproduce figures from raw data
+### P12.1 Reproduce figures
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Reproduce figures within docs/research.
+- Prerequisite: P11 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P12.2 - Analyze negative results
+### P12.2 Analyze negative results
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Analyze negative results within docs/research.
+- Prerequisite: P12.1 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P12.3 - Review claims against evidence
+### P12.3 Review claims
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Review claims within docs/research.
+- Prerequisite: P12.2 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P12.4 - Publish reproducibility instructions
+### P12.4 Publish commands and raw manifests
 
-Deliverable: versioned implementation or specification for this task.
-Verification: independent review of the relevant contract, targeted tests where executable, exact commands and evidence in PR.
-Stop condition: no unresolved correctness failure; unavailable prerequisites explicitly block completion.
+- Scope: Publish commands and raw manifests within docs/research.
+- Prerequisite: P12.3 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-Phase exit: all listed tasks have evidence, applicable quality gates pass, documentation and TODO updated.
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
