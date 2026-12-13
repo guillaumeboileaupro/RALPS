@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+python3 "$(git rev-parse --show-toplevel)/scripts/worktree_guard.py"
+cd "$(git rev-parse --show-toplevel)"
+if git diff --cached --name-only | grep -E '(^|/)(\.env($|\.)|id_rsa$|id_ed25519$|[^/]*\.pem$|[^/]*\.p12$)' >/dev/null; then
+  echo "Potential secret staged" >&2
+  exit 1
+fi
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all
+python3 -m unittest discover -s experiments

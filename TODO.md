@@ -1,7 +1,587 @@
-# Tasks
-- [ ] Import and audit permanent skills and hooks from Forge and MySkills
-- [ ] Configure branch protection and pinned CI
-- [ ] Implement reference and hybrid histogram
-- [ ] Implement recursive CPU sorting
-- [ ] Add GPU backend
-- [ ] Run correctness, scaling and ablation benchmarks
+# Detailed execution checklist
+
+Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
+
+## P01 - Formalization
+
+Dependencies: none; target METHOD.md.
+
+- [ ] P01.1 Define total order and bit preservation
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for define total order and bit preservation.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P01.2 Prove exact union membership
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for prove exact union membership.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P01.3 Prove scatter disjointness
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for prove scatter disjointness.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P01.4 Prove recursive termination
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for prove recursive termination.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P01.5 Derive work/span and traffic bounds
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for derive work/span and traffic bounds.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P01.6 Review radix/sample sort prior art
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for review radix/sample sort prior art.
+  - [ ] Implement or document the contract in METHOD.md.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P02 - Workspace
+
+Dependencies: P01; target Cargo.toml.
+
+- [ ] P02.1 Create core CPU GPU bench crates
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for create core cpu gpu bench crates.
+  - [ ] Implement or document the contract in Cargo.toml.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P02.2 Define typed config and errors
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for define typed config and errors.
+  - [ ] Implement or document the contract in Cargo.toml.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P02.3 Implement six-type oracle
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement six-type oracle.
+  - [ ] Implement or document the contract in Cargo.toml.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P02.4 Test empty singleton and extrema
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test empty singleton and extrema.
+  - [ ] Implement or document the contract in Cargo.toml.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P02.5 Test NaN payloads and signed zero
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test nan payloads and signed zero.
+  - [ ] Implement or document the contract in Cargo.toml.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P03 - Generators
+
+Dependencies: P02; target crates/ralps-bench.
+
+- [ ] P03.1 Implement seeded uniform and log-uniform
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement seeded uniform and log-uniform.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P03.2 Implement normal and lognormal
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement normal and lognormal.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P03.3 Implement exponential Pareto Zipf
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement exponential pareto zipf.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P03.4 Implement multimodal duplicates constant
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement multimodal duplicates constant.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P03.5 Implement sorted reverse narrow clusters
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement sorted reverse narrow clusters.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P03.6 Hash inputs and record manifest
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for hash inputs and record manifest.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P04 - Profiling
+
+Dependencies: P02; target crates/ralps-core.
+
+- [ ] P04.1 Reduce bounds
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for reduce bounds.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.2 Construct widened linear grid
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for construct widened linear grid.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.3 Construct geometric grid and signed regions
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for construct geometric grid and signed regions.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.4 Deduplicate rounded boundaries
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for deduplicate rounded boundaries.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.5 Implement exact union counts
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement exact union counts.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.6 Derive both marginals
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for derive both marginals.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P04.7 Test against independent membership oracle
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test against independent membership oracle.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P05 - Scatter
+
+Dependencies: P04; target crates/ralps-core.
+
+- [ ] P05.1 Implement checked prefix sums
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement checked prefix sums.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P05.2 Reserve per-worker offsets
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for reserve per-worker offsets.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P05.3 Implement scalar scatter
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement scalar scatter.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P05.4 Test empty and hot bins
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test empty and hot bins.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P05.5 Prove bitwise permutation
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for prove bitwise permutation.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P05.6 Reconcile scratch ownership
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for reconcile scratch ownership.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P06 - Recursion
+
+Dependencies: P05; target crates/ralps-core.
+
+- [ ] P06.1 Define cost score and target load
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for define cost score and target load.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P06.2 Coalesce contiguous cells
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for coalesce contiguous cells.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P06.3 Add quantile and radix fallback
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for add quantile and radix fallback.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P06.4 Guard no progress and constant keys
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for guard no progress and constant keys.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P06.5 Bound depth and scratch
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for bound depth and scratch.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P06.6 Test adversarial skew
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test adversarial skew.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P07 - CPU
+
+Dependencies: P06; target crates/ralps-cpu.
+
+- [ ] P07.1 Create shared Rayon pool
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for create shared rayon pool.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P07.2 Implement private histograms
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement private histograms.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P07.3 Reduce counts deterministically
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for reduce counts deterministically.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P07.4 Schedule independent leaves
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for schedule independent leaves.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P07.5 Audit disjoint writes
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for audit disjoint writes.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P07.6 Measure worker scaling
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for measure worker scaling.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P08 - SIMD
+
+Dependencies: P07; target crates/ralps-cpu.
+
+- [ ] P08.1 Profile scalar path
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for profile scalar path.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P08.2 Detect ISA at runtime
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for detect isa at runtime.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P08.3 Implement optimized membership
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement optimized membership.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P08.4 Test scalar equivalence
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test scalar equivalence.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P08.5 Measure cache NUMA and bandwidth
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for measure cache numa and bandwidth.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P09 - GPU
+
+Dependencies: P05; target crates/ralps-gpu.
+
+- [ ] P09.1 Verify CUDA toolchain
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for verify cuda toolchain.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.2 Implement device bounds and histograms
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement device bounds and histograms.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.3 Implement scans and scatter
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement scans and scatter.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.4 Implement leaf sorting
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement leaf sorting.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.5 Test device bitwise equivalence
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for test device bitwise equivalence.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.6 Compare CUB
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for compare cub.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P10 - Hybrid
+
+Dependencies: P07 P09; target crates/ralps-gpu.
+
+- [ ] P10.1 Track device residency
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for track device residency.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P10.2 Estimate transfer and launch costs
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for estimate transfer and launch costs.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P10.3 Check VRAM and scratch
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for check vram and scratch.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P10.4 Implement routing and fallback
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for implement routing and fallback.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P10.5 Measure crossover
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for measure crossover.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P11 - Benchmarks
+
+Dependencies: P03 P08 P10; target crates/ralps-bench.
+
+- [ ] P11.1 Run correctness matrix
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for run correctness matrix.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P11.2 Run distribution and scaling matrix
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for run distribution and scaling matrix.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P11.3 Run matched ablations
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for run matched ablations.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P11.4 Capture raw timings and hardware
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for capture raw timings and hardware.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P11.5 Compute uncertainty
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for compute uncertainty.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+## P12 - Report
+
+Dependencies: P11; target docs/research.
+
+- [ ] P12.1 Reproduce figures
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for reproduce figures.
+  - [ ] Implement or document the contract in docs/research.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P12.2 Analyze negative results
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for analyze negative results.
+  - [ ] Implement or document the contract in docs/research.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P12.3 Review claims
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for review claims.
+  - [ ] Implement or document the contract in docs/research.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P12.4 Publish commands and raw manifests
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for publish commands and raw manifests.
+  - [ ] Implement or document the contract in docs/research.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.

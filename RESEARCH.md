@@ -1,8 +1,18 @@
-# Research index
-- [Mathematics](docs/research/01-mathematics.md)
-- [Recursive hybrid partition](docs/research/02-adaptive-partition.md)
-- [CPU architecture](docs/research/03-cpu.md)
-- [GPU architecture](docs/research/04-gpu.md)
-- [Performance models](docs/research/05-performance-model.md)
-- [Validation](docs/research/06-validation.md)
-All models and numerical examples are hypotheses or illustrations. No benchmark has yet been run.
+# Research dossier
+- [01-mathematics](docs/research/01-mathematics.md)
+- [02-adaptive-partition](docs/research/02-adaptive-partition.md)
+- [03-cpu](docs/research/03-cpu.md)
+- [04-gpu](docs/research/04-gpu.md)
+- [05-performance-model](docs/research/05-performance-model.md)
+- [06-validation](docs/research/06-validation.md)
+- [07-experiment-register](docs/research/07-experiment-register.md)
+- [08-prospects-and-decisions](docs/research/08-prospects-and-decisions.md)
+- [09-design-history](docs/research/09-design-history.md)
+- [10-architecture](docs/research/10-architecture.md)
+Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. No empirical RALPS result is available.
+
+## Scientific method and design rationale
+- [Normative method and integrated diagrams](METHOD.md)
+- [Worked examples](docs/research/11-worked-examples.md)
+- [Algorithm design rationale](docs/research/09-design-history.md)
+- [Interactive analytical experiments](experiments/README.md)

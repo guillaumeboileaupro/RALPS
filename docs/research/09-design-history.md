@@ -1,4 +1,4 @@
-# Chronological design history
+# Algorithm design rationale
 This is a reconstruction of the visible design discussion, not a verbatim transcript.
 1. User asks whether parallel CPU sorting exists. Discuss parallel merge, quick, radix, sample and bitonic sorting; merge example input 8,3,7,1,9,2,6,4,5,0,12,10; four independent chunks then two merge levels. Bottlenecks: memory, cache, synchronization, merging, balance and movement.
 2. User proposes square-root core scaling. Compare ideal p, sqrt(p), Amdahl with 10% serial fraction; fit exponent alpha.
@@ -10,3 +10,6 @@ This is a reconstruction of the visible design discussion, not a verbatim transc
 8. User asks potential gain. Compare sqrt with p^.7, p^.85, p^.95 and ideal; overhead slider 0-20%, alpha .5-1, cores 2-64. Target alpha>.85 and imbalance below 5% as unvalidated research objectives.
 9. User asks GPU. GPU profile, CPU metadata orchestration, local CPU/GPU assignment, resident data preferred. Bandwidth examples 80,300,1000,3000 GB/s. PCIe model and sliders in simulator. Compare CUB and Onesweep. Hardware-aware cost model.
 10. User requests repository, tests and permanent development structure. Name RALPS, Recursive Adaptive Linear-Logarithmic Parallel Sort. Rust/Rayon, CUDA, Python/Matplotlib, Criterion, Proptest, GitHub Actions proposed. Preserve all research prospects and estimates, not just selected ones. Import Forge and MySkills standards; one agent per PR, no force push, no AI attribution, no sprints. MySkills access unresolved.
+
+## Evidence boundary
+Illustrative examples and analytical models are not empirical evidence.

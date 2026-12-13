@@ -1,0 +1,184 @@
+# RALPS: scientific and algorithmic specification
+
+## 1. Research question
+
+Can simultaneous linear and logarithmic distribution analysis, followed by local recursive refinement, reduce the critical path of parallel numeric sorting enough to offset its additional memory traffic?
+
+RALPS is not a claim of universally linear sorting. It is an adaptive distribution sort whose distinguishing research hypothesis is the joint use of two coordinate systems to choose ordered partitions at multiple scales.
+
+## 2. Input and output contract
+
+Input is a finite array of fixed-width numeric keys. Output must be a permutation in ascending total order. For floating point use Rust total_cmp, including signed zeros and NaN bit patterns. Preserve multiplicity and original bits. Stability is not required for the initial key-only implementation.
+
+## 3. Global profiling
+
+First reduce the minimum and maximum. A separate reduction is necessary unless bounds are already known. For a positive nonconstant domain [a,b], define B intervals in each coordinate system.
+
+Linear boundary L_i = a + (b-a)i/B.
+
+Geometric boundary G_i = exp(log(a) + i(log(b)-log(a))/B).
+
+Set endpoints explicitly to a and b. Deduplicate rounded boundaries. For integer keys compute linear boundaries with widened arithmetic. Geometric candidates may be approximate but membership must use the actual stored boundaries.
+
+The linear coordinate measures absolute distances; the logarithmic coordinate measures relative distances. A single distribution may exhibit structure in both.
+
+## 4. Simultaneous histogram
+
+Let U be the sorted unique union of L and G. At most 2B-1 intervals remain. Each interval is half-open except the last, which includes b. Each key increments exactly one union counter. In the same pass both marginal histograms can be obtained by mapping union cells to their parent bins, or by reducing the union counters afterward.
+
+Two marginal histograms alone do not generally determine the intersection histogram. Therefore exact union counting is mandatory when using the combined grid for placement.
+
+For signed domains, use separate negative and positive magnitude grids and a zero region. Reverse the negative magnitude order. Handle floating nonfinite values separately according to total order. Never apply log directly to a nonpositive value.
+
+## 5. Partition choice
+
+Let h_j be union cell populations. A candidate partition is a sequence of contiguous groups of union cells. It may preserve the linear grid, geometric grid, entire union or coalesce adjacent cells to approach a target population. Exact counts for these candidates follow from prefix sums of h.
+
+Quantile or radix fallback can introduce new boundaries, but requires another exact counting pass. A sample is not sufficient to reserve scatter offsets.
+
+For p workers and overdecomposition factor k, target C=n/(kp). The factor k is a tunable parameter, not a proven optimum. Measure max population, coefficient of variation and predicted leaf cost. Empty cells may be skipped. Coalescing must preserve numeric ordering.
+
+Choose the candidate minimizing estimated profiling, movement, scheduling and critical-path leaf costs. The precise scoring coefficients require calibration. A split is rejected when it does not reduce the largest nonempty child or predicted savings fail to exceed incremental cost.
+
+## 6. Ordered scatter
+
+Compute exclusive prefix offsets O_j=sum_{i<j} h_i. For worker t with local counts h_tj, reserve start(t,j)=O_j+sum_{s<t}h_sj. Each worker writes only its reserved interval. No atomic increment is needed in the scatter hot path when counts and worker chunks are fixed.
+
+The scatter creates ordered but internally unsorted blocks. Adjacent blocks cannot contain inverted keys because their intervals are disjoint and ordered.
+
+## 7. Recursive adaptation
+
+For every overloaded child, repeat bounds reduction, simultaneous profiling, candidate selection and scatter using that child's own bounds. The global distribution is not assumed to describe local density.
+
+Terminate on constant total-order keys, singleton, small leaf, maximum depth, no progress, memory budget or unfavorable predicted cost. Sort remaining leaves using a reference comparison sort initially; evaluate local radix later.
+
+Independent leaves are scheduled through work stealing. Large children can themselves use parallel profiling and scatter. Avoid nested oversubscription. A worker need not own a fixed numeric interval for the entire execution.
+
+## 8. Output and buffer ownership
+
+After all leaves are sorted, their concatenation is sorted without a comparative merge. This does not imply zero copying: ping-pong buffers can leave different leaves in different buffers. The implementation must reconcile ownership into one output array and include this traffic in measurements.
+
+## 9. Pseudocode
+
+```text
+ralps(A, config):
+    validate_config(config)
+    allocate_checked_scratch(A.length)
+    process(A, scratch, depth=0)
+    reconcile_output()
+process(A, scratch, depth):
+    if length <= 1: return
+    if small or depth_limit: reference_sort(A); return
+    bounds = parallel_reduce(A)
+    if constant_in_total_order(bounds): return
+    L,G = construct_grids(bounds)
+    U = sorted_unique_union(L,G)
+    H = exact_parallel_histogram(A,U)
+    candidates = contiguous_partitions(U,H)
+    P = select_minimum_predicted_cost(candidates)
+    if no_progress(P) or not_profitable(P):
+        reference_sort(A); return
+    offsets = exclusive_scan(P.counts)
+    parallel_scatter(A,scratch,P,offsets)
+    parallel_for child in ordered_ranges(offsets):
+        process(child, alternate_buffer, depth+1)
+    reconcile_children()
+```
+
+## 10. Correctness
+
+Lemma 1: the boundary construction yields a finite ordered exhaustive partition of the domain. Deduplication removes empty-width intervals without losing any key.
+
+Lemma 2: exact histogram counts sum to n. Each key contributes once by the interval membership rule.
+
+Lemma 3: exclusive offsets and per-worker prefixes reserve disjoint ranges whose union is [0,n). Scatter preserves the multiset.
+
+Lemma 4: for any earlier nonempty interval i and later interval j, every key in i is <= every key in j under the declared order.
+
+Theorem: induction on remaining recursion depth. Base case uses a correct leaf sort or constant block. Inductive case preserves the multiset by Lemma 3; recursive children are sorted by induction; Lemma 4 proves their concatenation sorted.
+
+Termination follows from finite depth and finite leaf sort. Strict reduction in largest child additionally prevents repeated identical partitions.
+
+## 11. Complexity and physical limits
+
+With depth D and at most B' union cells per node, binary-search membership costs O(n D log B') across levels. Scatter costs O(nD). Leaf comparison work is sum m_i log m_i. Metadata and allocation costs are additional. Fixed-width radix leaf sorting changes the leaf term but does not remove profiling traffic.
+
+For a level with n keys of w bytes, scatter reads and writes at least 2nw bytes. Bounds and histogram scans add reads. Bandwidth saturation limits scaling even with perfect balance. A lower bound on scheduling time is max(total_work/p, largest_indivisible_task).
+
+## 12. CPU and GPU
+
+CPU: Rust, Rayon, private histograms, deterministic reduction, checked offsets, SIMD only after scalar equivalence. Measure cache and NUMA effects.
+
+GPU: CUDA, block-private histograms, scans, coalesced scatter, device-resident recursion or host metadata scheduling. Compare both approaches. Hybrid routing includes launch, synchronization, PCIe, residency and scratch capacity. Never assume GPU is faster solely from nominal bandwidth.
+
+## 13. Research acceptance
+
+Correctness must pass before speed comparisons. Compare linear-only, log-only, union without recursion, recursive union, quantile and radix alternatives on identical input. Compare against parallel radix, sample sort, IPS4o and CUB. Report absolute times, speedup, load imbalance, depth, bytes moved, and negative results. No measured superiority or novelty is asserted.
+
+## 14. Visual explanation of the algorithm
+
+## From conventional merge to ordered placement
+
+```mermaid
+flowchart LR
+ A[Input] --> B[Independent chunks]
+ B --> C[Local sorting]
+ C --> D[Comparative merge]
+ D --> E[Sorted output]
+ A --> F[Ordered numeric partition]
+ F --> G[Independent leaf sorting]
+ G --> H[Concatenation without comparative merge]
+```
+
+## Two simultaneous coordinates
+
+```mermaid
+flowchart TD
+ A[Local bounds] --> B[Linear grid]
+ A --> C[Logarithmic grid]
+ B --> D[Sorted union of boundaries]
+ C --> D
+ D --> E[Exact union histogram]
+ E --> F[Linear marginal]
+ E --> G[Log marginal]
+ E --> H[Combined partition candidates]
+ F --> I[Cost and balance evaluation]
+ G --> I
+ H --> I
+```
+
+## Recursive overload example
+
+```mermaid
+flowchart TD
+ A[1000k keys] --> B[480k overloaded]
+ A --> C[170k overloaded]
+ A --> D[350k other bins]
+ B --> E[110k]
+ B --> F[250k overloaded]
+ B --> G[80k]
+ B --> H[40k]
+ F --> I[80k]
+ F --> J[90k]
+ F --> K[80k]
+ C --> L[85k]
+ C --> M[85k]
+```
+
+Illustrative counts, not measured.
+
+## Hardware routing
+
+```mermaid
+flowchart TD
+ A[Block and residency metadata] --> B[Estimate CPU cost]
+ A --> C[Estimate GPU compute and transfers]
+ C --> D{VRAM sufficient?}
+ D -->|No| E[CPU or batching]
+ D -->|Yes| F{GPU cheaper?}
+ B --> F
+ F -->|Yes| G[CUDA backend]
+ F -->|No| E
+ G --> H[Ordered output]
+ E --> H
+```

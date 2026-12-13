@@ -1,3 +1,10 @@
-# Scientific validation
-Test unsigned and signed 32/64-bit integers, f32/f64 total order, empty/singleton, extremes, duplicates, NaNs, infinities, signed zero, subnormals. Differential and property tests for sortedness, permutation, deterministic output under declared tie policy, exact histogram counts and termination. Stress skew, all-equal, narrow clusters and adversarial boundaries.
-Distributions: uniform, log-uniform, normal, log-normal, exponential, Pareto, Zipf, multimodal, duplicates, sorted, reverse. Sizes 1e3 to 1e8, up to 1e9 only with sufficient memory. Fixed seeds and identical inputs. Baselines Rust sort, parallel radix, IPS4o, SampleSort, CUB and Onesweep. Report hardware, compiler, flags, threads, warmups, repetitions, median and dispersion, raw data, peak memory, bandwidth, load imbalance, profile/scatter/local sort time, energy if measurable. CPU/GPU resident and end-to-end timings separately. Ablate linear-only, log-only, hybrid, recursive refinement, dynamic scheduling, SIMD and hardware routing. Pre-register thresholds and report negative results. No claim of novelty until literature review.
+# Validation strategy
+
+- [u32 detailed cases](../validation/u32.md)
+- [u64 detailed cases](../validation/u64.md)
+- [i32 detailed cases](../validation/i32.md)
+- [i64 detailed cases](../validation/i64.md)
+- [f32 detailed cases](../validation/f32.md)
+- [f64 detailed cases](../validation/f64.md)
+
+936 planned cases across six types, thirteen distributions, four strategies and three sizes. These supplement edge tests for empty, singleton, extremes, NaNs, signed zeros, infinities, subnormals, integer overflow and adversarial boundaries. Correctness is mandatory; performance superiority is not. Cases are specifications, not executed tests. Use Proptest and differential reference sorting; record failures and seeds.
