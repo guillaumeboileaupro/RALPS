@@ -87,6 +87,17 @@ fn float_keys_follow_the_distributions() {
 }
 
 #[test]
+fn widest_float_deviation_is_only_truncated() {
+    // The deviation times the standard value can overflow when the key is valid.
+    for mean in [-1.0, 0.0, 0.5, 1.0] {
+        let keys = normal::<f64>(mean * f64::MAX, f64::MAX, COUNT, 9).unwrap();
+        let scaled = keys.into_iter().map(|key| key / f64::MAX).collect();
+        let (low, high) = (cumulative(-1.0 - mean), cumulative(1.0 - mean));
+        assert_distribution(scaled, |key| (cumulative(key - mean) - low) / (high - low));
+    }
+}
+
+#[test]
 fn tails_are_not_cut() {
     // The statistic of the other tests is not sensitive to rare keys.
     let keys = normal::<f64>(0.0, 1.0, 1_000_000, 5).unwrap();

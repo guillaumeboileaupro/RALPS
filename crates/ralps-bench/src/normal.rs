@@ -22,7 +22,7 @@ pub fn normal<K: GeneratedKey>(
         return Err(GeneratorError::CenterOutsideKeyRange);
     }
     check_deviation(deviation, K::real_width())?;
-    let key = |gaussian| K::from_real(mean + deviation * gaussian);
+    let key = |gaussian| K::from_real(scaled_value(mean, deviation, gaussian));
     Ok(sample(key, count, seed))
 }
 
@@ -62,6 +62,17 @@ fn check_deviation(deviation: f64, width: f64) -> Result<(), GeneratorError> {
     } else {
         Err(GeneratorError::InvalidDeviation)
     }
+}
+
+/// Return `mean + deviation * gaussian`. It overflows only when the result is outside the `f64` range.
+fn scaled_value(mean: f64, deviation: f64, gaussian: f64) -> f64 {
+    let offset = deviation * gaussian;
+    if offset.is_finite() {
+        return mean + offset;
+    }
+    // Standard values are below 12.1, because the smallest square of the polar method is 2^-104.
+    const SCALE: f64 = 16.0;
+    (mean / SCALE + deviation / SCALE * gaussian) * SCALE
 }
 
 /// Convert standard normal values until `count` of them give a key.
