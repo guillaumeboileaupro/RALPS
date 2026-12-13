@@ -1,9 +1,9 @@
-//! Counts the keys of every protocol distribution in the union grid (R04).
+//! Counts the keys of every protocol distribution in the union, linear and geometric grids (R04).
 //!
 //! This test is here because `ralps-core` must not depend on the generators.
 
 use ralps_bench::{ascending, Distribution, GeneratedKey, InputSpec, Mode, Order};
-use ralps_core::{BlockGrid, Bounds, Region, SortKey, SortParameters, UnionHistogram};
+use ralps_core::{BlockGrid, Bounds, Histogram, Region, SortKey, SortParameters};
 
 const COUNT: usize = 20_000;
 
@@ -44,14 +44,26 @@ fn check<K: GeneratedKey>(distribution: Distribution<K>, order: Order) {
             grid_intervals,
             ..SortParameters::default()
         };
-        let grid = BlockGrid::union(&Bounds::of(keys), &parameters.validate().unwrap());
-        let histogram = UnionHistogram::count(&grid, keys).unwrap();
+        let (bounds, config) = (Bounds::of(keys), parameters.validate().unwrap());
+        let union = BlockGrid::union(&bounds, &config);
+        let histogram = Histogram::count(&union, keys).unwrap();
         assert_eq!(
             histogram.counts(),
-            counts_from_sorted_keys(&grid, &sorted),
+            counts_from_sorted_keys(&union, &sorted),
             "{name}"
         );
         assert_eq!(histogram.total(), Ok(COUNT as u64), "{name}");
+        for grid in [
+            BlockGrid::linear(&bounds, &config),
+            BlockGrid::geometric(&bounds, &config),
+        ] {
+            let marginal = histogram.marginal(&union, &grid).unwrap();
+            assert_eq!(
+                marginal.counts(),
+                counts_from_sorted_keys(&grid, &sorted),
+                "{name}"
+            );
+        }
     }
 }
 
@@ -105,7 +117,7 @@ fn check_type<K: GeneratedKey>(low: K, high: K, large: K) {
 }
 
 #[test]
-fn union_counts_are_exact_for_every_distribution() {
+fn counts_are_exact_for_every_distribution() {
     check_type(0, u32::MAX, 1_000_000);
     check_type(0, u64::MAX, 1_000_000);
     check_type(i32::MIN, i32::MAX, 1_000_000);
@@ -115,7 +127,7 @@ fn union_counts_are_exact_for_every_distribution() {
 }
 
 #[test]
-fn union_counts_are_exact_for_special_float_keys() {
+fn counts_are_exact_for_special_float_keys() {
     let values = vec![
         f64::NAN,
         -f64::NAN,
