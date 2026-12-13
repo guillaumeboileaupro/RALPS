@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+python3 "$(git rev-parse --show-toplevel)/scripts/source_layout_guard.py" --staged
 python3 "$(git rev-parse --show-toplevel)/scripts/worktree_guard.py"
 cd "$(git rev-parse --show-toplevel)"
 if git diff --cached --name-only | grep -E '(^|/)(\.env($|\.)|id_rsa$|id_ed25519$|[^/]*\.pem$|[^/]*\.p12$)' >/dev/null; then

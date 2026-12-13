@@ -47,3 +47,6 @@ This policy supersedes earlier worktree exceptions. Before any task, run scripts
 
 ## Enforcement boundary
 Claude Bash commands are checked by the project PreToolUse hook. Git hooks and start/finish gates apply to ordinary local workflows. These controls are not a sandbox: agents with unrestricted shell or configuration access can bypass them. Codex requires a separately configured execution policy. Never claim universal enforcement until external permissions and protected branch checks are configured and tested.
+
+## Source readability gate
+Reject minified source and source lines longer than 120 characters. HTML, CSS and JavaScript must be readable, indented and multiline. Never submit compressed one-line simulations. Run the source layout guard and language-specific formatters before commit. Do not silently rewrite original scientific simulations; recover their original source first. Failed checks block delivery.
