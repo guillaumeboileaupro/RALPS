@@ -11,7 +11,7 @@
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
-the region bounds and the linear grid. `ralps-cpu`, `ralps-gpu` and `ralps-bench` have no implementation yet. `ralps` exposes only the
+the region bounds and the candidates of both grids. `ralps-cpu`, `ralps-gpu` and `ralps-bench` have no implementation yet. `ralps` exposes only the
 reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
@@ -43,7 +43,7 @@ flowchart TD
 - KeyOrder (`SortKey`): compare and preserve original bits; integer natural order, float total_cmp. The trait is sealed to the six types of R01.
 - Oracle (`check_sorted`): accept an output only if it is ordered and has the same multiset of bit patterns. It does not call the reference sort.
 - Bounds: smallest and largest key of each ordered region present in a block, or nothing for an empty block. Regions separate NaN, infinite, finite and zero keys. Merging is associative and commutative, so chunks can be reduced in any order.
-- Grid: sorted deduplicated boundaries, exhaustive interval membership. Linear candidates are built per region on magnitudes, exactly for integers and rounded for floats. They are not yet clipped or deduplicated.
+- Grid: sorted deduplicated boundaries, exhaustive interval membership. Candidates are built per region on magnitudes. Linear candidates are exact for integers and rounded for floats. Geometric candidates are approximate, are clamped to the region bounds, and can differ in their last bits between platforms. Candidates are not yet clipped or deduplicated.
 - Histogram: checked counts summing to input length.
 - Partition: ordered contiguous ranges, exact counts, exclusive offsets.
 - Scratch: checked capacity, exclusive ownership, no overlapping writes.

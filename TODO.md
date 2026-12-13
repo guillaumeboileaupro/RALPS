@@ -283,13 +283,13 @@ Dependencies: P02; target crates/ralps-core.
   [PR #16](https://github.com/guillaumeboileaupro/RALPS/pull/16) is merged. The source-layout and tests checks
   passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P04.2 Construct widened linear grid
+- [x] P04.2 Construct widened linear grid
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for construct widened linear grid.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `29dc4d0` plus the P04.2 changes: linear cases of R04 in
   `crates/ralps-core/tests/linear_grid.rs` passed (8 tests) for the six key types.
@@ -298,15 +298,25 @@ Dependencies: P02; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0 with Rust and Cargo 1.98.0.
   Candidates can be repeated or equal to a bound until P04.4 clips and deduplicates them.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #17](https://github.com/guillaumeboileaupro/RALPS/pull/17) is merged. The source-layout and tests checks
+  passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P04.3 Construct geometric grid and signed regions
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for construct geometric grid and signed regions.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for construct geometric grid and signed regions.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `db12a2a` plus the P04.3 changes: geometric cases of R04 in
+  `crates/ralps-core/tests/geometric_grid.rs` passed (7 tests) for the six key types.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (75 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0 with Rust and Cargo 1.98.0.
+  Candidates are approximate by contract. They can be repeated or equal to a bound until P04.4.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P04.4 Deduplicate rounded boundaries
   - [ ] Review prerequisite evidence and current implementation.
