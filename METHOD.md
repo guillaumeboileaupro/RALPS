@@ -108,7 +108,7 @@ Terminate on constant total-order keys, singleton, small leaf, maximum depth, no
 
 **Recursion contract (R08).** The root has depth 0 and each child has the depth of its parent plus one.
 
-- `max_depth` is finite. A node at `max_depth` is a leaf.
+- `max_depth` is finite. A node at `max_depth` is a leaf. The configuration accepts at most 64.
 - Each node reduces its own bounds. They are the smallest and largest keys present, not inherited
   interval boundaries.
 - A partition makes progress only if it has at least two nonempty bins. This is equivalent to every

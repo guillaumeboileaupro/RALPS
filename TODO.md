@@ -116,13 +116,13 @@ Dependencies: none; target METHOD.md.
 
 Dependencies: P01; target Cargo.toml.
 
-- [ ] P02.1 Create core CPU GPU bench crates
+- [x] P02.1 Create core CPU GPU bench crates
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for create core cpu gpu bench crates.
   - [x] Implement or document the contract in Cargo.toml.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `62349d9` plus the P02.1 changes: `tests/workspace_boundaries.rs`
   passed (5 tests) for the dependency rules of ARCHITECTURE.md. `cargo fmt --all -- --check`,
@@ -131,15 +131,26 @@ Dependencies: P01; target Cargo.toml.
   each exited 0 with Rust and Cargo 1.98.0. `Cargo.lock` contains only workspace crates.
   The new crates have no implementation. `.github/workflows/tests.yml` adds these checks to CI.
   Applied architecture review, CI quality gates, package verification and definition-of-done.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #11](https://github.com/guillaumeboileaupro/RALPS/pull/11) is merged. The source-layout and tests checks
+  passed. The Codex review had one finding on default workspace members. Commit `48a244b` fixed it, and a
+  second review had no findings. CUDA was not run.
 
 - [ ] P02.2 Define typed config and errors
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for define typed config and errors.
-  - [ ] Implement or document the contract in Cargo.toml.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for define typed config and errors.
+  - [x] Implement or document the contract in Cargo.toml.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  The contract is in `crates/ralps-core` and ARCHITECTURE.md, because Cargo.toml cannot express it.
+  Local evidence on baseline `da35481` plus the P02.2 changes:
+  `crates/ralps-core/tests/config_and_errors.rs` passed (8 tests). `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (42 tests total), and `python3 -m unittest discover -s experiments`
+  (5 tests) each exited 0 with Rust and Cargo 1.98.0. The default values are not calibrated.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P02.3 Implement six-type oracle
   - [ ] Review prerequisite evidence and current implementation.
