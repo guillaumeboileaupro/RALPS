@@ -10,8 +10,8 @@
 | ralps-bench | Generators, manifests, baselines, raw results | Production sorting decisions |
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
-The workspace contains these crates, but `ralps-core`, `ralps-cpu`, `ralps-gpu` and `ralps-bench` have
-no implementation yet. `ralps` contains only the reference sort.
+`ralps-core` contains the validated configuration and the error types. `ralps-cpu`, `ralps-gpu` and
+`ralps-bench` have no implementation yet. `ralps` contains only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
@@ -51,7 +51,23 @@ flowchart TD
 ## Data flow
 Reduce bounds, construct linear and geometric grids, count union, derive marginal counts, score candidate, scan offsets, scatter, recurse, sort leaves, reconcile buffer ownership. Each stage validates its input contract before publishing output.
 
+## Configuration
+`SortParameters::validate` is the only way to obtain a `SortConfig`. It requires:
+
+| Parameter | Constraint | Reason |
+|---|---|---|
+| `grid_intervals` (B) | at least 2, and 2B must fit in `usize` | Lemma 7, cell count |
+| `small_node_keys` (s) | at least B | Lemma 9 |
+| `chunk_keys` (g) | at least B | Lemma 9 |
+| `max_depth` | at most 64 | Lemma 7 for 64-bit integers with B = 2, bounded call stack |
+
+The default values are starting points for experiments. They are not calibrated.
+
 ## Error model
+`SortError::InvalidConfig` reports a caller error. `SortError::Internal` reports a broken contract from
+METHOD.md, which is a defect in RALPS. A rejected split or an exhausted memory budget is not an error,
+because the leaf sort handles it. Device errors will be added with the GPU backend.
+
 Reject invalid configuration and overflow. Fall back on no progress, small blocks, depth or cost limits. Device failure must not silently return partial output. Preserve original input until a successful result can be committed or document destructive API semantics explicitly.
 
 ## Concurrency
