@@ -38,3 +38,6 @@ Select exactly one task ID from TODO.md. Record baseline, files, invariants, neg
 
 ## Mandatory cleanup after PR merge or abandonment
 Run .githooks/worktree-cleanup after verifying remote PR state, from the primary worktree. The post-merge hook invokes the same cleanup after local merges. Remote GitHub merges do not trigger local hooks. Clean unlocked secondary worktrees whose HEAD is an ancestor of origin/main are removed without force. Dirty, ignored-file, locked, current, squash-merged and abandoned worktrees require manual verification and safe removal. Review prune dry-run, then run git worktree prune and git worktree list. Delete merged local branches with git branch -d only after review. Never delete uncommitted work. Cleanup is mandatory before task closure.
+
+## Mandatory terminal task gate
+The agent must execute scripts/finish-task.sh from the primary worktree after PR merge or abandonment, before reporting task completion. If a squash merge or abandoned branch is not recognized by ancestry, verify the PR status and inspect the worktree and its commits before removing it without force; preserve any unpublished work. Re-run the gate. A nonzero exit blocks completion. Do not delegate cleanup to the user. GitHub remote merges cannot invoke local hooks by themselves.
