@@ -2,6 +2,7 @@ use ralps_core::SortKey;
 
 use crate::normal::{check_normal, normal_key};
 use crate::random::{draw_key, sample, SplitMix64, WeightedChoice};
+use crate::uniform::check_bounds;
 use crate::{GeneratedKey, GeneratorError};
 
 /// One normal component of a multimodal distribution.
@@ -60,16 +61,41 @@ pub fn duplicates<K: SortKey>(
     count: usize,
     seed: u64,
 ) -> Result<Vec<K>, GeneratorError> {
-    let last = values
-        .len()
-        .checked_sub(1)
-        .ok_or(GeneratorError::NothingToChoose)?;
+    let last = last_index(values)?;
     Ok(sample(count, seed, |random| {
-        Some(values[random.up_to(last as u64) as usize])
+        Some(values[random.up_to(last) as usize])
+    }))
+}
+
+/// Generate `count` independent keys in a few ranges, such as narrow clusters that are far apart.
+///
+/// Each key chooses one of `ranges` uniformly, then follows the rules of [`uniform`](crate::uniform)
+/// between the bounds of this range, both included. Ranges can overlap. A range that occurs twice is
+/// twice as frequent.
+///
+/// The same arguments give the same bits on every platform. A smaller `count` gives a prefix.
+pub fn clusters<K: GeneratedKey>(
+    ranges: &[(K, K)],
+    count: usize,
+    seed: u64,
+) -> Result<Vec<K>, GeneratorError> {
+    for &(low, high) in ranges {
+        check_bounds(low, high)?;
+    }
+    let last = last_index(ranges)?;
+    Ok(sample(count, seed, |random| {
+        let (low, high) = ranges[random.up_to(last) as usize];
+        Some(K::sample_uniform(random, low, high))
     }))
 }
 
 /// Return `count` copies of any key, including a NaN.
 pub fn constant<K: SortKey>(key: K, count: usize) -> Vec<K> {
     vec![key; count]
+}
+
+fn last_index<T>(items: &[T]) -> Result<u64, GeneratorError> {
+    let last = items.len().checked_sub(1);
+    last.map(|last| last as u64)
+        .ok_or(GeneratorError::NothingToChoose)
 }

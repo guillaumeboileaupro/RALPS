@@ -275,13 +275,13 @@ Dependencies: P02; target crates/ralps-bench.
   phase-order checks passed. The Codex review found two errors in the Pareto shape check next to the largest
   key, which were fixed with new tests. CUDA was not run.
 
-- [ ] P03.4 Implement multimodal duplicates constant
+- [x] P03.4 Implement multimodal duplicates constant
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement multimodal duplicates constant.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `40935c8` plus the P03.4 changes: R13 cases in
   `crates/ralps-bench/tests/mixture_generators.rs` passed (7 tests) for the six key types. The expected
@@ -291,15 +291,26 @@ Dependencies: P02; target crates/ralps-bench.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #25](https://github.com/guillaumeboileaupro/RALPS/pull/25) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P03.5 Implement sorted reverse narrow clusters
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement sorted reverse narrow clusters.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement sorted reverse narrow clusters.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `de79db6` plus the P03.5 changes: R13 cases in
+  `crates/ralps-bench/tests/ordered_generators.rs` passed (6 tests) for the six key types. The expected
+  cluster sequences come from an independent Python calculation.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (125 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
+  Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P03.6 Hash inputs and record manifest
   - [ ] Review prerequisite evidence and current implementation.

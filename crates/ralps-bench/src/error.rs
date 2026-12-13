@@ -22,7 +22,7 @@ pub enum GeneratorError {
     InvalidShape,
     /// The number of Zipf ranks is zero or too large for the key type.
     InvalidRankCount,
-    /// There is no mode or no value to choose from.
+    /// There is no mode, value or range to choose from.
     NothingToChoose,
     /// A mode weight is not positive, or the sum of the weights is not finite.
     InvalidWeight,
@@ -43,7 +43,7 @@ impl fmt::Display for GeneratorError {
             Self::InvalidScale => "the scale must be positive and inside the key range",
             Self::InvalidShape => "the shape must be positive, finite and suited to the key range",
             Self::InvalidRankCount => "the key type cannot represent this number of ranks",
-            Self::NothingToChoose => "at least one mode or value is required",
+            Self::NothingToChoose => "at least one mode, value or range is required",
             Self::InvalidWeight => "weights must be positive and have a finite sum",
         })
     }
