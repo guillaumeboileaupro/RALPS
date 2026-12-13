@@ -6,6 +6,7 @@ version = 4
 name = "ralps"
 version = "0.1.0"
 dependencies = [
+ "ralps-core",
  "ralps-cpu",
  "ralps-gpu",
 ]

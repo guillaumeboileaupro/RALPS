@@ -29,6 +29,7 @@ publish.workspace = true
 gpu = ["dep:ralps-gpu"]
 
 [dependencies]
+ralps-core.workspace = true
 ralps-cpu.workspace = true
 ralps-gpu = { workspace = true, optional = true }
 
