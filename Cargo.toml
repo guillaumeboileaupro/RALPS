@@ -1,7 +1,8 @@
 [workspace]
 members = ["crates/*"]
-# Without this list, commands run at the root would skip the crates.
-default-members = [".", "crates/*"]
+# Commands run at the root use this list. It excludes ralps-gpu, so checks of every crate need
+# --workspace.
+default-members = [".", "crates/ralps-bench", "crates/ralps-core", "crates/ralps-cpu"]
 
 [workspace.package]
 version = "0.1.0"

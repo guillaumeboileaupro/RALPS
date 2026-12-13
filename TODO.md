@@ -125,9 +125,9 @@ Dependencies: P01; target Cargo.toml.
   - [ ] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `62349d9` plus the P02.1 changes: `tests/workspace_boundaries.rs`
-  passed (4 tests) for the dependency rules of ARCHITECTURE.md. `cargo fmt --all -- --check`,
-  `cargo clippy --all-targets -- -D warnings` with and without `--all-features`,
-  `cargo test --all` (33 tests total), and `python3 -m unittest discover -s experiments` (5 tests)
+  passed (5 tests) for the dependency rules of ARCHITECTURE.md. `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (34 tests total), and `python3 -m unittest discover -s experiments` (5 tests)
   each exited 0 with Rust and Cargo 1.98.0. `Cargo.lock` contains only workspace crates.
   The new crates have no implementation. `.github/workflows/tests.yml` adds these checks to CI.
   Applied architecture review, CI quality gates, package verification and definition-of-done.

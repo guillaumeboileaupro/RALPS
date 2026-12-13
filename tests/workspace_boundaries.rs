@@ -3,19 +3,12 @@
 use std::collections::BTreeSet;
 use std::process::Command;
 
-/// Every package that `package` depends on, directly or not, for normal and build dependencies.
-fn dependencies(package: &str, options: &[&str]) -> BTreeSet<String> {
+/// Every package in the resolved graph for the given selection, without development dependencies.
+fn selected_packages(options: &[&str]) -> BTreeSet<String> {
     let output = Command::new(env!("CARGO"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .args(["tree", "--locked", "--offline", "--prefix", "none"])
-        .args([
-            "--edges",
-            "normal,build",
-            "--target",
-            "all",
-            "--package",
-            package,
-        ])
+        .args(["--edges", "normal,build", "--target", "all"])
         .args(options)
         .output()
         .expect("cargo tree must start");
@@ -25,11 +18,15 @@ fn dependencies(package: &str, options: &[&str]) -> BTreeSet<String> {
         String::from_utf8_lossy(&output.stderr)
     );
     let text = String::from_utf8(output.stdout).unwrap();
-    let mut names: BTreeSet<String> = text
-        .lines()
+    text.lines()
         .filter_map(|line| line.split_whitespace().next())
         .map(String::from)
-        .collect();
+        .collect()
+}
+
+/// Every package that `package` depends on, directly or not.
+fn dependencies(package: &str, options: &[&str]) -> BTreeSet<String> {
+    let mut names = selected_packages(&[&["--package", package], options].concat());
     assert!(
         names.remove(package),
         "{package} is missing from its own tree"
@@ -73,4 +70,11 @@ fn production_crates_do_not_depend_on_the_benchmarks() {
         assert!(!names.contains("ralps-bench"), "{package}");
     }
     assert!(dependencies("ralps-bench", &[]).contains("ralps"));
+}
+
+#[test]
+fn default_root_commands_select_every_crate_except_the_gpu_backend() {
+    let expected = ["ralps", "ralps-bench", "ralps-core", "ralps-cpu"];
+    assert_eq!(selected_packages(&[]), workspace_names(&expected));
+    assert!(selected_packages(&["--workspace"]).contains("ralps-gpu"));
 }

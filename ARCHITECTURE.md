@@ -18,6 +18,7 @@ Dependency rules, checked by `tests/workspace_boundaries.rs`:
 - `ralps-core` has no dependencies.
 - `ralps-cpu` and `ralps-gpu` depend on `ralps-core` and never on each other.
 - `ralps` includes `ralps-gpu` only with the `gpu` feature. The default build does not contain it.
+- Commands run at the root skip `ralps-gpu`. Use `--workspace` to check every crate.
 - No production crate depends on `ralps-bench`.
 
 All crates forbid unsafe code. A crate that later needs it must change this rule in a reviewed task.
