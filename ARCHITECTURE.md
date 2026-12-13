@@ -12,7 +12,8 @@
 
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
 the region bounds and the union of both grids. `ralps-bench` contains the seeded uniform,
-log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates and constant generators. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
+log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates, constant and cluster
+generators. Keys can be arranged in ascending or descending order. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 

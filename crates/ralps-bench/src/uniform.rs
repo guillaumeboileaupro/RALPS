@@ -44,7 +44,8 @@ pub fn log_uniform<K: GeneratedKey>(
         .collect())
 }
 
-fn check_bounds<K: GeneratedKey>(low: K, high: K) -> Result<(), GeneratorError> {
+/// Check that the bounds are finite and in ascending total order.
+pub fn check_bounds<K: GeneratedKey>(low: K, high: K) -> Result<(), GeneratorError> {
     if !low.is_finite_key() || !high.is_finite_key() {
         return Err(GeneratorError::NonFiniteBound);
     }
