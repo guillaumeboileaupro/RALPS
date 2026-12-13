@@ -13,7 +13,7 @@
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
 the region bounds and the union of both grids. `ralps-bench` contains the seeded uniform,
 log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates, constant and cluster
-generators. Keys can be arranged in ascending or descending order. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
+generators. Keys can be arranged in ascending or descending order, hashed and recorded in a manifest. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
@@ -46,6 +46,7 @@ flowchart TD
 - Bounds: smallest and largest key of each ordered region present in a block, or nothing for an empty block. Regions separate NaN, infinite, finite and zero keys. Merging is associative and commutative, so chunks can be reduced in any order.
 - Grid: sorted deduplicated boundaries, exhaustive interval membership. Candidates are built per region on magnitudes. Linear candidates are exact for integers and rounded for floats. Geometric candidates are approximate, are clamped to the region bounds, and can differ in their last bits between platforms. `RegionGrid` clips, sorts and deduplicates any candidates in the total order, so its boundaries are strictly increasing by construction.
 - Generators: keys depend only on the distribution parameters, the count and the seed. They use integer and basic IEEE 754 operations, so the same arguments give the same bits on every platform. `ln` and `exp` are implemented in the crate, because system libraries can differ in their last bits. Values outside the key range are drawn again. `duplicates` and `constant` keep original bits, so they accept NaNs, infinities and both zeros. Invalid parameters return `GeneratorError`.
+- Input manifest: `InputSpec` holds everything that determines an input. `Input` adds the keys and the SHA-256 of their little-endian bits. Each manifest line is one JSON object with the key type, count, seed, order, distribution parameters and hash. Key parameters are recorded as bits, so a line is enough to generate the input again and check it. `crates/ralps-bench/tests/data/reference_inputs.jsonl` records 78 small inputs that the tests reproduce. Its parameters are not the benchmark parameters.
 - Histogram: checked counts summing to input length.
 - Partition: ordered contiguous ranges, exact counts, exclusive offsets.
 - Scratch: checked capacity, exclusive ownership, no overlapping writes.

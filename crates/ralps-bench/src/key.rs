@@ -8,6 +8,12 @@ mod sealed {
 
     /// Sampling operations that only this crate can call. The bounds are already validated.
     pub trait Sealed: Sized {
+        /// Rust name of the type.
+        const NAME: &'static str;
+
+        /// Append the original bits in little-endian order.
+        fn append_bytes(self, bytes: &mut Vec<u8>);
+
         fn is_finite_key(&self) -> bool;
 
         /// True for positive integers and positive normal floats.
@@ -40,6 +46,12 @@ pub trait GeneratedKey: SortKey + sealed::Sealed {}
 macro_rules! impl_integer {
     ($($key:ty),*) => {$(
         impl sealed::Sealed for $key {
+            const NAME: &'static str = stringify!($key);
+
+            fn append_bytes(self, bytes: &mut Vec<u8>) {
+                bytes.extend_from_slice(&self.to_le_bytes());
+            }
+
             fn is_finite_key(&self) -> bool {
                 true
             }
@@ -89,6 +101,12 @@ macro_rules! impl_integer {
 macro_rules! impl_float {
     ($key:ty, $bits:ty) => {
         impl sealed::Sealed for $key {
+            const NAME: &'static str = stringify!($key);
+
+            fn append_bytes(self, bytes: &mut Vec<u8>) {
+                bytes.extend_from_slice(&self.to_le_bytes());
+            }
+
             fn is_finite_key(&self) -> bool {
                 self.is_finite()
             }
