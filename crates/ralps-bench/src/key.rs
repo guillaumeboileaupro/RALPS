@@ -25,6 +25,9 @@ mod sealed {
         /// Round to the nearest key. Return `None` for NaN and when no finite key is near enough.
         fn from_real(value: f64) -> Option<Self>;
 
+        /// Convert without rounding. Return `None` above the integers that this type holds without gap.
+        fn from_integer(value: u64) -> Option<Self>;
+
         fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self;
 
         fn sample_log_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self;
@@ -62,6 +65,10 @@ macro_rules! impl_integer {
                 // The maximum plus one is a power of two, so this limit is exact for 64-bit keys too.
                 let is_key = rounded >= <$key>::MIN as f64 && rounded < <$key>::MAX as f64 + 1.0;
                 is_key.then_some(rounded as Self)
+            }
+
+            fn from_integer(value: u64) -> Option<Self> {
+                Self::try_from(value).ok()
             }
 
             fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
@@ -105,6 +112,10 @@ macro_rules! impl_float {
             fn from_real(value: f64) -> Option<Self> {
                 let key = value as Self;
                 key.is_finite().then_some(key)
+            }
+
+            fn from_integer(value: u64) -> Option<Self> {
+                (value <= 1 << Self::MANTISSA_DIGITS).then_some(value as Self)
             }
 
             fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
