@@ -2,10 +2,17 @@ use std::cmp::Ordering;
 use std::fmt::Debug;
 use std::num::FpCategory;
 
+use crate::grid::{interpolate_float, interpolate_integer};
 use crate::Region;
 
 mod sealed {
-    pub trait Sealed {}
+    /// Operations that only this crate can call.
+    pub trait Sealed: Sized {
+        /// Interpolate between the magnitudes of two nonzero finite keys of the same sign.
+        ///
+        /// `near` has the smaller magnitude. The result has the sign of both keys.
+        fn linear_magnitude(near: Self, far: Self, index: usize, intervals: usize) -> Self;
+    }
 }
 
 /// A supported key type with the total order of METHOD.md, R01.
@@ -51,8 +58,12 @@ fn float_region(category: FpCategory, is_negative: bool) -> Region {
 }
 
 macro_rules! impl_sort_key {
-    ($key:ty, $bits:ty, $order:path, $to_bits:expr, $region:expr) => {
-        impl sealed::Sealed for $key {}
+    ($key:ty, $bits:ty, $order:path, $to_bits:expr, $region:expr, $linear:expr) => {
+        impl sealed::Sealed for $key {
+            fn linear_magnitude(near: Self, far: Self, index: usize, intervals: usize) -> Self {
+                $linear(near, far, index, intervals)
+            }
+        }
 
         impl SortKey for $key {
             type Bits = $bits;
@@ -72,13 +83,84 @@ macro_rules! impl_sort_key {
     };
 }
 
-impl_sort_key!(u32, u32, Ord::cmp, |key| key, integer_region);
-impl_sort_key!(u64, u64, Ord::cmp, |key| key, integer_region);
-impl_sort_key!(i32, u32, Ord::cmp, |key| key as u32, integer_region);
-impl_sort_key!(i64, u64, Ord::cmp, |key| key as u64, integer_region);
-impl_sort_key!(f32, u32, f32::total_cmp, f32::to_bits, |key: f32| {
-    float_region(key.classify(), key.is_sign_negative())
-});
-impl_sort_key!(f64, u64, f64::total_cmp, f64::to_bits, |key: f64| {
-    float_region(key.classify(), key.is_sign_negative())
-});
+macro_rules! unsigned_linear {
+    ($key:ty) => {
+        |near: $key, far: $key, index, intervals| {
+            interpolate_integer(u64::from(near), u64::from(far), index, intervals) as $key
+        }
+    };
+}
+
+macro_rules! signed_linear {
+    ($key:ty) => {
+        |near: $key, far: $key, index, intervals| {
+            let (low, high) = (near.unsigned_abs(), far.unsigned_abs());
+            let magnitude = interpolate_integer(u64::from(low), u64::from(high), index, intervals);
+            // The magnitude of the signed minimum wraps to the minimum, which is its own negation.
+            let key = magnitude as $key;
+            if near < 0 {
+                key.wrapping_neg()
+            } else {
+                key
+            }
+        }
+    };
+}
+
+macro_rules! float_linear {
+    ($key:ty) => {
+        |near: $key, far: $key, index, intervals| {
+            let (low, high) = (f64::from(near.abs()), f64::from(far.abs()));
+            (interpolate_float(low, high, index, intervals) as $key).copysign(near)
+        }
+    };
+}
+
+impl_sort_key!(
+    u32,
+    u32,
+    Ord::cmp,
+    |key| key,
+    integer_region,
+    unsigned_linear!(u32)
+);
+impl_sort_key!(
+    u64,
+    u64,
+    Ord::cmp,
+    |key| key,
+    integer_region,
+    unsigned_linear!(u64)
+);
+impl_sort_key!(
+    i32,
+    u32,
+    Ord::cmp,
+    |key| key as u32,
+    integer_region,
+    signed_linear!(i32)
+);
+impl_sort_key!(
+    i64,
+    u64,
+    Ord::cmp,
+    |key| key as u64,
+    integer_region,
+    signed_linear!(i64)
+);
+impl_sort_key!(
+    f32,
+    u32,
+    f32::total_cmp,
+    f32::to_bits,
+    |key: f32| float_region(key.classify(), key.is_sign_negative()),
+    float_linear!(f32)
+);
+impl_sort_key!(
+    f64,
+    u64,
+    f64::total_cmp,
+    f64::to_bits,
+    |key: f64| float_region(key.classify(), key.is_sign_negative()),
+    float_linear!(f64)
+);
