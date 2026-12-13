@@ -106,6 +106,21 @@ For every overloaded child, repeat bounds reduction, simultaneous profiling, can
 
 Terminate on constant total-order keys, singleton, small leaf, maximum depth, no progress, memory budget or unfavorable predicted cost. Sort remaining leaves using a reference comparison sort initially; evaluate local radix later.
 
+**Recursion contract (R08).** The root has depth 0 and each child has the depth of its parent plus one.
+
+- `max_depth` is finite. A node at `max_depth` is a leaf.
+- Each node reduces its own bounds. They are the smallest and largest keys present, not inherited
+  interval boundaries.
+- A partition makes progress only if it has at least two nonempty bins. This is equivalent to every
+  child being smaller than its parent.
+- Accept a split only if it makes progress and `savings > cost` is true. A NaN estimate makes this
+  comparison false, so the node becomes a leaf.
+- Recurse only into nonempty bins. A child never waits for its parent or a sibling.
+- The leaf sort terminates, needs no scratch allocation and works for every key count. It is
+  therefore available when the memory budget is exhausted.
+
+Every rejected split leads to the leaf sort. None of these conditions is an error.
+
 Independent leaves are scheduled through work stealing. Large children can themselves use parallel profiling and scatter. Avoid nested oversubscription. A worker need not own a fixed numeric interval for the entire execution.
 
 ## 8. Output and buffer ownership
@@ -223,9 +238,54 @@ regions, the region order gives the same result. By Lemma 3, bin i occupies the 
 independent owner map. It does not run threads or verify the production scatter, which is planned in
 P05.
 
-Theorem: induction on remaining recursion depth. Base case uses a correct leaf sort or constant block. Inductive case preserves the multiset by Lemma 3; recursive children are sorted by induction; Lemma 4 proves their concatenation sorted.
+Lemma 5 (recursive termination): under the Section 7 contract, an input of n >= 1 keys produces a
+finite recursion tree.
 
-Termination follows from finite depth and finite leaf sort. Strict reduction in largest child additionally prevents repeated identical partitions.
+(a) The depth is at most min(max_depth, n-1).
+
+(b) There are at most n leaves, n-1 splits and 2n-1 nodes.
+
+Proof. An accepted split has at least two nonempty bins, whose sizes sum to the size of the node. Each
+child therefore has at least one key fewer than its parent. A node at depth d has at most n-d keys, and
+it has at least one, so d <= n-1. The depth limit gives the other bound. The leaves hold disjoint
+nonempty sets of keys, so there are at most n of them. In a tree where every internal node has at least
+two children, internal nodes are fewer than leaves, which gives n-1 splits and 2n-1 nodes. Each node
+performs finite scans over its keys and at most 2B-1 cells per region, or one terminating leaf sort.
+Children do not wait for each other, so any scheduler that eventually runs every ready task finishes.
+QED.
+
+The depth limit is not needed for termination, but it is needed to control cost. Coalescing can
+isolate one key per split, which reaches depth n-1 and about n^2/2 key visits.
+
+Lemma 6 (when progress fails): a partition of a nonconstant node makes no progress exactly when it
+has a single bin. This happens if the node lies in one region whose U has no interior boundary, or if
+coalescing merges every cell.
+
+Proof. The node bounds are keys of the node. The smallest key is in the first bin and the largest is
+in the last. With two or more bins, these are distinct nonempty bins. With one bin, the only child is
+the node itself. QED.
+
+Lemma 7 (integer depth without coalescing): for w-bit integer keys and B >= 2, let
+L_i = a + floor((b-a)i/B). If every bin lies inside one linear cell, the depth is at most the smallest
+d such that B^d >= 2^w, which is ceil(w/log2(B)). The grid is built for each region, on magnitudes for
+negative keys.
+
+Proof. In each region, let D = b-a < 2^w. Every child lies in one region. Two keys in the same
+linear cell differ by at most ceil(D/B). Local bounds then give D' <= ceil(D/B) for each child, and
+nested ceilings give at most ceil(D/B^d) at depth d. When B^d >= 2^w, this is at most 1. A node with
+D = 0 is constant. A node with D = 1 has no interior candidate, so it is a leaf by Lemma 6. QED.
+
+Lemma 7 does not apply to coalesced partitions, to the geometric grid alone or to floating-point keys.
+
+Theorem (correctness): RALPS terminates and returns the input multiset in R01 order.
+
+Proof. Lemma 5 gives termination. Use induction on the height of the recursion tree. A singleton or a
+constant node is already sorted, and any other leaf uses a correct sort. At a split, Lemma 3 preserves
+the multiset, the children are sorted by induction, and Lemma 4 shows that their concatenation is
+sorted. Reconciliation copies each child to its own range. QED.
+
+`tests/recursion_termination_contract.rs` checks Lemmas 5 to 7 with a sequential reference recursion.
+It does not verify a scheduler or the production recursion.
 
 ## 11. Complexity and physical limits
 
