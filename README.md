@@ -1,4 +1,9 @@
-# RALPS
+# RALPS - Recursive Adaptive Linear-Logarithmic Parallel Sort
+
+**Start here: [Complete method specification](METHOD.md)**
+
+[Worked numerical examples](docs/research/11-worked-examples.md) | [Algorithm diagrams](docs/research/12-method-diagrams.md)
+
 **Recursive Adaptive Linear-Logarithmic Parallel Sort**
 
 Research into adaptive numeric sorting using simultaneous linear and logarithmic histograms, recursive load balancing and ordered parallel placement. Rust is the primary language. CPU and CUDA GPU backends are planned. No performance superiority has been established.
