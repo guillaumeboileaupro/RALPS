@@ -195,7 +195,8 @@ length counts then sum to n.
 
 `tests/union_membership_contract.rs` checks the contract against interval predicates that do not use
 the cell formula. The test includes its own small reference functions. It does not verify the
-production histogram, which is planned in P04.
+production histogram. `crates/ralps-bench/tests/membership_oracle.rs` compares the production grids and
+histograms with the interval definition of Section 4. This oracle has its own key order and regions.
 
 Lemma 3 (scatter disjointness): under the Section 6 contract:
 

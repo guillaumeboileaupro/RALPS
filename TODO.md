@@ -433,13 +433,13 @@ complete, so P04.5 and later tasks can start.
   [PR #29](https://github.com/guillaumeboileaupro/RALPS/pull/29) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P04.6 Derive both marginals
+- [x] P04.6 Derive both marginals
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for derive both marginals.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `81ae02c` plus the P04.6 changes: Lemma 2 cases passed in
   `crates/ralps-core/tests/marginals.rs` (4 tests) and `crates/ralps-core/src/histogram.rs` (1 new test).
@@ -451,15 +451,28 @@ complete, so P04.5 and later tasks can start.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #30](https://github.com/guillaumeboileaupro/RALPS/pull/30) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P04.7 Test against independent membership oracle
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for test against independent membership oracle.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for test against independent membership oracle.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `fb5afe1` plus the P04.7 changes: R04, R05 and Lemma 1 and 2 cases passed in
+  `crates/ralps-bench/tests/membership_oracle.rs` (3 tests) for the six key types. The oracle tests every
+  cell for each key and has its own key order, regions and bounds. It covers the protocol distributions,
+  random encodings, and the keys next to every boundary. The oracle test alone detected nine deliberate
+  errors in a copy of `ralps-core`. The grids and histograms needed no correction.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (150 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P05 - Scatter
 
