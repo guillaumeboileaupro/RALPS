@@ -10,8 +10,9 @@
 | ralps-bench | Generators, manifests, baselines, raw results | Production sorting decisions |
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
-`ralps-core` contains the validated configuration and the error types. `ralps-cpu`, `ralps-gpu` and
-`ralps-bench` have no implementation yet. `ralps` contains only the reference sort.
+`ralps-core` contains the validated configuration, the error types, the key order and the reference
+oracle. `ralps-cpu`, `ralps-gpu` and `ralps-bench` have no implementation yet. `ralps` exposes only the
+reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
@@ -39,7 +40,8 @@ flowchart TD
 ```
 
 ## Contracts
-- KeyOrder: compare and preserve original bits; integer natural order, float total_cmp.
+- KeyOrder (`SortKey`): compare and preserve original bits; integer natural order, float total_cmp. The trait is sealed to the six types of R01.
+- Oracle (`check_sorted`): accept an output only if it is ordered and has the same multiset of bit patterns. It does not call the reference sort.
 - Bounds: empty or finite extrema in total order; nonfinite regions explicitly identified.
 - Grid: sorted deduplicated boundaries, exhaustive interval membership.
 - Histogram: checked counts summing to input length.

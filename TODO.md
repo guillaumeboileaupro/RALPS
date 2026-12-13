@@ -135,13 +135,13 @@ Dependencies: P01; target Cargo.toml.
   passed. The Codex review had one finding on default workspace members. Commit `48a244b` fixed it, and a
   second review had no findings. CUDA was not run.
 
-- [ ] P02.2 Define typed config and errors
+- [x] P02.2 Define typed config and errors
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for define typed config and errors.
   - [x] Implement or document the contract in Cargo.toml.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   The contract is in `crates/ralps-core` and ARCHITECTURE.md, because Cargo.toml cannot express it.
   Local evidence on baseline `da35481` plus the P02.2 changes:
@@ -150,15 +150,26 @@ Dependencies: P01; target Cargo.toml.
   `cargo test --workspace` (42 tests total), and `python3 -m unittest discover -s experiments`
   (5 tests) each exited 0 with Rust and Cargo 1.98.0. The default values are not calibrated.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #12](https://github.com/guillaumeboileaupro/RALPS/pull/12) is merged. The source-layout and tests checks
+  passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P02.3 Implement six-type oracle
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement six-type oracle.
-  - [ ] Implement or document the contract in Cargo.toml.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement six-type oracle.
+  - [x] Implement or document the contract in Cargo.toml.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  The contract is in `crates/ralps-core` and ARCHITECTURE.md, because Cargo.toml cannot express it.
+  Local evidence on baseline `2bbeb35` plus the P02.3 changes:
+  `crates/ralps-core/tests/key_order_and_oracle.rs` passed (6 tests) for the six key types, and a
+  documentation test confirms that `u8` is rejected. `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (49 tests total), and `python3 -m unittest discover -s experiments`
+  (5 tests) each exited 0 with Rust and Cargo 1.98.0.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P02.4 Test empty singleton and extrema
   - [ ] Review prerequisite evidence and current implementation.
