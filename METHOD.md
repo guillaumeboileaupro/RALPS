@@ -356,9 +356,11 @@ Proof. A chunk costs O(g log B) in each pass. Forking, reducing and scanning at 
 bins adds O(log n + log B). Sequential grid construction and scoring cost O(B log B). A path from the
 root crosses at most D+1 profiled nodes and ends in one leaf. QED.
 
-One large leaf can dominate. If the root split is rejected, the span is Theta(n log n) and the method
-has no useful parallelism. This also applies to a large leaf at the depth limit. A parallel leaf sort
-would remove this limit. That choice belongs to the CPU phases.
+One large leaf can dominate. If the root split is rejected, the whole input goes to one sequential
+leaf sort, and the span is at least the cost of that sort. With a comparison sort, this is
+Theta(n log n) in the worst case. It can be O(n) for favorable inputs, such as keys that are already
+sorted. The same limit applies to a large leaf at the depth limit. A parallel leaf sort would remove
+it. That choice belongs to the CPU phases.
 
 ### Time
 
