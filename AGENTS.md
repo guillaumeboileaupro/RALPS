@@ -7,7 +7,7 @@ Implement and scientifically evaluate the algorithm in METHOD.md. Do not substit
 - One agent per PR, one task branch, no direct main commits, no force push, no AI attribution, no sprints.
 - Read METHOD.md, ALGORITHM.md, ARCHITECTURE.md, DEV_PLAN.md and TODO.md before editing.
 - Identify requirement IDs, dependencies, expected evidence and stop conditions before implementation.
-- No automatic worktrees. Explicit permission is required for temporary worktrees.
+- Use exactly one primary checkout. Never create additional worktrees for agent tasks. Use git switch on task branches. Serialize agents sharing a checkout.
 - On merge or abandonment inspect git status in the worktree, preserve unsaved work, remove without force, delete merged local branch when safe, run git worktree prune, verify git worktree list. The responsible agent owns cleanup.
 - Never bypass hooks or quality gates. Hooks are versioned and explicitly activated with git config core.hooksPath .githooks.
 - Use conventional commits; no AI author, committer or coauthor attribution.
@@ -41,3 +41,6 @@ Run .githooks/worktree-cleanup after verifying remote PR state, from the primary
 
 ## Mandatory terminal task gate
 The agent must execute scripts/finish-task.sh from the primary worktree after PR merge or abandonment, before reporting task completion. If a squash merge or abandoned branch is not recognized by ancestry, verify the PR status and inspect the worktree and its commits before removing it without force; preserve any unpublished work. Re-run the gate. A nonzero exit blocks completion. Do not delegate cleanup to the user. GitHub remote merges cannot invoke local hooks by themselves.
+
+## Single-checkout workflow (normative)
+This policy supersedes earlier worktree exceptions. Before any task, run scripts/start-task.sh. If extra worktrees remain, inspect and safely clean them before proceeding; never force removal. Use git switch -c for a new task branch from updated main. Do not switch with uncommitted changes. Do not run concurrent agents in the same checkout. After PR closure, run scripts/finish-task.sh. No new worktree may be created by an agent.
