@@ -45,3 +45,7 @@ The Rust reference sort and analytical scripts are retained as bootstrap materia
 - [GPU transfer](experiments/gpu-transfer.html): compare bandwidth models.
 - [General simulator](experiments/simulator.html).
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
+
+## Conversation archive
+- [Chronological research discussion](docs/research/chat-archive.md)
+- [Interactive conversation companion (offline HTML)](experiments/chat-interactive.html)
