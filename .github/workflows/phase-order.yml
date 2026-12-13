@@ -7,5 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: python3 scripts/phase_guard.py --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+      # Prerequisites must be complete on main, not only in the proposed change.
+      - run: git fetch --depth=1 origin main
+      - run: python3 scripts/phase_guard.py --base FETCH_HEAD --branch "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
       - run: python3 -m unittest discover -s tests -p test_phase_guard.py

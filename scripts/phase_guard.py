@@ -1,11 +1,13 @@
 """Read-only guard for the phase order. DEV_PLAN.md "Dependencies:" lines are authoritative.
 
 Checks that TODO.md and the roadmap diagram match them, and that no task starts while a prerequisite
-phase is open. With --start or --branch, also checks the task that is about to start.
+phase is open. With --start or --branch, also checks the task that is about to start. With --base, the
+prerequisites of newly started tasks must be complete in the TODO.md of that revision, normally main.
 """
 import argparse
 import pathlib
 import re
+import subprocess
 import sys
 
 # Issue 19 added the P03 prerequisite after these tasks were done. Their evidence stays valid.
@@ -115,14 +117,19 @@ def phase_status(phase, phases, tasks):
     return "suspended" if open_prerequisites(phase, phases, tasks) else "in progress"
 
 
-def start_errors(task, phases, tasks):
-    """Return the reasons why this task must not start."""
+def start_errors(task, phases, tasks, merged=None):
+    """Return the reasons why this task must not start. Prerequisites are read from merged when given."""
     if task not in tasks or task.split(".")[0] not in phases:
         return [f"{task}: unknown task"]
     if task in DONE_BEFORE_P03_RULE:
         return []
-    blocking = open_prerequisites(task.split(".")[0], phases, tasks)
+    blocking = open_prerequisites(task.split(".")[0], phases, tasks if merged is None else merged)
     return [f"{task}: prerequisite phase not complete: {' '.join(blocking)}"] if blocking else []
+
+
+def newly_started(tasks, merged):
+    """Return the tasks with a checked box that have none in the merged checklist."""
+    return [task for task, states in tasks.items() if any(states) and not any(merged.get(task, []))]
 
 
 def branch_task(branch):
@@ -177,13 +184,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", metavar="TASK", help="task about to start, such as P03.1")
     parser.add_argument("--branch", default="", help="branch whose name can contain a task, such as feat/p03-1-x")
+    parser.add_argument("--base", metavar="REVISION", help="Git revision that holds the merged TODO.md")
     args = parser.parse_args()
     root = pathlib.Path(__file__).resolve().parent.parent
     plan = (root / "DEV_PLAN.md").read_text(encoding="utf-8")
     todo = (root / "TODO.md").read_text(encoding="utf-8")
     errors = document_errors(plan, todo)
-    for task in filter(None, (args.start, branch_task(args.branch))):
-        errors.extend(start_errors(task, parse_phases(plan), parse_tasks(todo)))
+    tasks = parse_tasks(todo)
+    starting = {task for task in (args.start, branch_task(args.branch)) if task}
+    merged = None
+    if args.base:
+        shown = subprocess.check_output(["git", "show", f"{args.base}:TODO.md"], cwd=str(root))
+        merged = parse_tasks(shown.decode("utf-8"))
+        starting.update(newly_started(tasks, merged))
+    for task in sorted(starting):
+        errors.extend(start_errors(task, parse_phases(plan), tasks, merged))
     for error in errors:
         print(error, file=sys.stderr)
     return int(bool(errors))

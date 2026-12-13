@@ -1,7 +1,9 @@
 import pathlib
 import unittest
 
-from scripts.phase_guard import branch_task, document_errors, parse_phases, parse_tasks, start_errors
+from scripts.phase_guard import (
+    branch_task, document_errors, newly_started, parse_phases, parse_tasks, start_errors,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAMES = {"P02": "Workspace", "P03": "Generators", "P04": "Profiling", "P05": "Scatter"}
@@ -63,6 +65,19 @@ class PhaseGuardTests(unittest.TestCase):
         # P04 alone is not enough: P03 is an indirect prerequisite of P05.
         self.assertIn("P03", self.start("P05.1", {"P02", "P04"})[0])
         self.assertIn("unknown", self.start("P04.9", EARLY)[0])
+
+    def test_prerequisites_must_be_complete_on_main(self):
+        # One change checks the rest of P03 and starts P04.5. It is consistent, but P03 is not merged.
+        resumed = ("done", "done", "in progress", "not started")
+        proposed = todo(EARLY | {"P03", "P04.5~"})
+        self.assertEqual(document_errors(plan(resumed), proposed), [])
+        phases, tasks = parse_phases(plan(resumed)), parse_tasks(proposed)
+        for merged, expected in ((EARLY, 1), (EARLY | {"P03"}, 0)):
+            base = parse_tasks(todo(merged))
+            self.assertIn("P04.5", newly_started(tasks, base))
+            self.assertEqual(len(start_errors("P04.5", phases, tasks, base)), expected)
+        # Evidence that is already on main is not a new start.
+        self.assertEqual(newly_started(tasks, tasks), [])
 
     def test_existing_p04_evidence_stays_valid(self):
         self.assertEqual(document_errors(plan(NOW), todo(EARLY)), [])
