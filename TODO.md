@@ -39,12 +39,20 @@ Dependencies: none; target METHOD.md.
   PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.3 Prove scatter disjointness
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for prove scatter disjointness.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for prove scatter disjointness.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `a7bcc55` plus the P01.3 changes: R06 cases in
+  `tests/scatter_disjointness_contract.rs` passed (6 tests), including all 19,683 count matrices
+  for three workers, three bins and counts from 0 to 2. `cargo fmt --all -- --check`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (16 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
+  Applied parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.4 Prove recursive termination
   - [ ] Review prerequisite evidence and current implementation.
