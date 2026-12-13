@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 /// Reference baseline, not the RALPS implementation.
-pub fn reference_sort(values: &mut [u64]) { values.sort_unstable(); }
+pub fn reference_sort(values: &mut [u64]) {
+    values.sort_unstable();
+}
 #[cfg(test)]
 mod tests {
     #[test]
