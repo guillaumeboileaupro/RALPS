@@ -1,4 +1,13 @@
-# Performance hypotheses
-Illustrative scaling S=p^alpha, alpha=0.5 reference, 0.7 cautious scenario, 0.85 ambitious, 0.95 optimistic. At p=8: 2.83,4.29,5.86,7.21; p=16: 4,6.96,10.56,13.93; p=32: 5.66,11.31,19.03,26.91; p=64: 8,18.38,34.30,51.98. These are mathematical scenarios, not predictions validated by data. With additive normalized overhead h, S=1/(p^-alpha+h). Compare absolute runtime as well as scaling; baseline sequential times must match for relative claims.
-For n fixed-width keys, depth d and radix passes k, ideal balanced work model O(n(d+k)/p) plus coordination, imbalance and bandwidth limits. Work and critical path must be measured separately.
-Memory model: D=n*key_bytes; CPU time=2D*m/Bcpu; GPU time=2D*m/Bgpu+2D/Bpcie if round trip required. Illustrative bandwidths CPU 80, GPU 300/1000/3000 GB/s, PCIe 25 GB/s. For 100M 64-bit keys and six passes: CPU 120 ms, GPU at 1000 GB/s 9.6 ms resident or 73.6 ms with round trip. Idealized only; no latency, contention, compute or allocation. Target alpha>0.85 before saturation and imbalance below 5% are research goals, not acceptance claims.
+# Performance model
+
+S(p)=T(1)/T(p), E=S/p. Compare sqrt(p), p^.7, p^.85, p^.95, ideal p and Amdahl 1/(f+(1-f)/p). Fit alpha only before saturation; report absolute times. With additive normalized overhead h, illustrative S=1/(p^-alpha+h). For D bytes and m read/write passes, CPU traffic time=2Dm/Bcpu, GPU resident=2Dm/Bgpu, transferred adds 2D/Bpcie. For 100M 64-bit keys, six passes, 80/1000/25 GB/s: 120ms CPU, 9.6ms GPU resident, 73.6ms transferred. Excludes compute and latency. These are analytical estimates, not measured gains.
+
+| Workers | sqrt | alpha .7 | alpha .85 | alpha .95 | ideal |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 1.00 | 1.00 | 1.00 | 1.00 | 1 |
+| 2 | 1.41 | 1.62 | 1.80 | 1.93 | 2 |
+| 4 | 2.00 | 2.64 | 3.25 | 3.73 | 4 |
+| 8 | 2.83 | 4.29 | 5.86 | 7.21 | 8 |
+| 16 | 4.00 | 6.96 | 10.56 | 13.93 | 16 |
+| 32 | 5.66 | 11.31 | 19.03 | 26.91 | 32 |
+| 64 | 8.00 | 18.38 | 34.30 | 51.98 | 64 |
