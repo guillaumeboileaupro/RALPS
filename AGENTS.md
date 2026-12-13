@@ -1,2 +1,3 @@
-# Development rules
-One agent per PR. No direct main commits after bootstrap, no force push, no AI attribution, no sprints. Run formatting, lint, tests and security checks before review. Record evidence and blockers. Never claim unmeasured speedups. Keep instructions concise and enforce mechanically where possible.
+# Agent contract
+One agent per PR. No direct main commits, force pushes, AI attribution, sprints or hooks. No automatic worktrees. Explicit permission is required for temporary worktrees. After merge or abandonment, verify no unsaved work, remove without force, delete merged local branch when safe, run git worktree prune and verify git worktree list.
+Read the normative requirements before coding. Attach requirement IDs, exact test commands, exit codes, benchmark evidence and unresolved blockers to the PR. Run cargo fmt --check, cargo clippy --all-targets -- -D warnings, cargo test and relevant Python tests. Never weaken tests to pass. Never claim GPU validation without GPU execution. Completion requires review and cleanup.

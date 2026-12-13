@@ -1,2 +1,2 @@
 # Analytical experiments
-Run `python3 experiments/models.py` and `python3 -m unittest discover -s experiments`. These tests validate the analytical models, not the sorting implementation. See docs/research/07-experiment-register.md for the full planned test matrix and prospects.
+From repository root run python3 experiments/models.py, python3 experiments/extra_scenarios.py, python3 experiments/plot_models.py and python3 -m unittest discover -s experiments. Open simulator.html locally. These are analytical models, not implementation benchmarks. Inspect test_matrix.json before executing empirical campaigns. Record commands, versions and raw outputs; do not relabel estimates as measurements.
