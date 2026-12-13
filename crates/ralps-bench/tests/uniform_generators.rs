@@ -67,10 +67,10 @@ fn sequences_match_an_independent_reference() {
     assert_eq!(
         bits(&uniform(-1.5_f64, 2.25, 4, 42).unwrap()),
         [
-            0x3ff4_7e6f_c0f3_3b2d,
+            0x3ff4_7e6f_c0f3_3b2c,
             0xbfec_cf8d_7fc4_5fc0,
-            0xbfdd_22bf_1e5e_2162,
-            0xbfca_c9d8_41c5_339c
+            0xbfdd_22bf_1e5e_2160,
+            0xbfca_c9d8_41c5_33a0
         ]
     );
     assert_eq!(
@@ -206,6 +206,26 @@ fn float_keys_follow_the_continuous_distributions() {
     assert_distribution(keys, |key| {
         (key.ln() + 30.0 * 10_f64.ln()) / (60.0 * 10_f64.ln())
     });
+}
+
+#[test]
+fn narrow_float_ranges_are_not_biased() {
+    // Rounding to the nearest float gives each bound half of the probability of an inner key.
+    fn check<K: GeneratedKey<Bits = B>, B: Into<u64>>(low: K, high: K, weights: &[f64]) {
+        let keys = uniform(low, high, COUNT, 7).unwrap();
+        let first = low.key_bits().into();
+        let encodings: Vec<u64> = keys.iter().map(|key| key.key_bits().into()).collect();
+        assert_frequencies(&encodings, first, weights);
+    }
+    for low in [1.0_f64, 1.1, 1e300, f64::MIN_POSITIVE] {
+        check(low, low.next_up(), &[1.0; 2]);
+        check(
+            low,
+            f64::from_bits(low.to_bits() + 3),
+            &[0.5, 1.0, 1.0, 0.5],
+        );
+    }
+    check(1.1_f32, 1.1_f32.next_up(), &[1.0; 2]);
 }
 
 #[test]

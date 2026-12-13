@@ -25,7 +25,8 @@ pub trait GeneratedKey: SortKey + sealed::Sealed {}
 /// Generate `count` independent keys with a uniform distribution from `low` to `high`.
 ///
 /// Both bounds are included. Every integer of the range has the same probability. Floats are rounded
-/// interpolations at multiples of 2^-53, so small keys of a wide range have few significant bits.
+/// interpolations at multiples of 2^-53, so small keys of a wide range have few significant bits. Each
+/// float bound receives about half of the probability of its neighbor.
 ///
 /// The same arguments give the same bits on every platform. A smaller `count` gives a prefix.
 pub fn uniform<K: GeneratedKey>(
@@ -173,9 +174,21 @@ macro_rules! impl_float {
             fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
                 let (low, high) = (f64::from(low), f64::from(high));
                 let position = random.unit();
-                // This form cannot overflow. Rounding can leave the range by one unit.
-                let key = low * (1.0 - position) + high * position;
-                key.clamp(low, high) as Self
+                let distance = high - low;
+                let key = if distance.is_finite() {
+                    // Two rounded products would bias narrow ranges.
+                    low + distance * position
+                } else {
+                    low * (1.0 - position) + high * position
+                };
+                // Rounding can leave the range or turn a negative zero into a positive one.
+                if key.total_cmp(&low).is_lt() {
+                    low as Self
+                } else if key.total_cmp(&high).is_gt() {
+                    high as Self
+                } else {
+                    key as Self
+                }
             }
 
             fn sample_log_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {

@@ -224,10 +224,10 @@ Dependencies: P02; target crates/ralps-bench.
   - [ ] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `eb47542` plus the P03.1 changes: R13 cases in
-  `crates/ralps-bench/tests/uniform_generators.rs` passed (6 tests) for the six key types. The expected
+  `crates/ralps-bench/tests/uniform_generators.rs` passed (7 tests) for the six key types. The expected
   sequences come from an independent Python calculation with exact integers and fractions.
   `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
-  without `--all-features`, `cargo test --workspace` (87 tests total),
+  without `--all-features`, `cargo test --workspace` (88 tests total),
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
