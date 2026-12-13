@@ -11,6 +11,10 @@ pub enum GeneratorError {
     ReversedBounds,
     /// The low bound of a logarithmic range is zero, negative or subnormal.
     LowBoundWithoutLogarithm,
+    /// The center of a normal or lognormal distribution does not round to a valid key.
+    CenterOutsideKeyRange,
+    /// The standard deviation is negative, not finite or wider than the key range.
+    InvalidDeviation,
 }
 
 impl fmt::Display for GeneratorError {
@@ -20,6 +24,10 @@ impl fmt::Display for GeneratorError {
             Self::ReversedBounds => "the low bound is greater than the high bound",
             Self::LowBoundWithoutLogarithm => {
                 "the low bound of a logarithmic range must be positive and not subnormal"
+            }
+            Self::CenterOutsideKeyRange => "the center of the distribution is not a valid key",
+            Self::InvalidDeviation => {
+                "the standard deviation must be from 0 to the width of the key range"
             }
         })
     }

@@ -1,26 +1,5 @@
-use ralps_core::SortKey;
-
 use crate::random::SplitMix64;
-use crate::GeneratorError;
-
-mod sealed {
-    use crate::random::SplitMix64;
-
-    /// Sampling operations that only this crate can call. The bounds are already validated.
-    pub trait Sealed: Sized {
-        fn is_finite_key(&self) -> bool;
-
-        /// True for positive integers and positive normal floats.
-        fn has_logarithm(self) -> bool;
-
-        fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self;
-
-        fn sample_log_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self;
-    }
-}
-
-/// A supported key type that the generators can produce. The trait is sealed.
-pub trait GeneratedKey: SortKey + sealed::Sealed {}
+use crate::{GeneratedKey, GeneratorError};
 
 /// Generate `count` independent keys with a uniform distribution from `low` to `high`.
 ///
@@ -76,7 +55,7 @@ fn check_bounds<K: GeneratedKey>(low: K, high: K) -> Result<(), GeneratorError> 
 }
 
 /// Sample an integer x with probability proportional to 1/x, without any logarithm.
-fn log_uniform_integer(random: &mut SplitMix64, low: u64, high: u64) -> u64 {
+pub fn log_uniform_integer(random: &mut SplitMix64, low: u64, high: u64) -> u64 {
     if high - low <= low {
         // At most one doubling: a uniform key is accepted with probability low/x, at least 1/2.
         loop {
@@ -101,7 +80,7 @@ fn log_uniform_integer(random: &mut SplitMix64, low: u64, high: u64) -> u64 {
 /// Float version of `log_uniform_integer`, on the encodings of positive normal floats.
 ///
 /// The encodings of positive floats have the order of their values. An octave is one exponent.
-fn log_uniform_float(random: &mut SplitMix64, low: u64, high: u64, fraction_bits: u32) -> u64 {
+pub fn log_uniform_float(random: &mut SplitMix64, low: u64, high: u64, fraction_bits: u32) -> u64 {
     let implicit = 1_u64 << fraction_bits;
     let exponent = |bits: u64| bits >> fraction_bits;
     let significand = |bits: u64| (bits & (implicit - 1)) | implicit;
@@ -133,75 +112,3 @@ fn log_uniform_float(random: &mut SplitMix64, low: u64, high: u64, fraction_bits
         }
     }
 }
-
-macro_rules! impl_integer {
-    ($($key:ty),*) => {$(
-        impl sealed::Sealed for $key {
-            fn is_finite_key(&self) -> bool {
-                true
-            }
-
-            fn has_logarithm(self) -> bool {
-                self > 0
-            }
-
-            fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
-                // Wrapping arithmetic gives the exact distance for signed ranges too.
-                let distance = (high as u64).wrapping_sub(low as u64);
-                (low as u64).wrapping_add(random.up_to(distance)) as Self
-            }
-
-            fn sample_log_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
-                log_uniform_integer(random, low as u64, high as u64) as Self
-            }
-        }
-
-        impl GeneratedKey for $key {}
-    )*};
-}
-
-macro_rules! impl_float {
-    ($key:ty, $bits:ty) => {
-        impl sealed::Sealed for $key {
-            fn is_finite_key(&self) -> bool {
-                self.is_finite()
-            }
-
-            fn has_logarithm(self) -> bool {
-                self.is_normal() && self > 0.0
-            }
-
-            fn sample_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
-                let (low, high) = (f64::from(low), f64::from(high));
-                let position = random.unit();
-                let distance = high - low;
-                let key = if distance.is_finite() {
-                    // Two rounded products would bias narrow ranges.
-                    low + distance * position
-                } else {
-                    low * (1.0 - position) + high * position
-                };
-                // Rounding can leave the range or turn a negative zero into a positive one.
-                if key.total_cmp(&low).is_lt() {
-                    low as Self
-                } else if key.total_cmp(&high).is_gt() {
-                    high as Self
-                } else {
-                    key as Self
-                }
-            }
-
-            fn sample_log_uniform(random: &mut SplitMix64, low: Self, high: Self) -> Self {
-                let (low, high) = (u64::from(low.to_bits()), u64::from(high.to_bits()));
-                let bits = log_uniform_float(random, low, high, Self::MANTISSA_DIGITS - 1);
-                Self::from_bits(bits as $bits)
-            }
-        }
-
-        impl GeneratedKey for $key {}
-    };
-}
-
-impl_integer!(u32, u64, i32, i64);
-impl_float!(f32, u32);
-impl_float!(f64, u64);
