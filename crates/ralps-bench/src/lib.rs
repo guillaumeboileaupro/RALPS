@@ -3,18 +3,24 @@
 //! No other crate may depend on this one. It currently contains the seeded generators: uniform,
 //! log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates, constant and
 //! clusters. The keys of any generator can be arranged in ascending or descending order.
+//!
+//! [`InputSpec`] describes an input completely. It builds an [`Input`], which has the keys, their
+//! SHA-256 and the line that records them in a manifest.
 
 mod error;
+mod input;
 mod key;
 mod math;
 mod mixture;
 mod normal;
 mod order;
 mod random;
+mod sha256;
 mod skewed;
 mod uniform;
 
 pub use error::GeneratorError;
+pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
 pub use key::GeneratedKey;
 pub use mixture::{clusters, constant, duplicates, multimodal, Mode};
 pub use normal::{log_normal, normal};

@@ -294,13 +294,13 @@ Dependencies: P02; target crates/ralps-bench.
   [PR #25](https://github.com/guillaumeboileaupro/RALPS/pull/25) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P03.5 Implement sorted reverse narrow clusters
+- [x] P03.5 Implement sorted reverse narrow clusters
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement sorted reverse narrow clusters.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `de79db6` plus the P03.5 changes: R13 cases in
   `crates/ralps-bench/tests/ordered_generators.rs` passed (6 tests) for the six key types. The expected
@@ -310,15 +310,28 @@ Dependencies: P02; target crates/ralps-bench.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #26](https://github.com/guillaumeboileaupro/RALPS/pull/26) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P03.6 Hash inputs and record manifest
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for hash inputs and record manifest.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for hash inputs and record manifest.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `8e099a5` plus the P03.6 changes: R13 cases in
+  `crates/ralps-bench/tests/input_manifest.rs` (5 tests) and `crates/ralps-bench/src/sha256.rs` (3 tests)
+  passed. SHA-256 matches the FIPS 180-4 examples. An independent Python program generated the 78 inputs of
+  `crates/ralps-bench/tests/data/reference_inputs.jsonl` again from their manifest lines. 73 hashes were
+  identical. The other 5 are `f64` inputs that use `ln` or `exp`, which Python calculated with 50 digits, so
+  their last bits were expected to differ. `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (133 tests total), `python3 -m unittest discover -s experiments` (5 tests) and
+  `python3 scripts/phase_guard.py` each exited 0 with Rust and Cargo 1.98.0 on x86-64 Linux.
+  Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P04 - Profiling
 
