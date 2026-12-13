@@ -37,3 +37,11 @@ Test whether adaptive profiling reduces imbalance sufficiently to compensate for
 
 ## Current status
 The Rust reference sort and analytical scripts are retained as bootstrap material. The adaptive engine is not implemented. Run cargo test and python3 -m unittest discover -s experiments to check the existing baseline. No execution is claimed here.
+
+## Interactive analytical models
+- [Dual grid](experiments/dual-grid.html): compare exact expected bin populations.
+- [Recursive load](experiments/recursive-load.html): explore overload and depth.
+- [Scaling](experiments/scaling.html): explore speedup and overhead.
+- [GPU transfer](experiments/gpu-transfer.html): compare bandwidth models.
+- [General simulator](experiments/simulator.html).
+Open locally in a browser. These are analytical illustrations, not measured benchmarks.

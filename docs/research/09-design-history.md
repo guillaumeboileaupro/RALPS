@@ -1,4 +1,4 @@
-# Chronological design history
+# Algorithm design rationale
 This is a reconstruction of the visible design discussion, not a verbatim transcript.
 1. User asks whether parallel CPU sorting exists. Discuss parallel merge, quick, radix, sample and bitonic sorting; merge example input 8,3,7,1,9,2,6,4,5,0,12,10; four independent chunks then two merge levels. Bottlenecks: memory, cache, synchronization, merging, balance and movement.
 2. User proposes square-root core scaling. Compare ideal p, sqrt(p), Amdahl with 10% serial fraction; fit exponent alpha.
@@ -12,4 +12,4 @@ This is a reconstruction of the visible design discussion, not a verbatim transc
 10. User requests repository, tests and permanent development structure. Name RALPS, Recursive Adaptive Linear-Logarithmic Parallel Sort. Rust/Rayon, CUDA, Python/Matplotlib, Criterion, Proptest, GitHub Actions proposed. Preserve all research prospects and estimates, not just selected ones. Import Forge and MySkills standards; one agent per PR, no force push, no AI attribution, no sprints. MySkills access unresolved.
 
 ## Evidence boundary
-This reconstruction is not a verbatim transcript. The detailed validation catalogue is a new proposed specification, not historical experimental evidence.
+Illustrative examples and analytical models are not empirical evidence.

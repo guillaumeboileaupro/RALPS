@@ -10,3 +10,9 @@
 - [09-design-history](docs/research/09-design-history.md)
 - [10-architecture](docs/research/10-architecture.md)
 Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. No empirical RALPS result is available.
+
+## Scientific method and design rationale
+- [Normative method and integrated diagrams](METHOD.md)
+- [Worked examples](docs/research/11-worked-examples.md)
+- [Algorithm design rationale](docs/research/09-design-history.md)
+- [Interactive analytical experiments](experiments/README.md)
