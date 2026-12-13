@@ -44,3 +44,6 @@ The agent must execute scripts/finish-task.sh from the primary worktree after PR
 
 ## Single-checkout workflow (normative)
 This policy supersedes earlier worktree exceptions. Before any task, run scripts/start-task.sh. If extra worktrees remain, inspect and safely clean them before proceeding; never force removal. Use git switch -c for a new task branch from updated main. Do not switch with uncommitted changes. Do not run concurrent agents in the same checkout. After PR closure, run scripts/finish-task.sh. No new worktree may be created by an agent.
+
+## Enforcement boundary
+Claude Bash commands are checked by the project PreToolUse hook. Git hooks and start/finish gates apply to ordinary local workflows. These controls are not a sandbox: agents with unrestricted shell or configuration access can bypass them. Codex requires a separately configured execution policy. Never claim universal enforcement until external permissions and protected branch checks are configured and tested.
