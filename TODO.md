@@ -191,13 +191,13 @@ Dependencies: P01; target Cargo.toml.
   [PR #14](https://github.com/guillaumeboileaupro/RALPS/pull/14) is merged. The source-layout and tests checks
   passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P02.5 Test NaN payloads and signed zero
+- [x] P02.5 Test NaN payloads and signed zero
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test nan payloads and signed zero.
   - [x] Implement or document the contract in Cargo.toml.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   The contract is R01 and R02 in METHOD.md, Section 2. This task adds tests only.
   Local evidence on baseline `3776700` plus the P02.5 changes: `crates/ralps-core/tests/nan_and_zero.rs`
@@ -206,7 +206,8 @@ Dependencies: P01; target Cargo.toml.
   `cargo test --workspace` (56 tests total), and `python3 -m unittest discover -s experiments`
   (5 tests) each exited 0 with Rust and Cargo 1.98.0 on x86-64. Other targets were not tested.
   Applied numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #15](https://github.com/guillaumeboileaupro/RALPS/pull/15) is merged. The source-layout and tests checks
+  passed, and the Codex review had no findings. CUDA was not run.
 
 ## P03 - Generators
 
@@ -265,12 +266,21 @@ Dependencies: P02; target crates/ralps-bench.
 Dependencies: P02; target crates/ralps-core.
 
 - [ ] P04.1 Reduce bounds
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for reduce bounds.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for reduce bounds.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `c3ae7b9` plus the P04.1 changes: R03 cases in
+  `crates/ralps-core/tests/region_bounds.rs` passed (4 tests) for the six key types.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (60 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0 with Rust and Cargo 1.98.0.
+  The reduction is sequential. Its speed was not measured. P03 is still open, and P04 does not
+  depend on it. Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P04.2 Construct widened linear grid
   - [ ] Review prerequisite evidence and current implementation.
