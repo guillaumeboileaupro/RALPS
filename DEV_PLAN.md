@@ -1,14 +1,58 @@
 # RALPS development plan
 
-All tasks pending verification. One agent per PR. No sprints. Initial estimates are provisional.
+Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
+
+## Roadmap
+
+An arrow goes from a prerequisite phase to the phase that needs it. A phase can start when all its
+prerequisites are complete, so phases without a path between them can run in parallel.
 
 ```mermaid
-flowchart LR
- P01-->P02-->P04-->P05-->P06-->P07-->P08-->P11-->P12
- P02-->P03-->P11
- P05-->P09-->P10-->P11
- P07-->P10
+flowchart TD
+    P01["P01 - Formalization<br/>done"]:::done
+    P02["P02 - Workspace<br/>done"]:::done
+    P03["P03 - Generators<br/>not started"]:::open
+    P04["P04 - Profiling<br/>suspended"]:::suspended
+    P05["P05 - Scatter<br/>not started"]:::open
+    P06["P06 - Recursion<br/>not started"]:::open
+    P07["P07 - CPU<br/>not started"]:::open
+    P08["P08 - SIMD<br/>not started"]:::open
+    P09["P09 - GPU<br/>not started"]:::open
+    P10["P10 - Hybrid<br/>not started"]:::open
+    P11["P11 - Benchmarks<br/>not started"]:::open
+    P12["P12 - Report<br/>not started"]:::open
+    P01 --> P02
+    P02 --> P03
+    P03 --> P04
+    P04 --> P05
+    P05 --> P06
+    P06 --> P07
+    P07 --> P08
+    P05 --> P09
+    P07 --> P10
+    P09 --> P10
+    P03 --> P11
+    P08 --> P11
+    P10 --> P11
+    P11 --> P12
+    classDef done fill:#d4edda,stroke:#1e7e34,color:#000
+    classDef active fill:#cce5ff,stroke:#004085,color:#000
+    classDef suspended fill:#fff3cd,stroke:#b8860b,color:#000
+    classDef open fill:#f5f5f5,stroke:#6c757d,color:#000
 ```
+
+| Status | Color | Meaning |
+| --- | --- | --- |
+| done | green | Every box of the phase is checked in TODO.md. |
+| in progress | blue | Some boxes are checked and every prerequisite is complete. |
+| suspended | yellow | Some boxes are checked, but a prerequisite is not complete. No new task can start. |
+| not started | gray | No box is checked. |
+
+The `Dependencies:` line of each phase is authoritative. `python3 scripts/phase_guard.py` checks in CI that the
+diagram, its statuses and TODO.md match these lines, and that no task starts before its prerequisites.
+
+P04 depends on P03 because reproducible distributions are needed to validate adaptive profiling. This rule was
+added after P04.1 to P04.4 were done. Their evidence stays valid. P04.5 and later tasks wait for P03.
 
 ## P01 - Formalization
 
@@ -183,12 +227,12 @@ Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree 
 
 ## P04 - Profiling
 
-Dependencies: P02. Target: crates/ralps-core. Estimate: 2 hours.
+Dependencies: P03. Target: crates/ralps-core. Estimate: 2 hours.
 
 ### P04.1 Reduce bounds
 
 - Scope: Reduce bounds within crates/ralps-core.
-- Prerequisite: P02 evidence reviewed.
+- Prerequisite: P03 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.

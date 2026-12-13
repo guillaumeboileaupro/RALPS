@@ -1,5 +1,7 @@
 # Detailed execution checklist
 
+**[Roadmap of the 12 phases](DEV_PLAN.md#roadmap)**
+
 Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
 
 ## P01 - Formalization
@@ -263,7 +265,10 @@ Dependencies: P02; target crates/ralps-bench.
 
 ## P04 - Profiling
 
-Dependencies: P02; target crates/ralps-core.
+Dependencies: P03; target crates/ralps-core.
+
+P04.1 to P04.4 were done before the P03 prerequisite was added. Their evidence stays valid. Do not start P04.5 or
+a later task until P03 is complete and reviewed.
 
 - [x] P04.1 Reduce bounds
   - [x] Review prerequisite evidence and current implementation.

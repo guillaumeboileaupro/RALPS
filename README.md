@@ -2,11 +2,20 @@
 
 **Start here: [Complete method specification](METHOD.md)**
 
-[Worked numerical examples](docs/research/11-worked-examples.md) | [Algorithm diagrams](docs/research/12-method-diagrams.md)
+[Worked numerical examples](docs/research/11-worked-examples.md) | [Algorithm diagrams](docs/research/12-method-diagrams.md) | [Development roadmap](DEV_PLAN.md#roadmap)
 
 **Recursive Adaptive Linear-Logarithmic Parallel Sort**
 
 Research into adaptive numeric sorting using simultaneous linear and logarithmic histograms, recursive load balancing and ordered parallel placement. Rust is the primary language. CPU and CUDA GPU backends are planned. No performance superiority has been established.
+
+## What RALPS means
+- **R**ecursive: a range that holds too many keys is profiled and split again.
+- **A**daptive: partitions are chosen from the distribution observed in each range.
+- **L**inear-Logarithmic: a linear grid (absolute distances) and a geometric grid (relative distances) are merged.
+- **P**arallel: workers count and place keys without conflicts, then process disjoint ranges independently.
+- **S**ort: the output is in one global order and contains exactly the input keys.
+
+These letters describe the method. They are not performance claims.
 
 ## Principle
 For each block, reduce bounds, construct both grids, count their exact union, evaluate candidate partitions, scatter using prefix sums and recursively refine overloaded ranges. Sort terminal ranges independently. Their ordering eliminates comparative merging.
