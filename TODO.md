@@ -480,12 +480,25 @@ P04.7 were done after P03 was complete.
 Dependencies: P04; target crates/ralps-core.
 
 - [ ] P05.1 Implement checked prefix sums
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement checked prefix sums.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement checked prefix sums.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `91e14d6` plus the P05.1 changes: the R06 offset cases passed in
+  `crates/ralps-core/tests/bin_offsets.rs` (6 tests). They include Example D of
+  `docs/research/11-worked-examples.md`, empty bins, inconsistent totals and overflow. They also check that
+  each range of the sorted block holds only the keys of its cell. The tests detected ten deliberate errors
+  in a copy of the crate. Counts that do not fit a 32-bit `usize` were not tested, because the tests ran only
+  on a 64-bit platform.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (156 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P05.2 Reserve per-worker offsets
   - [ ] Review prerequisite evidence and current implementation.
