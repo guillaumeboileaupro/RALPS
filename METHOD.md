@@ -8,7 +8,24 @@ RALPS is not a claim of universally linear sorting. It is an adaptive distributi
 
 ## 2. Input and output contract
 
-Input is a finite array of fixed-width numeric keys. Output must be a permutation in ascending total order. For floating point use Rust total_cmp, including signed zeros and NaN bit patterns. Preserve multiplicity and original bits. Stability is not required for the initial key-only implementation.
+RALPS accepts finite-length arrays of `u32`, `u64`, `i32`, `i64`, `f32`, or `f64`.
+Empty arrays and singletons are valid. Every bit pattern of a supported type is a valid key.
+
+**R01.** Integer keys use ascending numeric order, with signed integers compared as signed values.
+Floating-point keys use the corresponding Rust `total_cmp`. In ascending order, the groups are
+negative quiet NaNs, negative signaling NaNs, negative infinity, negative finite values, negative
+zero, positive zero, positive finite values, positive infinity, positive signaling NaNs, and
+positive quiet NaNs. Within a NaN group, payload order is descending for negative NaNs and ascending
+for positive NaNs. Use this same order for bounds, interval membership, and leaf sorting.
+
+**R02.** A successful result has the same length and the same count of each original bit pattern as
+the input. For floats, count by `to_bits()` so that the two zeros and distinct NaN encodings remain
+separate. Coordinate calculations may produce approximate boundaries. Scatter and leaf sorting move
+original keys without replacing them with calculated values. Stability is outside the initial
+key-only contract.
+
+An unsupported key type lies outside this contract. Backend failures follow the architecture error
+model and must never publish a partial array as a successful result.
 
 ## 3. Global profiling
 

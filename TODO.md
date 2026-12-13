@@ -7,12 +7,20 @@ Unchecked means not verified. Do not mark a parent complete until every applicab
 Dependencies: none; target METHOD.md.
 
 - [ ] P01.1 Define total order and bit preservation
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for define total order and bit preservation.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for define total order and bit preservation.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `aa60d03` plus the P01.1 changes:
+  R01 and R02 reference cases in `tests/numeric_order_contract.rs` passed (3 tests).
+  `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test --all` (4 tests total), and `python3 -m unittest discover -s experiments`
+  (5 tests) each exited 0 with Rust and Cargo 1.98.0 and Python 3.7.3.
+  Applied architecture review, numeric correctness, security hardening, CI quality gates,
+  and definition-of-done procedures. PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.2 Prove exact union membership
   - [ ] Review prerequisite evidence and current implementation.
