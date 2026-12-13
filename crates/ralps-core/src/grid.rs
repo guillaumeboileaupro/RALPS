@@ -1,4 +1,4 @@
-use crate::{Bounds, KeyRange, Region, SortConfig, SortKey};
+use crate::{Bounds, ContractViolation, KeyRange, Region, SortConfig, SortKey};
 
 /// Coordinate system of a boundary grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,6 +117,20 @@ impl<K: SortKey> RegionGrid<K> {
 
     pub fn cell_count(&self) -> usize {
         self.interior.len() + 1
+    }
+
+    /// Return the only cell that contains the key (Lemma 1). A boundary belongs to the cell above it.
+    ///
+    /// A key outside the region bounds is an error. It is never moved into a cell.
+    pub fn cell_of(&self, key: K) -> Result<usize, ContractViolation> {
+        let is_below = key.total_order(&self.range.min()).is_lt();
+        if is_below || key.total_order(&self.range.max()).is_gt() {
+            return Err(ContractViolation::KeyOutsideBounds);
+        }
+        // Float comparison would not order NaNs or separate the two zeros.
+        Ok(self
+            .interior
+            .partition_point(|boundary| boundary.total_order(&key).is_le()))
     }
 }
 

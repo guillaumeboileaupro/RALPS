@@ -1,13 +1,14 @@
 //! Numeric ordering, bounds, grids, exact histograms and candidate scoring.
 //!
 //! This crate must not depend on threads or on a device runtime. It currently contains the
-//! validated configuration, the error types, the key order, the reference oracle, the region bounds
-//! and the union of the linear and geometric grids.
+//! validated configuration, the error types, the key order, the reference oracle, the region bounds,
+//! the union of the linear and geometric grids, and its exact histogram.
 
 mod bounds;
 mod config;
 mod error;
 mod grid;
+mod histogram;
 mod key;
 mod oracle;
 
@@ -15,5 +16,6 @@ pub use bounds::{Bounds, KeyRange, Region};
 pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
 pub use error::{ConfigError, ContractViolation, SortError};
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
+pub use histogram::{BlockGrid, UnionHistogram};
 pub use key::SortKey;
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};

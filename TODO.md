@@ -414,12 +414,23 @@ complete, so P04.5 and later tasks can start.
   passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P04.5 Implement exact union counts
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement exact union counts.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement exact union counts.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `eed0226` plus the P04.5 changes: R04 cases passed in
+  `crates/ralps-core/tests/union_counts.rs` (6 tests), `crates/ralps-core/src/histogram.rs` (1 test) and
+  `crates/ralps-bench/tests/profile_distributions.rs` (2 tests). The last file compares the counts of the 13
+  protocol distributions for the six key types with positions in the sorted keys.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (142 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Counting is sequential. Its speed was not measured.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P04.6 Derive both marginals
   - [ ] Review prerequisite evidence and current implementation.
