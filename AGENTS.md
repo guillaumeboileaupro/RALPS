@@ -43,7 +43,14 @@ Run .githooks/worktree-cleanup after verifying remote PR state, from the primary
 The agent must execute scripts/finish-task.sh from the primary worktree after PR merge or abandonment, before reporting task completion. If a squash merge or abandoned branch is not recognized by ancestry, verify the PR status and inspect the worktree and its commits before removing it without force; preserve any unpublished work. Re-run the gate. A nonzero exit blocks completion. Do not delegate cleanup to the user. GitHub remote merges cannot invoke local hooks by themselves.
 
 ## Single-checkout workflow (normative)
-This policy supersedes earlier worktree exceptions. Before any task, run scripts/start-task.sh. If extra worktrees remain, inspect and safely clean them before proceeding; never force removal. Use git switch -c for a new task branch from updated main. Do not switch with uncommitted changes. Do not run concurrent agents in the same checkout. After PR closure, run scripts/finish-task.sh. No new worktree may be created by an agent.
+This policy supersedes earlier worktree exceptions. Before any task, run scripts/start-task.sh with its task ID, for example `sh scripts/start-task.sh P03.1`. If extra worktrees remain, inspect and safely clean them before proceeding; never force removal. Use git switch -c for a new task branch from updated main. Do not switch with uncommitted changes. Do not run concurrent agents in the same checkout. After PR closure, run scripts/finish-task.sh. No new worktree may be created by an agent.
+
+## Phase order
+The `Dependencies:` lines of DEV_PLAN.md are authoritative. Do not start a task while a prerequisite phase is open.
+P04.5 and later tasks require P03 to be implemented, tested and reviewed. A phase is complete when every box is
+checked on main, so record the evidence of its last task in a merged PR before starting the next phase.
+When a phase changes status, update the roadmap in DEV_PLAN.md. `python3 scripts/phase_guard.py` checks this in CI.
+Put the task ID in the branch name, for example `feat/p03-1-uniform`, so that CI can check the started task.
 
 ## Enforcement boundary
 Claude Bash commands are checked by the project PreToolUse hook. Git hooks and start/finish gates apply to ordinary local workflows. These controls are not a sandbox: agents with unrestricted shell or configuration access can bypass them. Codex requires a separately configured execution policy. Never claim universal enforcement until external permissions and protected branch checks are configured and tested.
