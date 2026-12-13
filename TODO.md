@@ -215,13 +215,13 @@ Dependencies: P01; target Cargo.toml.
 
 Dependencies: P02; target crates/ralps-bench.
 
-- [ ] P03.1 Implement seeded uniform and log-uniform
+- [x] P03.1 Implement seeded uniform and log-uniform
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement seeded uniform and log-uniform.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `eb47542` plus the P03.1 changes: R13 cases in
   `crates/ralps-bench/tests/uniform_generators.rs` passed (7 tests) for the six key types. The expected
@@ -231,15 +231,27 @@ Dependencies: P02; target crates/ralps-bench.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #22](https://github.com/guillaumeboileaupro/RALPS/pull/22) is merged. The source-layout, tests and
+  phase-order checks passed. The Codex review found a rounding bias in narrow float ranges, which was fixed
+  with a new test. CUDA was not run.
 
 - [ ] P03.2 Implement normal and lognormal
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement normal and lognormal.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement normal and lognormal.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `400ee19` plus the P03.2 changes: R13 cases in
+  `crates/ralps-bench/tests/normal_generators.rs` (7 tests) and `crates/ralps-bench/src/math.rs` (2 tests)
+  passed. The expected sequences come from an independent Python calculation with 50 decimal digits.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (97 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
+  Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P03.3 Implement exponential Pareto Zipf
   - [ ] Review prerequisite evidence and current implementation.

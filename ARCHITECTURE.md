@@ -11,8 +11,8 @@
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
-the region bounds and the union of both grids. `ralps-bench` contains the seeded uniform and
-log-uniform generators. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
+the region bounds and the union of both grids. `ralps-bench` contains the seeded uniform,
+log-uniform, normal and lognormal generators. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
@@ -44,7 +44,7 @@ flowchart TD
 - Oracle (`check_sorted`): accept an output only if it is ordered and has the same multiset of bit patterns. It does not call the reference sort.
 - Bounds: smallest and largest key of each ordered region present in a block, or nothing for an empty block. Regions separate NaN, infinite, finite and zero keys. Merging is associative and commutative, so chunks can be reduced in any order.
 - Grid: sorted deduplicated boundaries, exhaustive interval membership. Candidates are built per region on magnitudes. Linear candidates are exact for integers and rounded for floats. Geometric candidates are approximate, are clamped to the region bounds, and can differ in their last bits between platforms. `RegionGrid` clips, sorts and deduplicates any candidates in the total order, so its boundaries are strictly increasing by construction.
-- Generators: keys depend only on the bounds, the count and the seed. They use integer and basic IEEE 754 operations, never `ln` or `exp`, so the same arguments give the same bits on every platform. Invalid bounds return `GeneratorError`.
+- Generators: keys depend only on the distribution parameters, the count and the seed. They use integer and basic IEEE 754 operations, so the same arguments give the same bits on every platform. `ln` and `exp` are implemented in the crate, because system libraries can differ in their last bits. Normal and lognormal values outside the key range are drawn again. Invalid parameters return `GeneratorError`.
 - Histogram: checked counts summing to input length.
 - Partition: ordered contiguous ranges, exact counts, exclusive offsets.
 - Scratch: checked capacity, exclusive ownership, no overlapping writes.

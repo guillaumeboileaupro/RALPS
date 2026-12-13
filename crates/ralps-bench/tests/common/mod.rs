@@ -1,0 +1,47 @@
+//! Statistical checks shared by the generator tests.
+
+use ralps_bench::GeneratedKey;
+
+pub const COUNT: usize = 100_000;
+
+pub fn bits<K: GeneratedKey>(keys: &[K]) -> Vec<K::Bits> {
+    keys.iter().map(|key| key.key_bits()).collect()
+}
+
+/// Check small integer keys against exact weights with a chi-square statistic.
+pub fn assert_frequencies(keys: &[u64], low: u64, weights: &[f64]) {
+    let mut counts = vec![0_u32; weights.len()];
+    for &key in keys {
+        counts[usize::try_from(key - low).unwrap()] += 1;
+    }
+    let total: f64 = weights.iter().sum();
+    let statistic: f64 = counts
+        .iter()
+        .zip(weights)
+        .map(|(&count, weight)| {
+            let expected = keys.len() as f64 * weight / total;
+            (f64::from(count) - expected).powi(2) / expected
+        })
+        .sum();
+    // Mean plus five standard deviations of the chi-square distribution.
+    let freedom = (weights.len() - 1) as f64;
+    let limit = freedom + 5.0 * (2.0 * freedom).sqrt();
+    assert!(statistic < limit, "{statistic} >= {limit}, {counts:?}");
+}
+
+/// Check keys against a continuous distribution with the Kolmogorov-Smirnov statistic.
+pub fn assert_distribution(mut keys: Vec<f64>, cumulative: impl Fn(f64) -> f64) {
+    keys.sort_by(f64::total_cmp);
+    let count = keys.len() as f64;
+    let distance = keys
+        .iter()
+        .enumerate()
+        .map(|(index, &key)| {
+            let expected = cumulative(key);
+            let below = expected - index as f64 / count;
+            below.max((index + 1) as f64 / count - expected)
+        })
+        .fold(0.0, f64::max);
+    // A correct generator exceeds this limit with probability below 0.001.
+    assert!(distance * count.sqrt() < 1.95, "{distance}");
+}
