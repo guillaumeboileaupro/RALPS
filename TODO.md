@@ -339,8 +339,8 @@ Dependencies: P02; target crates/ralps-bench.
 
 Dependencies: P03; target crates/ralps-core.
 
-P04.1 to P04.4 were done before the P03 prerequisite was added. Their evidence stays valid. P03 is now
-complete, so P04.5 and later tasks can start.
+P04.1 to P04.4 were done before the P03 prerequisite was added. Their evidence stays valid. P04.5 to
+P04.7 were done after P03 was complete.
 
 - [x] P04.1 Reduce bounds
   - [x] Review prerequisite evidence and current implementation.
@@ -454,13 +454,13 @@ complete, so P04.5 and later tasks can start.
   [PR #30](https://github.com/guillaumeboileaupro/RALPS/pull/30) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P04.7 Test against independent membership oracle
+- [x] P04.7 Test against independent membership oracle
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test against independent membership oracle.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `fb5afe1` plus the P04.7 changes: R04, R05 and Lemma 1 and 2 cases passed in
   `crates/ralps-bench/tests/membership_oracle.rs` (3 tests) for the six key types. The oracle tests every
@@ -472,7 +472,8 @@ complete, so P04.5 and later tasks can start.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #31](https://github.com/guillaumeboileaupro/RALPS/pull/31) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 ## P05 - Scatter
 

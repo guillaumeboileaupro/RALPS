@@ -12,7 +12,7 @@ flowchart TD
     P01["P01 - Formalization<br/>done"]:::done
     P02["P02 - Workspace<br/>done"]:::done
     P03["P03 - Generators<br/>done"]:::done
-    P04["P04 - Profiling<br/>in progress"]:::active
+    P04["P04 - Profiling<br/>done"]:::done
     P05["P05 - Scatter<br/>not started"]:::open
     P06["P06 - Recursion<br/>not started"]:::open
     P07["P07 - CPU<br/>not started"]:::open
