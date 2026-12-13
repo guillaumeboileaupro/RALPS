@@ -163,6 +163,24 @@ fn narrow_pareto_float_keys_are_not_biased() {
 }
 
 #[test]
+fn narrow_pareto_range_below_the_largest_float_is_supported() {
+    // Only two keys are left. The logarithms of both bounds round to the same float.
+    let minimum = f64::MAX.next_down();
+    let shape = 1e16;
+    let rate = shape * ((f64::MAX - minimum) / minimum);
+    let keys = pareto::<f64>(minimum, shape, COUNT, 12).unwrap();
+    let steps: Vec<u64> = keys
+        .iter()
+        .map(|key| key.to_bits() - minimum.to_bits())
+        .collect();
+    let below = |spacings: f64| -(-rate * spacings).exp_m1();
+    assert_frequencies(&steps, 0, &[below(0.5), below(1.5) - below(0.5)]);
+
+    assert_eq!(pareto::<f64>(minimum, 1e20, 3, 1).unwrap(), [minimum; 3]);
+    assert!(pareto::<f64>(minimum, 1e15, 3, 1).is_err());
+}
+
+#[test]
 fn zipf_frequencies_are_exact() {
     for exponent in [0.01, 0.5, 1.0, 1.5, 3.0] {
         for ranks in [1_u64, 2, 3, 4, 7, 8, 9, 40] {
@@ -273,6 +291,13 @@ fn invalid_parameters_are_rejected() {
     // Most values would be above the key range.
     rejects(pareto::<u32>(1.0, 0.02, 1, 0), InvalidShape);
     rejects(pareto::<u32>(4e9, 7.0, 1, 0), InvalidShape);
+    // This minimum rounds to the largest key but is above it.
+    for shape in [-1e11, 1e11] {
+        rejects(
+            pareto::<u32>(f64::from(u32::MAX) + 0.25, shape, 1, 0),
+            InvalidShape,
+        );
+    }
 
     rejects(zipf::<u32>(0, 1.0, 1, 0), InvalidRankCount);
     rejects(zipf::<u32>(1 << 32, 1.0, 1, 0), InvalidRankCount);

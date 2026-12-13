@@ -1,6 +1,6 @@
 use std::f64::consts::LN_2;
 
-use crate::math::{exp, ln, small_exp_minus_one};
+use crate::math::{exp, ln, ln_ratio, small_exp_minus_one};
 use crate::random::{sample, SplitMix64};
 use crate::{GeneratedKey, GeneratorError};
 
@@ -30,8 +30,9 @@ pub fn exponential<K: GeneratedKey>(
 /// The minimum must round to a positive key, which must be normal for floats.
 ///
 /// Values above the key range are drawn again. The shape must be finite and at least
-/// 0.5 / ln(M / `minimum`), where M is the largest key. At least 39% of the values are then in the key
-/// range. The precision and reproducibility rules of [`exponential`] apply.
+/// 0.5 / ln(M / `minimum`), where M is the largest key, so the minimum must be below M. At least 39% of
+/// the values are then in the key range. The precision and reproducibility rules of [`exponential`]
+/// apply.
 pub fn pareto<K: GeneratedKey>(
     minimum: f64,
     shape: f64,
@@ -41,8 +42,9 @@ pub fn pareto<K: GeneratedKey>(
     if !K::from_real(minimum).is_some_and(|key| key.has_logarithm()) {
         return Err(GeneratorError::InvalidScale);
     }
-    let width = ln(K::real_maximum()) - ln(minimum);
-    if !(shape.is_finite() && shape * width >= 0.5) {
+    // The width is negative for a minimum that rounds down to the largest key.
+    let width = ln_ratio(K::real_maximum(), minimum);
+    if !(shape.is_finite() && shape > 0.0 && shape * width >= 0.5) {
         return Err(GeneratorError::InvalidShape);
     }
     Ok(sample(count, seed, |random| {

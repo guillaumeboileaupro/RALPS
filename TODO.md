@@ -264,10 +264,10 @@ Dependencies: P02; target crates/ralps-bench.
   - [ ] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `84e9945` plus the P03.3 changes: R13 cases in
-  `crates/ralps-bench/tests/skewed_generators.rs` (10 tests) and `crates/ralps-bench/src/math.rs` (3 tests)
+  `crates/ralps-bench/tests/skewed_generators.rs` (11 tests) and `crates/ralps-bench/src/math.rs` (4 tests)
   passed. The expected sequences come from an independent Python calculation with 50 decimal digits.
   `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
-  without `--all-features`, `cargo test --workspace` (110 tests total),
+  without `--all-features`, `cargo test --workspace` (112 tests total),
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Keys were generated only on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.

@@ -24,18 +24,35 @@ pub fn ln(value: f64) -> f64 {
         significand /= 2.0;
         exponent += 1;
     }
-    // ln m = 2 atanh((m - 1) / (m + 1)). The first omitted term is below 2^-57 of the result.
-    let ratio = (significand - 1.0) / (significand + 1.0);
-    let square = ratio * ratio;
-    let series = (0..=10).rev().fold(0.0, |sum, index| {
-        sum * square + 1.0 / f64::from(2 * index + 1)
-    });
+    // ln m = 2 atanh((m - 1) / (m + 1))
+    let logarithm = twice_small_atanh((significand - 1.0) / (significand + 1.0));
     let exponent = exponent as f64;
-    exponent * LN_2_HIGH + (2.0 * ratio * series + exponent * LN_2_LOW)
+    exponent * LN_2_HIGH + (logarithm + exponent * LN_2_LOW)
 }
 
 /// Largest magnitude that `exp` accepts. The results at this limit are outside the normal range.
 const EXP_LIMIT: f64 = 1_000.0;
+
+/// Return ln(high / low) for positive normal numbers, also when they are close to each other.
+pub fn ln_ratio(high: f64, low: f64) -> f64 {
+    if (0.75..1.4).contains(&(high / low)) {
+        // The sum of the halves cannot overflow.
+        twice_small_atanh((high - low) / 2.0 / (high / 2.0 + low / 2.0))
+    } else {
+        ln(high) - ln(low)
+    }
+}
+
+/// Return 2 atanh(value) for a magnitude of at most 3 - 2 sqrt(2).
+fn twice_small_atanh(value: f64) -> f64 {
+    debug_assert!(value.abs() < 0.172);
+    // The first omitted term is below 2^-57 of the result.
+    let square = value * value;
+    let series = (0..=10).rev().fold(0.0, |sum, index| {
+        sum * square + 1.0 / f64::from(2 * index + 1)
+    });
+    2.0 * value * series
+}
 
 /// Exponential function.
 ///
@@ -77,7 +94,7 @@ fn power_of_two(exponent: i64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{exp, ln, small_exp_minus_one, EXP_LIMIT};
+    use super::{exp, ln, ln_ratio, small_exp_minus_one, EXP_LIMIT};
 
     /// Distance in units of the last place of the expected value.
     fn units(actual: f64, expected: f64) -> f64 {
@@ -101,6 +118,24 @@ mod tests {
         ] {
             assert!(units(ln(value), value.ln()) <= 2.0, "{value:e}");
         }
+    }
+
+    #[test]
+    fn logarithm_of_a_ratio_is_precise_for_close_numbers() {
+        for low in [1.0, 3.0, 1e300, f64::MAX / 1.5] {
+            assert_eq!(ln_ratio(low, low), 0.0);
+            for difference in [1e-15, 1e-9, 0.01, 0.2, 0.39, 0.41] {
+                let high = low * (1.0 + difference);
+                let expected = ((high - low) / low).ln_1p();
+                // The difference of two logarithms near 700 has an error of about 1e-13.
+                let tolerance = if difference > 0.4 { 1e-12 } else { 1e-15 };
+                assert!((ln_ratio(high, low) / expected - 1.0).abs() < tolerance);
+                assert!((ln_ratio(low, high) / expected + 1.0).abs() < 1e-12);
+            }
+        }
+        // The ratio overflows here.
+        let expected = f64::MAX.ln() - f64::MIN_POSITIVE.ln();
+        assert!((ln_ratio(f64::MAX, f64::MIN_POSITIVE) / expected - 1.0).abs() < 1e-15);
     }
 
     #[test]
