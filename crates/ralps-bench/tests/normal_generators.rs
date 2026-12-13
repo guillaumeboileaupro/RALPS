@@ -7,7 +7,7 @@ mod common;
 use std::f64::consts::PI;
 use std::fmt::Debug;
 
-use common::{assert_distribution, assert_frequencies, bits, COUNT};
+use common::{assert_close, assert_distribution, assert_frequencies, bits, COUNT};
 use ralps_bench::{log_normal, normal, GeneratedKey, GeneratorError};
 
 /// Cumulative standard normal distribution, from its Taylor series.
@@ -22,16 +22,6 @@ fn cumulative(value: f64) -> f64 {
         sum += term;
     }
     0.5 + sum * (-value * value / 2.0).exp() / (2.0 * PI).sqrt()
-}
-
-fn assert_close(actual: &[f64], expected: &[f64]) {
-    assert_eq!(actual.len(), expected.len());
-    for (actual, expected) in actual.iter().zip(expected) {
-        assert!(
-            (actual / expected - 1.0).abs() < 1e-14,
-            "{actual} {expected}"
-        );
-    }
 }
 
 #[test]

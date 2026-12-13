@@ -41,3 +41,16 @@ impl SplitMix64 {
         self.up_to(whole - 1) < part
     }
 }
+
+/// Draw again until `count` values are keys.
+pub fn sample<K>(
+    count: usize,
+    seed: u64,
+    mut draw: impl FnMut(&mut SplitMix64) -> Option<K>,
+) -> Vec<K> {
+    let mut random = SplitMix64::new(seed);
+    std::iter::repeat_with(|| draw(&mut random))
+        .flatten()
+        .take(count)
+        .collect()
+}

@@ -15,6 +15,13 @@ pub enum GeneratorError {
     CenterOutsideKeyRange,
     /// The standard deviation is negative, not finite or wider than the key range.
     InvalidDeviation,
+    /// The mean of an exponential distribution or the minimum of a Pareto distribution is not valid.
+    InvalidScale,
+    /// A Pareto shape or a Zipf exponent is not positive and finite, or most Pareto values would be
+    /// outside the key range.
+    InvalidShape,
+    /// The number of Zipf ranks is zero or too large for the key type.
+    InvalidRankCount,
 }
 
 impl fmt::Display for GeneratorError {
@@ -29,6 +36,9 @@ impl fmt::Display for GeneratorError {
             Self::InvalidDeviation => {
                 "the standard deviation must be from 0 to the width of the key range"
             }
+            Self::InvalidScale => "the scale must be positive and inside the key range",
+            Self::InvalidShape => "the shape must be positive, finite and suited to the key range",
+            Self::InvalidRankCount => "the key type cannot represent this number of ranks",
         })
     }
 }

@@ -45,3 +45,16 @@ pub fn assert_distribution(mut keys: Vec<f64>, cumulative: impl Fn(f64) -> f64) 
     // A correct generator exceeds this limit with probability below 0.001.
     assert!(distance * count.sqrt() < 1.95, "{distance}");
 }
+
+/// Compare calculated keys with exact values.
+// Each test file compiles its own copy of this module.
+#[allow(dead_code)]
+pub fn assert_close(actual: &[f64], expected: &[f64]) {
+    assert_eq!(actual.len(), expected.len());
+    for (actual, expected) in actual.iter().zip(expected) {
+        assert!(
+            (actual / expected - 1.0).abs() < 1e-14,
+            "{actual} {expected}"
+        );
+    }
+}

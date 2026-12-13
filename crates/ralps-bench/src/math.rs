@@ -35,24 +35,39 @@ pub fn ln(value: f64) -> f64 {
 }
 
 /// Largest magnitude that `exp` accepts. The results at this limit are outside the normal range.
-pub const EXP_LIMIT: f64 = 1_000.0;
+const EXP_LIMIT: f64 = 1_000.0;
 
-/// Exponential of a number up to `EXP_LIMIT` in magnitude.
+/// Exponential function.
 ///
 /// A result above the largest finite number is infinite. A result below the normal range is not
-/// precise.
+/// precise and can be zero.
 pub fn exp(value: f64) -> f64 {
-    debug_assert!(value.abs() <= EXP_LIMIT);
+    if value.is_nan() {
+        return value;
+    }
+    if value > EXP_LIMIT {
+        return f64::INFINITY;
+    }
+    if value < -EXP_LIMIT {
+        return 0.0;
+    }
     let exponent = (value / LN_2).round();
     let rest = (value - exponent * LN_2_HIGH) - exponent * LN_2_LOW;
-    // Taylor series for |rest| <= ln(2) / 2. The first omitted term is below 2^-57.
-    let series = (1..=13)
-        .rev()
-        .fold(1.0, |sum, index| 1.0 + rest * sum / f64::from(index));
+    let series = 1.0 + small_exp_minus_one(rest);
     // Two factors, because the exponent of the largest results does not fit in one.
     let exponent = exponent as i64;
     let half = exponent / 2;
     series * power_of_two(half) * power_of_two(exponent - half)
+}
+
+/// Return exp(value) - 1 without loss of precision near zero. The magnitude is at most ln(2) / 2.
+pub fn small_exp_minus_one(value: f64) -> f64 {
+    debug_assert!(value.abs() < 0.35);
+    // Taylor series. The first omitted term is below 2^-57 of exp(value).
+    let sum = (2..=13)
+        .rev()
+        .fold(1.0, |sum, index| 1.0 + value * sum / f64::from(index));
+    value * sum
 }
 
 /// Return 2^exponent for the exponent of a normal number.
@@ -62,7 +77,7 @@ fn power_of_two(exponent: i64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{exp, ln, EXP_LIMIT};
+    use super::{exp, ln, small_exp_minus_one, EXP_LIMIT};
 
     /// Distance in units of the last place of the expected value.
     fn units(actual: f64, expected: f64) -> f64 {
@@ -89,10 +104,29 @@ mod tests {
     }
 
     #[test]
+    fn small_exponential_agrees_with_the_standard_library() {
+        assert_eq!(small_exp_minus_one(0.0), 0.0);
+        let mut value = 1e-300_f64;
+        while value < 0.34 {
+            for value in [value, -value] {
+                let expected = value.exp_m1();
+                assert!(
+                    units(small_exp_minus_one(value), expected) <= 2.0,
+                    "{value}"
+                );
+            }
+            value *= 1.01;
+        }
+    }
+
+    #[test]
     fn exponential_agrees_with_the_standard_library() {
         assert_eq!(exp(0.0), 1.0);
         assert_eq!(exp(EXP_LIMIT), f64::INFINITY);
         assert_eq!(exp(-EXP_LIMIT), 0.0);
+        assert_eq!(exp(f64::MAX), f64::INFINITY);
+        assert_eq!(exp(f64::MIN), 0.0);
+        assert!(exp(f64::NAN).is_nan());
         let steps = 1_000_000;
         let (low, high) = (f64::MIN_POSITIVE.ln(), 709.78);
         for step in 0..=steps {

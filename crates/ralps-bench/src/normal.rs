@@ -1,5 +1,5 @@
-use crate::math::{exp, ln, EXP_LIMIT};
-use crate::random::SplitMix64;
+use crate::math::{exp, ln};
+use crate::random::{sample, SplitMix64};
 use crate::{GeneratedKey, GeneratorError};
 
 /// Generate `count` independent keys with a normal distribution, rounded to the nearest key.
@@ -22,8 +22,9 @@ pub fn normal<K: GeneratedKey>(
         return Err(GeneratorError::CenterOutsideKeyRange);
     }
     check_deviation(deviation, K::real_width())?;
-    let key = |gaussian| K::from_real(scaled_value(mean, deviation, gaussian));
-    Ok(sample(key, count, seed))
+    Ok(sample(count, seed, |random| {
+        K::from_real(scaled_value(mean, deviation, standard_normal(random)))
+    }))
 }
 
 /// Generate `count` independent positive keys whose logarithm has a normal distribution.
@@ -41,17 +42,15 @@ pub fn log_normal<K: GeneratedKey>(
     seed: u64,
 ) -> Result<Vec<K>, GeneratorError> {
     // The conversion alone decides at both ends of the range, so that rounding is the same everywhere.
-    let positive_key = |logarithm: f64| {
-        let value = (logarithm.abs() <= EXP_LIMIT).then(|| exp(logarithm))?;
-        K::from_real(value).filter(|key| key.has_logarithm())
-    };
+    let positive_key = |logarithm| K::from_real(exp(logarithm)).filter(|key| key.has_logarithm());
     if positive_key(log_mean).is_none() {
         return Err(GeneratorError::CenterOutsideKeyRange);
     }
     let width = ln(K::real_maximum()) - ln(K::positive_limit());
     check_deviation(log_deviation, width)?;
-    let key = |gaussian| positive_key(log_mean + log_deviation * gaussian);
-    Ok(sample(key, count, seed))
+    Ok(sample(count, seed, |random| {
+        positive_key(log_mean + log_deviation * standard_normal(random))
+    }))
 }
 
 /// This limit and a valid center keep at least a third of the values in the key range.
@@ -72,15 +71,6 @@ fn scaled_value(mean: f64, deviation: f64, gaussian: f64) -> f64 {
     // Standard values are below 12.1, because the smallest square of the polar method is 2^-104.
     const SCALE: f64 = 16.0;
     (mean / SCALE + deviation / SCALE * gaussian) * SCALE
-}
-
-/// Convert standard normal values until `count` of them give a key.
-fn sample<K>(key: impl Fn(f64) -> Option<K>, count: usize, seed: u64) -> Vec<K> {
-    let mut random = SplitMix64::new(seed);
-    std::iter::repeat_with(|| standard_normal(&mut random))
-        .filter_map(key)
-        .take(count)
-        .collect()
 }
 
 /// Marsaglia polar method. The second value of each pair is not used.
