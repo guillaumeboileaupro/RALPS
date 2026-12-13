@@ -1,0 +1,76 @@
+//! Checks the crate boundaries of ARCHITECTURE.md against the resolved dependency graph.
+
+use std::collections::BTreeSet;
+use std::process::Command;
+
+/// Every package that `package` depends on, directly or not, for normal and build dependencies.
+fn dependencies(package: &str, options: &[&str]) -> BTreeSet<String> {
+    let output = Command::new(env!("CARGO"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["tree", "--locked", "--offline", "--prefix", "none"])
+        .args([
+            "--edges",
+            "normal,build",
+            "--target",
+            "all",
+            "--package",
+            package,
+        ])
+        .args(options)
+        .output()
+        .expect("cargo tree must start");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8(output.stdout).unwrap();
+    let mut names: BTreeSet<String> = text
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .map(String::from)
+        .collect();
+    assert!(
+        names.remove(package),
+        "{package} is missing from its own tree"
+    );
+    names
+}
+
+fn workspace_names(names: &[&str]) -> BTreeSet<String> {
+    names.iter().map(|name| name.to_string()).collect()
+}
+
+#[test]
+fn core_has_no_dependencies() {
+    assert_eq!(
+        dependencies("ralps-core", &["--all-features"]),
+        workspace_names(&[])
+    );
+}
+
+#[test]
+fn backends_depend_on_core_but_not_on_each_other() {
+    for backend in ["ralps-cpu", "ralps-gpu"] {
+        let ralps: BTreeSet<String> = dependencies(backend, &["--all-features"])
+            .into_iter()
+            .filter(|name| name.starts_with("ralps"))
+            .collect();
+        assert_eq!(ralps, workspace_names(&["ralps-core"]), "{backend}");
+    }
+}
+
+#[test]
+fn gpu_backend_is_optional() {
+    assert!(!dependencies("ralps", &[]).contains("ralps-gpu"));
+    assert!(dependencies("ralps", &["--features", "gpu"]).contains("ralps-gpu"));
+}
+
+#[test]
+fn production_crates_do_not_depend_on_the_benchmarks() {
+    for package in ["ralps", "ralps-core", "ralps-cpu", "ralps-gpu"] {
+        let names = dependencies(package, &["--all-features"]);
+        assert!(!names.contains("ralps-bench"), "{package}");
+    }
+    assert!(dependencies("ralps-bench", &[]).contains("ralps"));
+}
