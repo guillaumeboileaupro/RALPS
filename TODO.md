@@ -55,12 +55,20 @@ Dependencies: none; target METHOD.md.
   PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.4 Prove recursive termination
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for prove recursive termination.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for prove recursive termination.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `0edf936` plus the P01.4 changes: R08 cases in
+  `tests/recursion_termination_contract.rs` passed (6 tests), including all 5,461 inputs of up to
+  six keys over four values, with five grids and three depth limits. `cargo fmt --all -- --check`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (22 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
+  Applied numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.5 Derive work/span and traffic bounds
   - [ ] Review prerequisite evidence and current implementation.
