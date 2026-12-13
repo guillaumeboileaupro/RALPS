@@ -1,7 +1,7 @@
 use std::f64::consts::LN_2;
 
 use crate::math::{exp, ln, ln_ratio, small_exp_minus_one};
-use crate::random::{sample, SplitMix64};
+use crate::random::{sample, SplitMix64, WeightedChoice};
 use crate::{GeneratedKey, GeneratorError};
 
 /// Generate `count` independent keys with an exponential distribution, rounded to the nearest key.
@@ -83,21 +83,12 @@ pub fn zipf<K: GeneratedKey>(
     // The octave [2^e, 2^(e+1)) has the weight 2^(e * (1 - exponent)). A uniform rank k of the octave
     // is accepted with probability (2^e / k)^exponent. The product of the weight, of 2^-e and of this
     // probability is 1/k^exponent in every octave.
-    let mut total = 0.0;
-    let limits: Vec<f64> = (0..=ranks.ilog2())
-        .map(|octave| {
-            total += exp(f64::from(octave) * LN_2 * (1.0 - exponent));
-            total
-        })
-        .collect();
+    let weights =
+        (0..=ranks.ilog2()).map(|octave| exp(f64::from(octave) * LN_2 * (1.0 - exponent)));
+    // The first weight is 1 and the others are at most 2^63.
+    let octaves = WeightedChoice::new(weights).ok_or(GeneratorError::InvalidShape)?;
     Ok(sample(count, seed, |random| {
-        let position = random.unit() * total;
-        let octave = limits
-            .iter()
-            .take_while(|&&limit| limit <= position)
-            .count();
-        // Rounding can give the position `total`.
-        let start = 1_u64 << octave.min(limits.len() - 1);
+        let start = 1_u64 << octaves.choose(random);
         let rank = start + random.up_to(start - 1);
         let ratio = rank as f64 / start as f64;
         if rank > ranks || random.unit() >= exp(-exponent * ln(ratio)) {
