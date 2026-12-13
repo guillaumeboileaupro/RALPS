@@ -1,3 +1,31 @@
-# Agent contract
-One agent per PR. No direct main commits, force pushes, AI attribution, sprints or hooks. No automatic worktrees. Explicit permission is required for temporary worktrees. After merge or abandonment, verify no unsaved work, remove without force, delete merged local branch when safe, run git worktree prune and verify git worktree list.
-Read the normative requirements before coding. Attach requirement IDs, exact test commands, exit codes, benchmark evidence and unresolved blockers to the PR. Run cargo fmt --check, cargo clippy --all-targets -- -D warnings, cargo test and relevant Python tests. Never weaken tests to pass. Never claim GPU validation without GPU execution. Completion requires review and cleanup.
+# RALPS agent contract
+
+## Mission
+Implement and scientifically evaluate the algorithm in METHOD.md. Do not substitute generic sorting for the dual-coordinate research method.
+
+## Workflow
+- One agent per PR, one task branch, no direct main commits, no force push, no AI attribution, no sprints.
+- Read METHOD.md, ALGORITHM.md, ARCHITECTURE.md, DEV_PLAN.md and TODO.md before editing.
+- Identify requirement IDs, dependencies, expected evidence and stop conditions before implementation.
+- No automatic worktrees. Explicit permission is required for temporary worktrees.
+- On merge or abandonment inspect git status in the worktree, preserve unsaved work, remove without force, delete merged local branch when safe, run git worktree prune, verify git worktree list. The responsible agent owns cleanup.
+- Never bypass hooks or quality gates. Hooks are versioned and explicitly activated with git config core.hooksPath .githooks.
+- Use conventional commits; no AI author, committer or coauthor attribution.
+
+## Scientific integrity
+- Separate hypothesis, analytical prediction, simulation and measurement.
+- Preserve exact ordering and bitwise multiplicity.
+- No fabricated results, citations, hardware tests or speedups.
+- Report negative findings and unsupported configurations.
+- Changes to the algorithm require a documented rationale and updated proofs.
+
+## Required checks
+cargo fmt --all -- --check; cargo clippy --all-targets -- -D warnings; cargo test --all; python3 -m unittest discover -s experiments.
+GPU checks require actual CUDA hardware. Report unavailable checks as NOT RUN.
+Review dependency provenance, unsafe blocks, checked arithmetic, scratch ownership, secrets and lockfiles.
+
+## Skills
+Use .agents/skills for architecture, quality gates, completion, package verification, security, numeric correctness, scatter, benchmarking and MCP selection. Record which procedures were applied.
+
+## Definition of done
+Requirement traceability, reviewed code, passing mandatory tests, raw evidence, updated documentation, clean diff, PR review and cleanup. Stop and report blockers rather than claiming success.

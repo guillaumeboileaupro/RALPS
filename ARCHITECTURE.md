@@ -1,0 +1,55 @@
+# RALPS architecture
+
+## Component boundaries
+| Component | Responsibility | Must not own |
+|---|---|---|
+| ralps-core | Numeric ordering, bounds, grids, exact histogram, candidate scoring | Threads or device runtime |
+| ralps-cpu | Rayon execution, private counts, offsets, scratch and leaf sorting | CUDA context |
+| ralps-gpu | CUDA buffers, kernels, scans, synchronization | CPU scheduling policy |
+| ralps-bench | Generators, manifests, baselines, raw results | Production sorting decisions |
+| experiments | Python analytical models and plots | Empirical claims without raw evidence |
+
+Target workspace, not yet implemented.
+
+```mermaid
+flowchart TD
+ API[Sort API] --> R[Router]
+ R --> C[CPU backend]
+ R --> G[GPU backend]
+ C --> K[Core partition contract]
+ G --> K
+ K --> O[Ordering]
+ K --> H[Dual grid histogram]
+ K --> P[Candidate scoring]
+ C --> S[Scratch and scatter]
+ G --> D[Device buffers and kernels]
+ B[Benchmark harness] --> API
+```
+
+## Contracts
+- KeyOrder: compare and preserve original bits; integer natural order, float total_cmp.
+- Bounds: empty or finite extrema in total order; nonfinite regions explicitly identified.
+- Grid: sorted deduplicated boundaries, exhaustive interval membership.
+- Histogram: checked counts summing to input length.
+- Partition: ordered contiguous ranges, exact counts, exclusive offsets.
+- Scratch: checked capacity, exclusive ownership, no overlapping writes.
+- Backend: sort with explicit configuration and typed failure.
+- Telemetry: phase times, counts, depth, fallback reason and bytes moved.
+
+## Data flow
+Reduce bounds, construct linear and geometric grids, count union, derive marginal counts, score candidate, scan offsets, scatter, recurse, sort leaves, reconcile buffer ownership. Each stage validates its input contract before publishing output.
+
+## Error model
+Reject invalid configuration and overflow. Fall back on no progress, small blocks, depth or cost limits. Device failure must not silently return partial output. Preserve original input until a successful result can be committed or document destructive API semantics explicitly.
+
+## Concurrency
+One shared Rayon pool; avoid nested oversubscription. Private histograms and prefix offsets reserve disjoint write regions. Work stealing schedules independent children. GPU kernels synchronize before host reads. No unsafe optimization before scalar oracle and ownership review.
+
+## Memory
+Account for input, scratch, histograms, boundaries, offsets, recursion metadata and device staging. Check all size arithmetic. Bound depth and total scratch. Ping-pong ownership must reconcile into final output.
+
+## Observability
+Record fallback reasons, per-level occupancy, maximum task size, CV, phase durations and actual workers. Benchmark telemetry is optional in production but mandatory in experimental runs.
+
+## Deployment
+CPU build must work without CUDA. GPU feature and toolchain are optional. Exact dependencies and MSRV remain to be selected and verified in P02/P09.
