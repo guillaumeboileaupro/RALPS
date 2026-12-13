@@ -289,9 +289,89 @@ It does not verify a scheduler or the production recursion.
 
 ## 11. Complexity and physical limits
 
-With depth D and at most B' union cells per node, binary-search membership costs O(n D log B') across levels. Scatter costs O(nD). Leaf comparison work is sum m_i log m_i. Metadata and allocation costs are additional. Fixed-width radix leaf sorting changes the leaf term but does not remove profiling traffic.
+These are analytical bounds, not measurements. They describe the reference method of Sections 3 to 8.
 
-For a level with n keys of w bytes, scatter reads and writes at least 2nw bytes. Bounds and histogram scans add reads. Bandwidth saturation limits scaling even with perfect balance. A lower bound on scheduling time is max(total_work/p, largest_indivisible_task).
+**Notation.** n keys of w bytes, B intervals per grid, p workers. D is the largest depth of the
+recursion tree. Nodes with at most s keys go directly to the leaf sort. A node with m keys uses
+ceil(m/g) chunks of at most g keys. The number of regions is constant, so a node has O(B) cells.
+
+### Memory traffic
+
+Each pass over m keys has a fixed cost in key bytes:
+
+| Node | Passes | Key bytes |
+|---|---|---:|
+| Split | Read for bounds, read for counts, read and write for scatter | 4mw |
+| Rejected after counting | Read for bounds, read for counts | 2mw |
+| Constant or without interior boundary | Read for bounds | mw |
+| Small or at the depth limit | None before the leaf sort | 0 |
+
+Let S, J and C be the total keys in nodes of the first three kinds. Let R be the number of keys whose
+leaf ends in the scratch buffer and must be copied to the output. Let Q_leaf be the leaf sort traffic.
+
+Lemma 8 (traffic): Q = w(4S + 2J + C + 2R) + Q_leaf, and Q <= 4nw(D+1) + Q_leaf.
+
+Proof. The equality sums the table and one read and one write for each copied key. Nodes at the same
+depth hold disjoint keys, and every split node has depth less than D, so S <= nD. Rejected and constant
+nodes are leaves, so J + C <= n. Each key is copied at most once, so R <= n. The sum is at most
+4nD + 2n + 2n keys. QED.
+
+The bound is reached when every leaf is rejected after counting at the same odd depth. If the root
+splits, the passes before the leaf sorts cost at least 4nw.
+
+- Q counts logical key bytes. A cache that loads a line before writing it can add mw to each scatter.
+  Nodes that fit in cache cause less memory traffic.
+- The scatter needs the bin of each key again. The reference method repeats the search. Storing a bin
+  index of b bytes avoids that search but adds 2mb bytes per split.
+- Boundaries, counters and offsets are counted as metadata below.
+
+### Work
+
+Lemma 9 (work): if s >= B and g >= B, then W = O(nD log B + sum_i m_i log m_i), where m_i are the leaf
+sizes and each leaf uses a comparison sort.
+
+Proof. A split or rejected node with m keys costs O(m) for bounds, O(m log B) for the count and scatter
+searches, O(B log B) for the grid and O(B ceil(m/g)) for private counters and offsets. Such a node has
+m > s >= B, so B log B <= m log B. Since g >= B, B ceil(m/g) <= m + B <= 2m. The node cost is
+therefore O(m log B). Summing over depths gives O(nD log B), plus O(n log B) for rejected nodes. A
+rejected node has m > B, so its leaf term covers this last cost. Constant nodes also have
+m > B >= 2 and cost O(m), which their leaf term covers. QED.
+
+Both conditions matter. Without them, up to n-1 splits can each pay for O(B) metadata, which gives
+O(nB) work.
+
+Corollary: if max_depth = O(1 + log n / log B), then W = O(n log n) for every input. Coalesced and
+unbalanced partitions are included. With perfect balance, about log n / log B levels each cost log B
+per key. The comparison count is therefore still of order n log n. Any gain over a comparison sort must
+come from parallelism, memory behavior, constant factors or a different leaf sort.
+
+### Span
+
+Lemma 10 (span): assume chunks run in parallel, counters and offsets use parallel reductions and
+scans, and leaves are sequential. Let m_max be the largest leaf. Then
+
+span = O((D+1)(g log B + B log B + log n) + m_max log m_max).
+
+Proof. A chunk costs O(g log B) in each pass. Forking, reducing and scanning at most n chunks and O(B)
+bins adds O(log n + log B). Sequential grid construction and scoring cost O(B log B). A path from the
+root crosses at most D+1 profiled nodes and ends in one leaf. QED.
+
+One large leaf can dominate. If the root split is rejected, the span is Theta(n log n) and the method
+has no useful parallelism. This also applies to a large leaf at the depth limit. A parallel leaf sort
+would remove this limit. That choice belongs to the CPU phases.
+
+### Time
+
+For work W, span T_inf and any scheduler, T_p >= max(W/p, T_inf). A greedy scheduler gives
+T_p <= W/p + T_inf (Brent's bound). Speedup over the one-worker execution is at most
+min(p, W/T_inf). The largest indivisible task is one part of T_inf, so it gives a weaker lower bound.
+
+If Q_mem bytes actually reach memory of bandwidth beta, then T_p >= Q_mem/beta for every p. More
+workers cannot remove this limit, even with perfect balance.
+
+`tests/cost_bounds_contract.rs` counts key accesses in a sequential reference with two buffers. It
+checks Lemma 8 and the search and metadata counts used by Lemma 9. It does not measure time, cache
+behavior or parallel execution.
 
 ## 12. CPU and GPU
 

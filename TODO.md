@@ -6,13 +6,13 @@ Unchecked means not verified. Do not mark a parent complete until every applicab
 
 Dependencies: none; target METHOD.md.
 
-- [ ] P01.1 Define total order and bit preservation
+- [x] P01.1 Define total order and bit preservation
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for define total order and bit preservation.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `aa60d03` plus the P01.1 changes:
   R01 and R02 reference cases in `tests/numeric_order_contract.rs` passed (3 tests).
@@ -20,15 +20,17 @@ Dependencies: none; target METHOD.md.
   `cargo test --all` (4 tests total), and `python3 -m unittest discover -s experiments`
   (5 tests) each exited 0 with Rust and Cargo 1.98.0 and Python 3.7.3.
   Applied architecture review, numeric correctness, security hardening, CI quality gates,
-  and definition-of-done procedures. PR review and CI evidence are pending. CUDA was not run.
+  and definition-of-done procedures.
+  [PR #5](https://github.com/guillaumeboileaupro/RALPS/pull/5) is merged. The source-layout check passed and
+  the Codex review had no findings. CI does not run the Rust or Python tests. CUDA was not run.
 
-- [ ] P01.2 Prove exact union membership
+- [x] P01.2 Prove exact union membership
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for prove exact union membership.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `4699475` plus the P01.2 changes: R04 and R05 cases in
   `tests/union_membership_contract.rs` passed (6 tests), including all 16,384 pairs of candidate
@@ -36,15 +38,16 @@ Dependencies: none; target METHOD.md.
   the union counts (METHOD.md, Lemma 2c). Applied numeric correctness and definition-of-done.
   `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all`
   (10 tests total), and `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #6](https://github.com/guillaumeboileaupro/RALPS/pull/6) is merged. The source-layout check passed and
+  the Codex review had no findings. CI does not run the Rust or Python tests. CUDA was not run.
 
-- [ ] P01.3 Prove scatter disjointness
+- [x] P01.3 Prove scatter disjointness
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for prove scatter disjointness.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `a7bcc55` plus the P01.3 changes: R06 cases in
   `tests/scatter_disjointness_contract.rs` passed (6 tests), including all 19,683 count matrices
@@ -52,15 +55,16 @@ Dependencies: none; target METHOD.md.
   `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (16 tests total), and
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
   Applied parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #7](https://github.com/guillaumeboileaupro/RALPS/pull/7) is merged. The source-layout check passed and
+  the Codex review had no findings. CI does not run the Rust or Python tests. CUDA was not run.
 
-- [ ] P01.4 Prove recursive termination
+- [x] P01.4 Prove recursive termination
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for prove recursive termination.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `0edf936` plus the P01.4 changes: R08 cases in
   `tests/recursion_termination_contract.rs` passed (6 tests), including all 5,461 inputs of up to
@@ -68,15 +72,25 @@ Dependencies: none; target METHOD.md.
   `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (22 tests total), and
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
   Applied numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #8](https://github.com/guillaumeboileaupro/RALPS/pull/8) is merged. The source-layout check passed and
+  the Codex review had no findings. CI does not run the Rust or Python tests. CUDA was not run.
 
 - [ ] P01.5 Derive work/span and traffic bounds
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for derive work/span and traffic bounds.
-  - [ ] Implement or document the contract in METHOD.md.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for derive work/span and traffic bounds.
+  - [x] Implement or document the contract in METHOD.md.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `cebc268` plus the P01.5 changes: `tests/cost_bounds_contract.rs`
+  passed (4 tests). It counts key accesses for 800 combinations of input and configuration and
+  reaches the traffic bound of Lemma 8. `cargo fmt --all -- --check`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo test --all` (26 tests total), and
+  `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
+  The span and time bounds are derived but not tested. No performance was measured.
+  Applied numeric correctness, benchmark integrity and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P01.6 Review radix/sample sort prior art
   - [ ] Review prerequisite evidence and current implementation.
