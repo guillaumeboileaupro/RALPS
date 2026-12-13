@@ -49,8 +49,54 @@ pub fn sample<K>(
     mut draw: impl FnMut(&mut SplitMix64) -> Option<K>,
 ) -> Vec<K> {
     let mut random = SplitMix64::new(seed);
-    std::iter::repeat_with(|| draw(&mut random))
-        .flatten()
-        .take(count)
+    (0..count)
+        .map(|_| draw_key(&mut random, &mut draw))
         .collect()
+}
+
+/// Draw again until the value is a key.
+pub fn draw_key<K>(
+    random: &mut SplitMix64,
+    mut draw: impl FnMut(&mut SplitMix64) -> Option<K>,
+) -> K {
+    loop {
+        if let Some(key) = draw(random) {
+            return key;
+        }
+    }
+}
+
+/// Choice of an index with given weights. Probabilities are multiples of 2^-53.
+pub struct WeightedChoice {
+    /// Cumulative probabilities. The last one is 1.
+    limits: Vec<f64>,
+}
+
+impl WeightedChoice {
+    /// Return `None` unless the weights are not negative and their sum is positive and finite.
+    pub fn new(weights: impl IntoIterator<Item = f64>) -> Option<Self> {
+        let mut total = 0.0;
+        let mut limits = Vec::new();
+        for weight in weights {
+            if weight.is_nan() || weight < 0.0 {
+                return None;
+            }
+            total += weight;
+            limits.push(total);
+        }
+        if !(total > 0.0 && total.is_finite()) {
+            return None;
+        }
+        // Scaling the limits instead of the random number stays precise for subnormal weights.
+        limits.iter_mut().for_each(|limit| *limit /= total);
+        Some(Self { limits })
+    }
+
+    pub fn choose(&self, random: &mut SplitMix64) -> usize {
+        let position = random.unit();
+        self.limits
+            .iter()
+            .take_while(|&&limit| limit <= position)
+            .count()
+    }
 }

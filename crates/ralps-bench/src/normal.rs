@@ -18,13 +18,27 @@ pub fn normal<K: GeneratedKey>(
     count: usize,
     seed: u64,
 ) -> Result<Vec<K>, GeneratorError> {
+    check_normal::<K>(mean, deviation)?;
+    Ok(sample(count, seed, |random| {
+        normal_key(mean, deviation, random)
+    }))
+}
+
+/// Check the parameters of a normal distribution for this key type.
+pub fn check_normal<K: GeneratedKey>(mean: f64, deviation: f64) -> Result<(), GeneratorError> {
     if K::from_real(mean).is_none() {
         return Err(GeneratorError::CenterOutsideKeyRange);
     }
-    check_deviation(deviation, K::real_width())?;
-    Ok(sample(count, seed, |random| {
-        K::from_real(scaled_value(mean, deviation, standard_normal(random)))
-    }))
+    check_deviation(deviation, K::real_width())
+}
+
+/// Draw one normal value. Return `None` when it is outside the key range.
+pub fn normal_key<K: GeneratedKey>(
+    mean: f64,
+    deviation: f64,
+    random: &mut SplitMix64,
+) -> Option<K> {
+    K::from_real(scaled_value(mean, deviation, standard_normal(random)))
 }
 
 /// Generate `count` independent positive keys whose logarithm has a normal distribution.

@@ -7,22 +7,8 @@ mod common;
 use std::f64::consts::PI;
 use std::fmt::Debug;
 
-use common::{assert_close, assert_distribution, assert_frequencies, bits, COUNT};
+use common::{assert_close, assert_distribution, assert_frequencies, bits, cumulative, COUNT};
 use ralps_bench::{log_normal, normal, GeneratedKey, GeneratorError};
-
-/// Cumulative standard normal distribution, from its Taylor series.
-fn cumulative(value: f64) -> f64 {
-    if value.abs() > 7.0 {
-        return f64::from(value > 0.0);
-    }
-    let mut term = value;
-    let mut sum = value;
-    for index in 1..200 {
-        term *= value * value / f64::from(2 * index + 1);
-        sum += term;
-    }
-    0.5 + sum * (-value * value / 2.0).exp() / (2.0 * PI).sqrt()
-}
 
 #[test]
 fn sequences_match_an_independent_reference() {

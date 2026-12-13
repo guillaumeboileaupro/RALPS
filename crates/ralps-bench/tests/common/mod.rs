@@ -1,10 +1,15 @@
 //! Statistical checks shared by the generator tests.
 
-use ralps_bench::GeneratedKey;
+// Each test file compiles its own copy and can leave a function unused.
+#![allow(dead_code)]
+
+use std::f64::consts::PI;
+
+use ralps_core::SortKey;
 
 pub const COUNT: usize = 100_000;
 
-pub fn bits<K: GeneratedKey>(keys: &[K]) -> Vec<K::Bits> {
+pub fn bits<K: SortKey>(keys: &[K]) -> Vec<K::Bits> {
     keys.iter().map(|key| key.key_bits()).collect()
 }
 
@@ -47,8 +52,6 @@ pub fn assert_distribution(mut keys: Vec<f64>, cumulative: impl Fn(f64) -> f64) 
 }
 
 /// Compare calculated keys with exact values.
-// Each test file compiles its own copy of this module.
-#[allow(dead_code)]
 pub fn assert_close(actual: &[f64], expected: &[f64]) {
     assert_eq!(actual.len(), expected.len());
     for (actual, expected) in actual.iter().zip(expected) {
@@ -57,4 +60,18 @@ pub fn assert_close(actual: &[f64], expected: &[f64]) {
             "{actual} {expected}"
         );
     }
+}
+
+/// Cumulative standard normal distribution, from its Taylor series.
+pub fn cumulative(value: f64) -> f64 {
+    if value.abs() > 7.0 {
+        return f64::from(value > 0.0);
+    }
+    let mut term = value;
+    let mut sum = value;
+    for index in 1..200 {
+        term *= value * value / f64::from(2 * index + 1);
+        sum += term;
+    }
+    0.5 + sum * (-value * value / 2.0).exp() / (2.0 * PI).sqrt()
 }
