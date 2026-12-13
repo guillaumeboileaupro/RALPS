@@ -21,8 +21,16 @@ def overloaded(counts, cores, tolerance=.1):
 def report():
     return {
         "kind":"analytical_not_measured",
-        "scaling":[{"cores":p,"ideal":p,"sqrt":math.sqrt(p),"amdahl":1/(.1+.9/p),**{str(a):scaling(p,a) for a in (.7,.85,.95)}} for p in (1,2,4,8,16,32,64)],
-        "log_uniform":[{"cores":p,"linear":log_masses(boundaries(1,1000,p)),"geometric":log_masses(boundaries(1,1000,p,True))} for p in (4,8,16)],
+        "scaling": [
+            {"cores": p, "ideal": p, "sqrt": math.sqrt(p), "amdahl": 1/(.1+.9/p),
+             **{str(a): scaling(p,a) for a in (.7,.85,.95)}}
+            for p in (1,2,4,8,16,32,64)
+        ],
+        "log_uniform": [
+            {"cores": p, "linear": log_masses(boundaries(1,1000,p)),
+             "geometric": log_masses(boundaries(1,1000,p,True))}
+            for p in (4,8,16)
+        ],
         "overloaded":overloaded([50000,80000,70000,480000,170000,60000,50000,40000],8),
         "gpu_ms":gpu_model(100_000_000),
         "gpu_resident_ms":gpu_model(100_000_000,resident=True),
