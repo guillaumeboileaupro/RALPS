@@ -41,4 +41,6 @@ The Rust reference sort and analytical scripts are retained as bootstrap materia
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 
-Original interactive simulations are pending exact source recovery. Rejected compressed reconstructions have been removed.
+## Conversation archive
+- [Chronological research discussion](docs/research/chat-archive.md)
+- [Interactive conversation companion (offline HTML)](experiments/chat-interactive.html)

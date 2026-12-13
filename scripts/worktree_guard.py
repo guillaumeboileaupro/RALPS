@@ -16,7 +16,10 @@ def main():
         if not head:
             failures.append(f"Unresolved worktree: {path}")
             continue
-        merged = subprocess.run(["git", "merge-base", "--is-ancestor", head, "refs/remotes/origin/main"], capture_output=True)
+        merged = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", head, "refs/remotes/origin/main"],
+            capture_output=True,
+        )
         if merged.returncode > 1:
             failures.append("Cannot verify origin/main; fetch and retry")
         elif merged.returncode == 0:

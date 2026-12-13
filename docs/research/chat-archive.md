@@ -1,0 +1,17 @@
+# Research conversation archive
+
+This chronological reconstruction preserves the technical decisions and illustrative inputs from the discussion. It is not a verbatim transcript. Existing METHOD.md is normative.
+
+1. CPU parallel sorting: MergeSort, QuickSort, RadixSort, SampleSort and Bitonic Sort. Example input 8,3,7,1,9,2,6,4,5,0,12,10; four sorted chunks [3,7,8], [1,2,9], [4,5,6], [0,10,12]; merged output 0,1,2,3,4,5,6,7,8,9,10,12.
+2. Scaling hypothesis: S=T(1)/T(p); sqrt(p) is a reference, not a general law. Amdahl S=1/(f+(1-f)/p), illustrative f=.1. Power law S=p^alpha, alpha=.5,.7,.8,.85,.9,.95,1. Additive overhead model S=1/(p^-alpha+h), with h relative to baseline. This is not a normalized self-speedup at p=1 unless h=0.
+3. Rank placement: rank(x)=count(y<x), distinct keys; naive quadratic work; example [8,2,7,1,5,3] -> [1,2,3,5,7,8]. Duplicates need tie handling.
+4. Numeric keys: uint32, eight bins from three high bits; MSD radix relation. Illustrative uniform loads [12,13,12,13,12,13,12,13]%, skewed [3,5,8,56,17,5,4,2]%. Local linear-work speedup ceiling 100/max(load).
+5. Log-uniform model f(x)=1/(x ln(b/a)), F(x)=ln(x/a)/ln(b/a), q_i=a(b/a)^(i/p). Compare linear and geometric partitions on [1,1000], p=4,8,16. CLZ/LZCNT or IEEE exponent can accelerate approximate logarithmic profiling; exact boundaries govern placement.
+6. Recursive local profiling: 1M keys, counts [50000,80000,70000,480000,170000,60000,50000,40000]. Target n/p; split if count>target*(1+epsilon). Example 480k -> 110k,250k,80k,40k; 250k -> 80k,90k,80k; 170k -> 85k,85k. Illustrative only. Profile min/max, entropy, quantiles, duplicates, depth. Stop on constant, small, no progress, depth or cost limit. Overdecompose (e.g. 32 tasks on 8 cores), work stealing.
+7. Simultaneous linear/log grids: iL=floor(B*(x-a)/(b-a)), iG=floor(B*ln(x/a)/ln(b/a)), clamp endpoints. Positive nonconstant domain only; signed/zero/nonfinite handled separately. Exact union histogram has at most 2B-1 cells; marginal counts alone insufficient. Compare CV=std/mean and cost J=alpha*CV+beta*reads+gamma*movement. SIMD, private counters, prefix offsets, cache-aware bins. No comparative merge, but buffer reconciliation may copy.
+8. Scaling targets: hypothetical alpha=.7,.85,.95 vs sqrt and ideal; target alpha>.85 before saturation, imbalance <5%, minimize passes, compare IPS4o, parallel radix and sample sort. These are goals, not evidence. Complexity depends on depth, bin lookup, leaf algorithm, scheduling and bandwidth.
+9. GPU: profile on device, transfer metadata only when possible, CPU orchestration or device scheduling, route blocks by compute+transfer+launch cost and VRAM. Illustrative bandwidths 80/300/1000/3000 GB/s. D=8n bytes; CPU time=2Dk/Bcpu, GPU=2Dk/Bgpu+2D/Bpcie if round trip required. Defaults 100M keys, 6 passes, 80/1000/25 GB/s. Compare CUB and Onesweep; no measured superiority.
+
+## Interactive preservation
+
+Existing pages: [dual grid](../../experiments/dual-grid.html), [recursive load](../../experiments/recursive-load.html), [scaling](../../experiments/scaling.html), [GPU transfer](../../experiments/gpu-transfer.html), [general simulator](../../experiments/simulator.html). The [conversation companion](../../experiments/chat-interactive.html) adds the original distribution toggle, grid boundary view, rank/merge examples and scaling comparisons in one offline page. These are analytical models, not benchmarks.

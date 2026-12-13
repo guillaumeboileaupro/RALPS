@@ -7,7 +7,11 @@ import subprocess
 def main():
     event = json.load(sys.stdin)
     command = event.get("tool_input", {}).get("command", "")
-    if re.search(r"\bworktree\b[\s\S]*\badd\b|\b(?:--no-verify|--force-with-lease)\b|\bpush\b[^\n]*\s(?:--force|-f)(?:\s|$)|core\.hooksPath", command):
+    if re.search(
+        r"\bworktree\b[\s\S]*\badd\b|\b(?:--no-verify|"
+        r"--force-with-lease)\b|\bpush\b[^\n]*\s(?:--force|-f)(?:\s|$)|core\.hooksPath",
+        command,
+    ):
         print("RALPS policy: prohibited command", file=sys.stderr)
         return 2
     result = subprocess.run(["git", "worktree", "list", "--porcelain"], capture_output=True, text=True)
