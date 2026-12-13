@@ -301,13 +301,13 @@ Dependencies: P02; target crates/ralps-core.
   [PR #17](https://github.com/guillaumeboileaupro/RALPS/pull/17) is merged. The source-layout and tests checks
   passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P04.3 Construct geometric grid and signed regions
+- [x] P04.3 Construct geometric grid and signed regions
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for construct geometric grid and signed regions.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `db12a2a` plus the P04.3 changes: geometric cases of R04 in
   `crates/ralps-core/tests/geometric_grid.rs` passed (7 tests) for the six key types.
@@ -316,15 +316,24 @@ Dependencies: P02; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0 with Rust and Cargo 1.98.0.
   Candidates are approximate by contract. They can be repeated or equal to a bound until P04.4.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #18](https://github.com/guillaumeboileaupro/RALPS/pull/18) is merged. The source-layout and tests checks
+  passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P04.4 Deduplicate rounded boundaries
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for deduplicate rounded boundaries.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for deduplicate rounded boundaries.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `3277c9a` plus the P04.4 changes: R05 cases in
+  `crates/ralps-core/tests/union_grid.rs` passed (6 tests). `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (81 tests total), and `python3 -m unittest discover -s experiments`
+  (5 tests) each exited 0 with Rust and Cargo 1.98.0.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P04.5 Implement exact union counts
   - [ ] Review prerequisite evidence and current implementation.

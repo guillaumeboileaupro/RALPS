@@ -1,4 +1,4 @@
-use crate::{Bounds, Region, SortConfig, SortKey};
+use crate::{Bounds, KeyRange, Region, SortConfig, SortKey};
 
 /// Coordinate system of a boundary grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +67,56 @@ fn candidates<K: SortKey>(
             })
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+/// Ordered partition of one region into cells (R05 and the contract of METHOD.md, Section 4).
+///
+/// The boundaries are the region minimum, the interior boundaries and the region maximum. They are
+/// strictly increasing in the total order. Each cell contains its lower boundary. Only the last cell
+/// contains its upper boundary. A constant region has one cell and no interior boundary.
+#[derive(Debug, Clone)]
+pub struct RegionGrid<K> {
+    range: KeyRange<K>,
+    interior: Vec<K>,
+}
+
+impl<K: SortKey> RegionGrid<K> {
+    /// Clip, sort and deduplicate any candidates. Return `None` when the region has no key.
+    ///
+    /// Candidates need no order. NaNs and keys of other regions are discarded with every candidate
+    /// that is not strictly between the region bounds.
+    pub fn from_candidates(bounds: &Bounds<K>, region: Region, candidates: Vec<K>) -> Option<Self> {
+        let range = bounds.region(region)?;
+        let mut interior = candidates;
+        interior.retain(|key| {
+            range.min().total_order(key).is_lt() && key.total_order(&range.max()).is_lt()
+        });
+        interior.sort_unstable_by(K::total_order);
+        // Float equality would merge keys that differ in the total order.
+        interior.dedup_by(|left, right| left.total_order(right).is_eq());
+        Some(Self { range, interior })
+    }
+
+    /// Union of the linear and geometric grids. It has at most 2B - 1 cells (Lemma 1).
+    pub fn union(bounds: &Bounds<K>, region: Region, config: &SortConfig) -> Option<Self> {
+        let mut candidates = linear_candidates(bounds, region, config);
+        candidates.extend(geometric_candidates(bounds, region, config));
+        Self::from_candidates(bounds, region, candidates)
+    }
+
+    /// Smallest and largest key of the region.
+    pub fn range(&self) -> KeyRange<K> {
+        self.range
+    }
+
+    /// Strictly increasing boundaries between the region bounds, which are excluded.
+    pub fn interior(&self) -> &[K] {
+        &self.interior
+    }
+
+    pub fn cell_count(&self) -> usize {
+        self.interior.len() + 1
     }
 }
 
