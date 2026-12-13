@@ -11,8 +11,8 @@ prerequisites are complete, so phases without a path between them can run in par
 flowchart TD
     P01["P01 - Formalization<br/>done"]:::done
     P02["P02 - Workspace<br/>done"]:::done
-    P03["P03 - Generators<br/>in progress"]:::active
-    P04["P04 - Profiling<br/>suspended"]:::suspended
+    P03["P03 - Generators<br/>done"]:::done
+    P04["P04 - Profiling<br/>in progress"]:::active
     P05["P05 - Scatter<br/>not started"]:::open
     P06["P06 - Recursion<br/>not started"]:::open
     P07["P07 - CPU<br/>not started"]:::open
@@ -52,7 +52,7 @@ The `Dependencies:` line of each phase is authoritative. `python3 scripts/phase_
 diagram, its statuses and TODO.md match these lines, and that no task starts before its prerequisites.
 
 P04 depends on P03 because reproducible distributions are needed to validate adaptive profiling. This rule was
-added after P04.1 to P04.4 were done. Their evidence stays valid. P04.5 and later tasks wait for P03.
+added after P04.1 to P04.4 were done. Their evidence stays valid. P04.5 and later tasks require P03.
 
 ## P01 - Formalization
 

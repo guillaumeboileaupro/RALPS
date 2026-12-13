@@ -313,13 +313,13 @@ Dependencies: P02; target crates/ralps-bench.
   [PR #26](https://github.com/guillaumeboileaupro/RALPS/pull/26) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P03.6 Hash inputs and record manifest
+- [x] P03.6 Hash inputs and record manifest
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for hash inputs and record manifest.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `8e099a5` plus the P03.6 changes: R13 cases in
   `crates/ralps-bench/tests/input_manifest.rs` (5 tests) and `crates/ralps-bench/src/sha256.rs` (3 tests)
@@ -331,14 +331,16 @@ Dependencies: P02; target crates/ralps-bench.
   `cargo test --workspace` (133 tests total), `python3 -m unittest discover -s experiments` (5 tests) and
   `python3 scripts/phase_guard.py` each exited 0 with Rust and Cargo 1.98.0 on x86-64 Linux.
   Applied architecture review, numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #27](https://github.com/guillaumeboileaupro/RALPS/pull/27) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CI generated the 78 reference inputs with
+  the same hashes, also on Linux. CUDA was not run.
 
 ## P04 - Profiling
 
 Dependencies: P03; target crates/ralps-core.
 
-P04.1 to P04.4 were done before the P03 prerequisite was added. Their evidence stays valid. Do not start P04.5 or
-a later task until P03 is complete and reviewed.
+P04.1 to P04.4 were done before the P03 prerequisite was added. Their evidence stays valid. P03 is now
+complete, so P04.5 and later tasks can start.
 
 - [x] P04.1 Reduce bounds
   - [x] Review prerequisite evidence and current implementation.
