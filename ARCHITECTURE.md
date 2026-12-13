@@ -3,13 +3,25 @@
 ## Component boundaries
 | Component | Responsibility | Must not own |
 |---|---|---|
+| ralps | Sort API and routing between backends | Backend implementation, benchmarks |
 | ralps-core | Numeric ordering, bounds, grids, exact histogram, candidate scoring | Threads or device runtime |
 | ralps-cpu | Rayon execution, private counts, offsets, scratch and leaf sorting | CUDA context |
 | ralps-gpu | CUDA buffers, kernels, scans, synchronization | CPU scheduling policy |
 | ralps-bench | Generators, manifests, baselines, raw results | Production sorting decisions |
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
-Target workspace, not yet implemented.
+The workspace contains these crates, but `ralps-core`, `ralps-cpu`, `ralps-gpu` and `ralps-bench` have
+no implementation yet. `ralps` contains only the reference sort.
+
+Dependency rules, checked by `tests/workspace_boundaries.rs`:
+
+- `ralps-core` has no dependencies.
+- `ralps-cpu` and `ralps-gpu` depend on `ralps-core` and never on each other.
+- `ralps` includes `ralps-gpu` only with the `gpu` feature. The default build does not contain it.
+- Commands run at the root skip `ralps-gpu`. Use `--workspace` to check every crate.
+- No production crate depends on `ralps-bench`.
+
+All crates forbid unsafe code. A crate that later needs it must change this rule in a reviewed task.
 
 ```mermaid
 flowchart TD

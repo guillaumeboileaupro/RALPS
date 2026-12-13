@@ -94,13 +94,13 @@ Dependencies: none; target METHOD.md.
   Codex review had one finding on the rejected-root span. Commit `59e73fb` fixed it, and Codex did not
   review that commit. CI does not run the Rust or Python tests. CUDA was not run.
 
-- [ ] P01.6 Review radix/sample sort prior art
+- [x] P01.6 Review radix/sample sort prior art
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for review radix/sample sort prior art.
   - [x] Implement or document the contract in METHOD.md.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `0c91d8c` plus the P01.6 changes: `docs/research/13-prior-art.md`
   reviews 16 sources and records how each one was accessed. `tests/float_prefix_grid_contract.rs`
@@ -109,19 +109,29 @@ Dependencies: none; target METHOD.md.
   `python3 -m unittest discover -s experiments` (5 tests) each exited 0.
   The search was targeted, not systematic. Repeat it before any novelty claim.
   Applied numeric correctness, benchmark integrity and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #10](https://github.com/guillaumeboileaupro/RALPS/pull/10) is merged. The source-layout check passed and
+  the Codex review had no findings. CI did not run the Rust or Python tests. CUDA was not run.
 
 ## P02 - Workspace
 
 Dependencies: P01; target Cargo.toml.
 
 - [ ] P02.1 Create core CPU GPU bench crates
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for create core cpu gpu bench crates.
-  - [ ] Implement or document the contract in Cargo.toml.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for create core cpu gpu bench crates.
+  - [x] Implement or document the contract in Cargo.toml.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `62349d9` plus the P02.1 changes: `tests/workspace_boundaries.rs`
+  passed (5 tests) for the dependency rules of ARCHITECTURE.md. `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings` with and without `--all-features`,
+  `cargo test --workspace` (34 tests total), and `python3 -m unittest discover -s experiments` (5 tests)
+  each exited 0 with Rust and Cargo 1.98.0. `Cargo.lock` contains only workspace crates.
+  The new crates have no implementation. `.github/workflows/tests.yml` adds these checks to CI.
+  Applied architecture review, CI quality gates, package verification and definition-of-done.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P02.2 Define typed config and errors
   - [ ] Review prerequisite evidence and current implementation.

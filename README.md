@@ -36,7 +36,14 @@ Test whether adaptive profiling reduces imbalance sufficiently to compensate for
 - [Analytical experiments](experiments/README.md)
 
 ## Current status
-The Rust reference sort and analytical scripts are retained as bootstrap material. The adaptive engine is not implemented. Run cargo test and python3 -m unittest discover -s experiments to check the existing baseline. No execution is claimed here.
+The method is specified and its lemmas have reference tests. The workspace crates exist, but the adaptive engine is not implemented. The only sort available is the Rust reference sort.
+
+```text
+cargo test --all
+python3 -m unittest discover -s experiments
+```
+
+The `gpu` feature adds the GPU crate, which has no device code yet. The default build does not need CUDA.
 
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
