@@ -34,9 +34,15 @@ pub fn ln(value: f64) -> f64 {
     exponent * LN_2_HIGH + (2.0 * ratio * series + exponent * LN_2_LOW)
 }
 
-/// Exponential of a number between the logarithms of the smallest and largest normal numbers.
+/// Largest magnitude that `exp` accepts. The results at this limit are outside the normal range.
+pub const EXP_LIMIT: f64 = 1_000.0;
+
+/// Exponential of a number up to `EXP_LIMIT` in magnitude.
+///
+/// A result above the largest finite number is infinite. A result below the normal range is not
+/// precise.
 pub fn exp(value: f64) -> f64 {
-    debug_assert!(value.abs() < 710.0);
+    debug_assert!(value.abs() <= EXP_LIMIT);
     let exponent = (value / LN_2).round();
     let rest = (value - exponent * LN_2_HIGH) - exponent * LN_2_LOW;
     // Taylor series for |rest| <= ln(2) / 2. The first omitted term is below 2^-57.
@@ -56,7 +62,7 @@ fn power_of_two(exponent: i64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{exp, ln};
+    use super::{exp, ln, EXP_LIMIT};
 
     /// Distance in units of the last place of the expected value.
     fn units(actual: f64, expected: f64) -> f64 {
@@ -85,6 +91,8 @@ mod tests {
     #[test]
     fn exponential_agrees_with_the_standard_library() {
         assert_eq!(exp(0.0), 1.0);
+        assert_eq!(exp(EXP_LIMIT), f64::INFINITY);
+        assert_eq!(exp(-EXP_LIMIT), 0.0);
         let steps = 1_000_000;
         let (low, high) = (f64::MIN_POSITIVE.ln(), 709.78);
         for step in 0..=steps {

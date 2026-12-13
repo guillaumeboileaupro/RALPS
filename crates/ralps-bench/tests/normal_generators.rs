@@ -152,6 +152,28 @@ fn integer_keys_are_rounded_and_truncated_to_their_range() {
 }
 
 #[test]
+fn lognormal_values_are_rounded_at_both_ends_of_the_range() {
+    // Near the maximum, one key is 1 / (u32::MAX * 1e-10) deviations wide.
+    let maximum = f64::from(u32::MAX);
+    let keys = log_normal::<u32>(maximum.ln(), 1e-10, COUNT, 9).unwrap();
+    let distances: Vec<u64> = keys
+        .iter()
+        .map(|&key| u64::from((u32::MAX - key).min(2)))
+        .collect();
+    let below = |distance: f64| cumulative((0.5 - distance) / (maximum * 1e-10));
+    let weights = [below(0.0) - below(1.0), below(1.0) - below(2.0), below(2.0)];
+    assert_frequencies(&distances, 0, &weights);
+
+    assert_eq!(
+        log_normal::<u32>((maximum + 0.25).ln(), 0.0, 1, 9).unwrap(),
+        [u32::MAX]
+    );
+    assert!(log_normal::<u32>((maximum + 0.75).ln(), 0.0, 1, 9).is_err());
+    assert_eq!(log_normal::<u32>(0.500_1_f64.ln(), 0.0, 1, 9).unwrap(), [1]);
+    assert!(log_normal::<u32>(0.499_9_f64.ln(), 0.0, 1, 9).is_err());
+}
+
+#[test]
 fn keys_depend_only_on_the_arguments() {
     fn check<K: GeneratedKey>(generate: impl Fn(usize, u64) -> Result<Vec<K>, GeneratorError>) {
         let keys = generate(2_000, 7).unwrap();

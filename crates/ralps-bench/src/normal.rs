@@ -1,4 +1,4 @@
-use crate::math::{exp, ln};
+use crate::math::{exp, ln, EXP_LIMIT};
 use crate::random::SplitMix64;
 use crate::{GeneratedKey, GeneratorError};
 
@@ -40,17 +40,16 @@ pub fn log_normal<K: GeneratedKey>(
     count: usize,
     seed: u64,
 ) -> Result<Vec<K>, GeneratorError> {
-    let (low, high) = (ln(K::positive_limit()), ln(K::real_maximum()));
+    // The conversion alone decides at both ends of the range, so that rounding is the same everywhere.
     let positive_key = |logarithm: f64| {
-        if !(low..=high).contains(&logarithm) {
-            return None;
-        }
-        K::from_real(exp(logarithm)).filter(|key| key.has_logarithm())
+        let value = (logarithm.abs() <= EXP_LIMIT).then(|| exp(logarithm))?;
+        K::from_real(value).filter(|key| key.has_logarithm())
     };
     if positive_key(log_mean).is_none() {
         return Err(GeneratorError::CenterOutsideKeyRange);
     }
-    check_deviation(log_deviation, high - low)?;
+    let width = ln(K::real_maximum()) - ln(K::positive_limit());
+    check_deviation(log_deviation, width)?;
     let key = |gaussian| positive_key(log_mean + log_deviation * gaussian);
     Ok(sample(key, count, seed))
 }
