@@ -1,19 +1,254 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RALPS - conversation interactive</title><style>body{font:16px system-ui;max-width:950px;margin:auto;padding:20px;color:#17233a}section{border:1px solid #ccd5df;border-radius:12px;padding:18px;margin:18px 0}svg{width:100%;height:auto}label{display:block;margin:10px 0}output{font-weight:bold}pre{white-space:pre-wrap}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid #ddd;text-align:right}</style><h1>RALPS - modèles de la discussion</h1><p>Illustrations analytiques, pas des benchmarks.</p><section><h2>Tri parallèle et rang</h2><pre>8 3 7 | 1 9 2 | 6 4 5 | 0 12 10
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RALPS - conversation interactive</title>
+<style>
+body {
+    font:16px system-ui;
+    max-width:950px;
+    margin:auto;
+    padding:20px;
+    color:#17233a
+}
+section {
+    border:1px solid #ccd5df;
+    border-radius:12px;
+    padding:18px;
+    margin:18px 0
+}
+svg {
+    width:100%;
+    height:auto
+}
+label {
+    display:block;
+    margin:10px 0
+}
+output {
+    font-weight:bold
+}
+pre {
+    white-space:pre-wrap
+}
+table {
+    border-collapse:collapse;
+    width:100%
+}
+td,th {
+    padding:7px;
+    border-bottom:1px solid #ddd;
+    text-align:right
+}
+</style>
+<h1>RALPS - modèles de la discussion</h1>
+<p>Illustrations analytiques, pas des benchmarks.</p>
+<section>
+<h2>Tri parallèle et rang</h2>
+<pre>8 3 7 | 1 9 2 | 6 4 5 | 0 12 10
 3 7 8 | 1 2 9 | 4 5 6 | 0 10 12
 1 2 3 7 8 9 | 0 4 5 6 10 12
-0 1 2 3 4 5 6 7 8 9 10 12</pre><p>Rangs de [8,2,7,1,5,3] : [5,1,4,0,3,2].</p></section><section><h2>Charge des huit coeurs</h2><select id="distribution"><option value="uniform">Uniforme</option><option value="skew">Concentrée</option></select><svg id="load" viewBox="0 0 640 200"></svg><output id="ceiling"></output></section><section><h2>Grilles simultanées et quantiles</h2><label>Bins <input id="bins" type="range" min="4" max="16" step="2" value="8"><output id="binval"></output></label><label>Maximum <select id="maximum"><option>100</option><option selected>1000</option></select></label><svg id="grids" viewBox="0 0 640 180"></svg><label>Découpage pour une densité 1/x <select id="mode"><option value="linear">Linéaire</option><option value="log">Logarithmique</option></select></label><svg id="mass" viewBox="0 0 640 200"></svg><output id="massout"></output></section><section><h2>Raffinement récursif</h2><label>Coeurs <input id="cores" type="range" min="2" max="64" step="2" value="8"></label><label>Tolérance (%) <input id="eps" type="range" min="0" max="50" step="5" value="10"></label><svg id="recursive" viewBox="0 0 640 200"></svg><output id="target"></output><pre>480000 → 110000, 250000, 80000, 40000
+0 1 2 3 4 5 6 7 8 9 10 12</pre>
+<p>Rangs de [8,2,7,1,5,3] : [5,1,4,0,3,2].</p>
+</section>
+<section>
+<h2>Charge des huit coeurs</h2>
+<select id="distribution">
+<option value="uniform">Uniforme</option>
+<option value="skew">Concentrée</option>
+</select>
+<svg id="load" viewBox="0 0 640 200">
+</svg>
+<output id="ceiling">
+</output>
+</section>
+<section>
+<h2>Grilles simultanées et quantiles</h2>
+<label>Bins <input id="bins" type="range" min="4" max="16" step="2" value="8">
+<output id="binval">
+</output>
+</label>
+<label>Maximum <select id="maximum">
+<option>100</option>
+<option selected>1000</option>
+</select>
+</label>
+<svg id="grids" viewBox="0 0 640 180">
+</svg>
+<label>Découpage pour une densité 1/x <select id="mode">
+<option value="linear">Linéaire</option>
+<option value="log">Logarithmique</option>
+</select>
+</label>
+<svg id="mass" viewBox="0 0 640 200">
+</svg>
+<output id="massout">
+</output>
+</section>
+<section>
+<h2>Raffinement récursif</h2>
+<label>Coeurs <input id="cores" type="range" min="2" max="64" step="2" value="8">
+</label>
+<label>Tolérance (%) <input id="eps" type="range" min="0" max="50" step="5" value="10">
+</label>
+<svg id="recursive" viewBox="0 0 640 200">
+</svg>
+<output id="target">
+</output>
+<pre>480000 → 110000, 250000, 80000, 40000
 250000 → 80000, 90000, 80000
-170000 → 85000, 85000</pre></section><section><h2>Accélération théorique</h2><label>Coeurs <input id="p" type="range" min="2" max="64" step="2" value="16"></label><label>Exposant <input id="alpha" type="range" min=".5" max="1" step=".05" value=".85"></label><label>Surcoût (%) <input id="overhead" type="range" min="0" max="20" value="3"></label><svg id="scaling" viewBox="0 0 640 250"></svg><p>Courbes : racine (gris), Amdahl 10% (orange), p^0,7 (vert), p^0,85 (bleu), p^0,95 (violet), idéal (noir).</p><output id="speed"></output><table id="comparison"></table></section><section><h2>CPU/GPU</h2><div id="gpucontrols"></div><label>Données déjà sur GPU <input id="resident" type="checkbox"></label><output id="gpuout"></output><p>Hors latence, calcul, contention et capacité VRAM.</p></section><script>
-const el=id=>document.getElementById(id),v=id=>+el(id).value;
-const specs=[['n','Millions de clés 64 bits',1,1000,1,100],['cpu','CPU Go/s',20,200,10,80],['gpu','GPU Go/s',100,3000,100,1000],['pcie','PCIe Go/s',5,65,5,25],['passes','Passes',1,16,1,6]];
-for(const [id,name,min,max,step,value] of specs){const l=document.createElement('label');l.textContent=name+' ';const i=document.createElement('input');Object.assign(i,{id,type:'range',min,max,step,value});l.append(i,document.createElement('output'));el('gpucontrols').append(l)}
-function bars(id,a,limit=Infinity){const max=Math.max(...a,1),w=600/a.length;el(id).innerHTML=a.map((x,i)=>'<rect x="'+(20+i*w)+'" y="'+(165-130*x/max)+'" width="'+(w-4)+'" height="'+(130*x/max)+'" fill="'+(x>limit?'#dc2626':'#2563eb')+'"/><text x="'+(20+(i+.5)*w)+'" y="'+(160-130*x/max)+'" text-anchor="middle" font-size="10">'+Number(x.toFixed(1))+'</text>').join('')}
-function render(){const a=el('distribution').value==='uniform'?[12,13,12,13,12,13,12,13]:[3,5,8,56,17,5,4,2];bars('load',a,12.5);el('ceiling').textContent='Plafond du tri local : '+(100/Math.max(...a)).toFixed(2)+'x';
-const B=v('bins'),M=v('maximum'),L=Array.from({length:B+1},(_,i)=>1+(M-1)*i/B),G=Array.from({length:B+1},(_,i)=>M**(i/B));G[B]=M;const U=[...new Set([...L,...G])].sort((a,b)=>a-b);el('binval').value=B;el('grids').innerHTML=[L,G,U].map((s,j)=>'<text x="10" y="'+(15+j*55)+'">'+['Linéaire','Logarithmique','Hybride'][j]+'</text><rect x="20" y="'+(22+j*55)+'" width="600" height="24" fill="#e2e8f0"/>'+s.map(x=>'<path d="M'+(20+600*(x-1)/(M-1))+' '+(22+j*55)+'v24" stroke="#2563eb"/>').join('')).join('');
-const s=el('mode').value==='linear'?L:G,m=s.slice(1).map((x,i)=>100*Math.log(x/s[i])/Math.log(M));bars('mass',m,100/B);el('massout').textContent='Charge maximale : '+Math.max(...m).toFixed(2)+' %';
-const c=[50000,80000,70000,480000,170000,60000,50000,40000],t=1e6/v('cores'),lim=t*(1+v('eps')/100);bars('recursive',c,lim);el('target').textContent=v('cores')+' coeurs, tolérance '+v('eps')+' %, cible '+Math.round(t)+', blocs surchargés '+c.filter(x=>x>lim).length;
-const curves=[x=>Math.sqrt(x),x=>1/(.1+.9/x),x=>x**.7,x=>x**.85,x=>x**.95,x=>x];el('scaling').innerHTML=curves.map((f,j)=>'<polyline fill="none" stroke="'+['#888','#ea580c','#059669','#2563eb','#9333ea','#111'][j]+'" stroke-width="2" points="'+Array.from({length:64},(_,i)=>(20+i*9.5)+','+(230-f(i+1)*3.3)).join(' ')+'"/>').join('');
-const p=v('p'),speed=1/(p**(-v('alpha'))+v('overhead')/100);el('speed').textContent=p+' coeurs, alpha '+v('alpha')+', surcoût '+v('overhead')+' % : '+speed.toFixed(2)+'x, efficacité '+(100*speed/p).toFixed(1)+' %, gain relatif à racine '+(100*(speed/Math.sqrt(p)-1)).toFixed(1)+' %';el('comparison').innerHTML='<tr><th>Coeurs</th><th>Racine</th><th>p^0,85</th><th>Gain relatif</th></tr>'+[4,8,16,32,64].map(x=>'<tr><td>'+x+'</td><td>'+Math.sqrt(x).toFixed(2)+'</td><td>'+(x**.85).toFixed(2)+'</td><td>'+((x**.35-1)*100).toFixed(1)+' %</td></tr>').join('');
-for(const [id] of specs)el(id).nextSibling.value=v(id);const D=v('n')*.008,tc=2000*D*v('passes')/v('cpu'),tg=2000*D*v('passes')/v('gpu')+(el('resident').checked?0:2000*D/v('pcie'));el('gpuout').textContent=D.toFixed(3)+' Go | CPU '+tc.toFixed(2)+' ms | GPU '+tg.toFixed(2)+' ms | gain '+(tc/tg).toFixed(2)+'x'}
-document.addEventListener('input',render);render();
-</script></html>
+170000 → 85000, 85000</pre>
+</section>
+<section>
+<h2>Accélération théorique</h2>
+<label>Coeurs <input id="p" type="range" min="2" max="64" step="2" value="16">
+</label>
+<label>Exposant <input id="alpha" type="range" min=".5" max="1" step=".05" value=".85">
+</label>
+<label>Surcoût (%) <input id="overhead" type="range" min="0" max="20" value="3">
+</label>
+<svg id="scaling" viewBox="0 0 640 250">
+</svg>
+<p>Courbes : racine (gris), Amdahl 10% (orange), p^0,7 (vert),
+    p^0,85 (bleu), p^0,95 (violet), idéal (noir).</p>
+<output id="speed">
+</output>
+<table id="comparison">
+</table>
+</section>
+<section>
+<h2>CPU/GPU</h2>
+<div id="gpucontrols">
+</div>
+<label>Données déjà sur GPU <input id="resident" type="checkbox">
+</label>
+<output id="gpuout">
+</output>
+<p>Hors latence, calcul, contention et capacité VRAM.</p>
+</section>
+<script>
+const el = id => document.getElementById(id);
+const v = id => +el(id).value;
+
+const specs = [
+    ['n', 'Millions de clés 64 bits', 1, 1000, 1, 100],
+    ['cpu', 'CPU Go/s', 20, 200, 10, 80],
+    ['gpu', 'GPU Go/s', 100, 3000, 100, 1000],
+    ['pcie', 'PCIe Go/s', 5, 65, 5, 25],
+    ['passes', 'Passes', 1, 16, 1, 6]
+];
+
+for (const [id, name, min, max, step, value] of specs) {
+    const label = document.createElement('label');
+    label.textContent = name + ' ';
+    const input = document.createElement('input');
+    Object.assign(input, {id, type: 'range', min, max, step, value});
+    label.append(input, document.createElement('output'));
+    el('gpucontrols').append(label);
+}
+
+function bars(id, values, limit = Infinity) {
+    const max = Math.max(...values, 1);
+    const width = 600 / values.length;
+    el(id).innerHTML = values.map((x, i) => {
+        const height = 130 * x / max;
+        const color = x > limit ? '#dc2626' : '#2563eb';
+        return '<rect x="' + (20 + i * width) + '" y="' + (165 - height) +
+            '" width="' + (width - 4) + '" height="' + height + '" fill="' + color + '"/>' +
+            '<text x="' + (20 + (i + .5) * width) + '" y="' + (160 - height) +
+            '" text-anchor="middle" font-size="10">' + Number(x.toFixed(1)) + '</text>';
+    }).join('');
+}
+
+function renderLoad() {
+    const values = el('distribution').value === 'uniform'
+        ? [12, 13, 12, 13, 12, 13, 12, 13]
+        : [3, 5, 8, 56, 17, 5, 4, 2];
+    bars('load', values, 12.5);
+    el('ceiling').textContent = 'Plafond du tri local : ' +
+        (100 / Math.max(...values)).toFixed(2) + 'x';
+}
+
+function renderGrids() {
+    const B = v('bins');
+    const M = v('maximum');
+    const L = Array.from({length: B + 1}, (_, i) => 1 + (M - 1) * i / B);
+    const G = Array.from({length: B + 1}, (_, i) => M ** (i / B));
+    G[B] = M;
+    const U = [...new Set([...L, ...G])].sort((a, b) => a - b);
+    el('binval').value = B;
+    el('grids').innerHTML = [L, G, U].map((s, j) => {
+        const y = 22 + j * 55;
+        const name = ['Linéaire', 'Logarithmique', 'Hybride'][j];
+        const ticks = s.map(x => '<path d="M' + (20 + 600 * (x - 1) / (M - 1)) +
+            ' ' + y + 'v24" stroke="#2563eb"/>').join('');
+        return '<text x="10" y="' + (y - 7) + '">' + name + '</text>' +
+            '<rect x="20" y="' + y + '" width="600" height="24" fill="#e2e8f0"/>' + ticks;
+    }).join('');
+    const s = el('mode').value === 'linear' ? L : G;
+    const masses = s.slice(1).map((x, i) => 100 * Math.log(x / s[i]) / Math.log(M));
+    bars('mass', masses, 100 / B);
+    el('massout').textContent = 'Charge maximale : ' + Math.max(...masses).toFixed(2) + ' %';
+}
+
+function renderRecursive() {
+    const counts = [50000, 80000, 70000, 480000, 170000, 60000, 50000, 40000];
+    const target = 1e6 / v('cores');
+    const limit = target * (1 + v('eps') / 100);
+    bars('recursive', counts, limit);
+    el('target').textContent = v('cores') + ' coeurs, tolérance ' + v('eps') +
+        ' %, cible ' + Math.round(target) + ', blocs surchargés ' +
+        counts.filter(x => x > limit).length;
+}
+
+function renderScaling() {
+    const curves = [
+        x => Math.sqrt(x), x => 1 / (.1 + .9 / x),
+        x => x ** .7, x => x ** .85, x => x ** .95, x => x
+    ];
+    const colors = ['#888', '#ea580c', '#059669', '#2563eb', '#9333ea', '#111'];
+    el('scaling').innerHTML = curves.map((f, j) => {
+        const points = Array.from({length: 64}, (_, i) =>
+            (20 + i * 9.5) + ',' + (230 - f(i + 1) * 3.3)).join(' ');
+        return '<polyline fill="none" stroke="' + colors[j] +
+            '" stroke-width="2" points="' + points + '"/>';
+    }).join('');
+    const p = v('p');
+    const speed = 1 / (p ** (-v('alpha')) + v('overhead') / 100);
+    el('speed').textContent = p + ' coeurs, alpha ' + v('alpha') +
+        ', surcoût ' + v('overhead') + ' % : ' + speed.toFixed(2) +
+        'x, efficacité ' + (100 * speed / p).toFixed(1) +
+        ' %, gain relatif à racine ' + (100 * (speed / Math.sqrt(p) - 1)).toFixed(1) + ' %';
+    el('comparison').innerHTML =
+        '<tr><th>Coeurs</th><th>Racine</th><th>p^0,85</th><th>Gain relatif</th></tr>' +
+        [4, 8, 16, 32, 64].map(x =>
+            '<tr><td>' + x + '</td><td>' + Math.sqrt(x).toFixed(2) +
+            '</td><td>' + (x ** .85).toFixed(2) +
+            '</td><td>' + ((x ** .35 - 1) * 100).toFixed(1) + ' %</td></tr>'
+        ).join('');
+}
+
+function renderGpu() {
+    for (const [id] of specs) {
+        el(id).nextSibling.value = v(id);
+    }
+    const D = v('n') * .008;
+    const tc = 2000 * D * v('passes') / v('cpu');
+    const tg = 2000 * D * v('passes') / v('gpu') +
+        (el('resident').checked ? 0 : 2000 * D / v('pcie'));
+    el('gpuout').textContent = D.toFixed(3) + ' Go | CPU ' + tc.toFixed(2) +
+        ' ms | GPU ' + tg.toFixed(2) + ' ms | gain ' + (tc / tg).toFixed(2) + 'x';
+}
+
+function render() {
+    renderLoad();
+    renderGrids();
+    renderRecursive();
+    renderScaling();
+    renderGpu();
+}
+
+document.addEventListener('input', render);
+render();
+</script>
+</html>
