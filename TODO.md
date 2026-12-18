@@ -599,13 +599,13 @@ Dependencies: P04; target crates/ralps-core.
   [PR #37](https://github.com/guillaumeboileaupro/RALPS/pull/37) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P05.6 Reconcile scratch ownership
+- [x] P05.6 Reconcile scratch ownership
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for reconcile scratch ownership.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `308c363` plus the P05.6 changes: the R14 and METHOD.md Section 8 cases passed in
   `crates/ralps-core/tests/buffer_ownership.rs` (8 tests). A test recursion splits blocks with the production
@@ -622,7 +622,8 @@ Dependencies: P04; target crates/ralps-core.
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, parallel scatter, security, numeric correctness and definition-of-done
   procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #38](https://github.com/guillaumeboileaupro/RALPS/pull/38) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 ## P06 - Recursion
 
