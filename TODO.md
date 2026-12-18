@@ -630,12 +630,25 @@ Dependencies: P04; target crates/ralps-core.
 Dependencies: P05; target crates/ralps-core.
 
 - [ ] P06.1 Define cost score and target load
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for define cost score and target load.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for define cost score and target load.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `3b6f13b` plus the P06.1 changes: the R07 and R08 cases passed in
+  `crates/ralps-core/tests/cost_score.rs` (9 tests). They include Example B of
+  `docs/research/11-worked-examples.md`, rounding of the target and the limit, extreme values, the leaf and
+  split formulas, rejection without progress or savings, NaN and infinite coefficients, and the ranking
+  of candidates. The tests detected 18 of 20 deliberate errors in a copy of the crate. The two others were
+  equivalent to the original code. The coefficients are not calibrated and no time was measured.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (197 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, benchmark integrity, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P06.2 Coalesce contiguous cells
   - [ ] Review prerequisite evidence and current implementation.

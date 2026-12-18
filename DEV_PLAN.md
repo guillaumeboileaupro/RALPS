@@ -14,7 +14,7 @@ flowchart TD
     P03["P03 - Generators<br/>done"]:::done
     P04["P04 - Profiling<br/>done"]:::done
     P05["P05 - Scatter<br/>done"]:::done
-    P06["P06 - Recursion<br/>not started"]:::open
+    P06["P06 - Recursion<br/>in progress"]:::active
     P07["P07 - CPU<br/>not started"]:::open
     P08["P08 - SIMD<br/>not started"]:::open
     P09["P09 - GPU<br/>not started"]:::open

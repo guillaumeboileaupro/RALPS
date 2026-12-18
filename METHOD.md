@@ -76,6 +76,24 @@ For p workers and overdecomposition factor k, target C=n/(kp). The factor k is a
 
 Choose the candidate minimizing estimated profiling, movement, scheduling and critical-path leaf costs. The precise scoring coefficients require calibration. A split is rejected when it does not reduce the largest nonempty child or predicted savings fail to exceed incremental cost.
 
+**Score contract (R07, R08).** The score uses uncalibrated coefficients in arbitrary work units. It
+makes no performance claim.
+
+- Target: C = ceil(n/(kp)) with p >= 1 and k >= 1. A child is overloaded when it has more than
+  floor(C(100+t)/100) keys, for a tolerance of t percent. The arithmetic is exact.
+- A leaf of m keys costs c_cmp m log2 m on one worker, and 0 when m < 2.
+- A split of m keys into b bins costs c_search 2m log2 b for the two searches, c_move 4m for the four
+  passes of Lemma 8, and c_cell b for the metadata. The work is divided by p.
+- Before the split, the node is one leaf. After it, the time is the larger of the total leaf work of
+  the children divided by p and the largest child leaf. The savings are the difference.
+- The predicted time of a candidate is its cost plus its time after the split. A split is accepted
+  only if it has at least two nonempty bins and savings > cost.
+
+With all coefficients equal to 1 and one worker, an even split never pays: it saves m log2 b
+comparisons and costs at least 2m log2 b searches. This agrees with the corollary of Lemma 9.
+`crates/ralps-core/tests/cost_score.rs` checks the contract, including Example B of
+`docs/research/11-worked-examples.md`.
+
 ## 6. Ordered scatter
 
 Compute exclusive prefix offsets O_j=sum_{i<j} h_i. For worker t with local counts h_tj, reserve start(t,j)=O_j+sum_{s<t}h_sj. Each worker writes only its reserved interval. No atomic increment is needed in the scatter hot path when counts and worker chunks are fixed.
