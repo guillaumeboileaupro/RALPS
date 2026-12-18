@@ -130,6 +130,16 @@ impl WorkerOffsets {
         self.bins.positions.len() - 1
     }
 
+    /// Ranges of one worker in ascending bin order.
+    ///
+    /// # Panics
+    ///
+    /// When `worker` is not below [`Self::worker_count`].
+    pub(crate) fn worker_ranges(&self, worker: usize) -> &[Range<usize>] {
+        let bins = self.bin_count();
+        &self.ranges[worker * bins..(worker + 1) * bins]
+    }
+
     /// Positions reserved for one worker in one bin, or `None` when there is no such pair.
     pub fn range(&self, worker: usize, bin: usize) -> Option<Range<usize>> {
         if worker >= self.worker_count || bin >= self.bin_count() {

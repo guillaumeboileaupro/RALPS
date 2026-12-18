@@ -3,7 +3,7 @@
 //! This crate must not depend on threads or on a device runtime. It currently contains the
 //! validated configuration, the error types, the key order, the reference oracle, the region bounds,
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
-//! offsets of the bins and of each worker in each bin.
+//! offsets of the bins and of each worker in each bin, and the scalar scatter.
 
 mod bounds;
 mod config;
@@ -13,6 +13,7 @@ mod histogram;
 mod key;
 mod offsets;
 mod oracle;
+mod scatter;
 
 pub use bounds::{Bounds, KeyRange, Region};
 pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
@@ -22,3 +23,4 @@ pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
+pub use scatter::scatter;

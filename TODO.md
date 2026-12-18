@@ -501,13 +501,13 @@ Dependencies: P04; target crates/ralps-core.
   [PR #33](https://github.com/guillaumeboileaupro/RALPS/pull/33) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P05.2 Reserve per-worker offsets
+- [x] P05.2 Reserve per-worker offsets
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for reserve per-worker offsets.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `2f68f8e` plus the P05.2 changes: the R06 and Lemma 3 cases passed in
   `crates/ralps-core/tests/worker_offsets.rs` (7 tests). They include Example D of
@@ -521,15 +521,30 @@ Dependencies: P04; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #34](https://github.com/guillaumeboileaupro/RALPS/pull/34) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P05.3 Implement scalar scatter
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement scalar scatter.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement scalar scatter.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `244ac5d` plus the P05.3 changes: the R06 and Lemma 3 and 4 cases passed in
+  `crates/ralps-core/tests/scalar_scatter.rs` (6 tests). The output is compared bit for bit with a stable
+  sort of the keys by bin, for integers, both float types, NaN payloads and signed zeros, chunks of 1 to all
+  keys, empty and hot bins. Sorting each cell of the output then sorts the block. Invalid chunks and short
+  outputs are rejected before any write, and a key moved to another bin after counting is caught by the
+  cursor. The tests detected 14 deliberate errors in a copy of the crate, after one test was added for a
+  chunk longer than its ranges.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (169 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P05.4 Test empty and hot bins
   - [ ] Review prerequisite evidence and current implementation.
