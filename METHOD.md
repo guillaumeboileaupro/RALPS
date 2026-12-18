@@ -88,6 +88,8 @@ makes no performance claim.
   the children divided by p and the largest child leaf. The savings are the difference.
 - The predicted time of a candidate is its cost plus its time after the split. A split is accepted
   only if it has at least two nonempty bins and savings > cost.
+- Coefficients must be finite and not negative, and the estimates must be finite. Otherwise the split is
+  rejected, including when finite coefficients overflow.
 
 With all coefficients equal to 1 and one worker, an even split never pays: it saves m log2 b
 comparisons and costs at least 2m log2 b searches. This agrees with the corollary of Lemma 9.

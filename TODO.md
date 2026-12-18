@@ -640,8 +640,8 @@ Dependencies: P05; target crates/ralps-core.
   Local evidence on baseline `3b6f13b` plus the P06.1 changes: the R07 and R08 cases passed in
   `crates/ralps-core/tests/cost_score.rs` (9 tests). They include Example B of
   `docs/research/11-worked-examples.md`, rounding of the target and the limit, extreme values, the leaf and
-  split formulas, rejection without progress or savings, NaN and infinite coefficients, and the ranking
-  of candidates. The tests detected 18 of 20 deliberate errors in a copy of the crate. The two others were
+  split formulas, rejection without progress or savings, negative, NaN and infinite coefficients,
+  estimates that overflow, and the ranking of candidates. The tests detected 18 of 20 deliberate errors in a copy of the crate. The two others were
   equivalent to the original code. The coefficients are not calibrated and no time was measured.
   `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
   without `--all-features`, `cargo test --workspace` (197 tests total),

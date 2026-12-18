@@ -48,7 +48,8 @@ impl TargetLoad {
 /// The coefficients weigh one comparison of the leaf sort, one boundary comparison of the count and
 /// scatter searches, one key access of the four passes of a split (Lemma 8), and one cell of
 /// metadata. The defaults are all 1. They carry no performance claim and must be calibrated by
-/// measurement. A coefficient that is NaN or infinite makes [`SplitEstimate::accepts`] false.
+/// measurement. A coefficient that is negative, NaN or infinite makes [`SplitEstimate::accepts`]
+/// false.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CostModel {
     pub workers: NonZeroUsize,
@@ -89,7 +90,15 @@ impl CostModel {
         self.search * searches + self.movement * 4.0 * keys + self.cell * cells as f64
     }
 
-    /// Estimate a split of a node into bins with the given counts, in ascending order.
+    /// True when every coefficient is finite and not negative.
+    pub fn is_valid(&self) -> bool {
+        [self.comparison, self.search, self.movement, self.cell]
+            .iter()
+            .all(|coefficient| coefficient.is_finite() && *coefficient >= 0.0)
+    }
+
+    /// Estimate a split of a node into bins with the given counts, in ascending order. With an invalid
+    /// model, the cost is NaN, so the split is rejected.
     pub fn estimate(&self, counts: &[u64]) -> SplitEstimate {
         let workers = self.workers.get() as f64;
         let keys: u128 = counts.iter().map(|&count| u128::from(count)).sum();
@@ -101,7 +110,11 @@ impl CostModel {
             nonempty_bins: counts.iter().filter(|&&count| count > 0).count(),
             before: self.leaf(keys),
             after: (total / workers).max(largest),
-            cost: self.split(keys, counts.len()) / workers,
+            cost: if self.is_valid() {
+                self.split(keys, counts.len()) / workers
+            } else {
+                f64::NAN
+            },
         }
     }
 }
@@ -134,8 +147,12 @@ impl SplitEstimate {
         self.nonempty_bins >= 2
     }
 
-    /// Accept the split only if it makes progress and `savings > cost`. NaN makes this false (R08).
+    /// Accept the split only if it makes progress, every estimate is finite and `savings > cost`. NaN
+    /// and infinite estimates therefore reject the split (R08).
     pub fn accepts(&self) -> bool {
-        self.makes_progress() && self.savings() > self.cost
+        let finite = [self.before, self.after, self.cost]
+            .iter()
+            .all(|value| value.is_finite());
+        self.makes_progress() && finite && self.savings() > self.cost
     }
 }

@@ -126,32 +126,66 @@ fn splits_without_progress_or_savings_are_rejected() {
 }
 
 #[test]
-fn nan_and_infinite_estimates_reject_the_split() {
-    let counts = [512, 512];
-    for model in [
-        CostModel {
-            comparison: f64::NAN,
-            ..workers(8)
-        },
-        CostModel {
-            search: f64::NAN,
-            ..workers(8)
-        },
-        CostModel {
-            movement: f64::INFINITY,
-            ..workers(8)
-        },
-        CostModel {
-            comparison: f64::INFINITY,
-            ..workers(8)
-        },
-        CostModel {
-            cell: f64::NAN,
-            ..workers(8)
-        },
-    ] {
-        assert!(!model.estimate(&counts).accepts(), "{model:?}");
+fn invalid_coefficients_and_infinite_estimates_reject_the_split() {
+    let valid = workers(8);
+    assert!(valid.is_valid());
+    assert!(valid.estimate(&[512, 512]).accepts());
+    for counts in [vec![512, 512], vec![1, 1], vec![2, 0, 2]] {
+        for value in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            -1.0,
+            -f64::MIN_POSITIVE,
+        ] {
+            let models = [
+                CostModel {
+                    comparison: value,
+                    ..valid
+                },
+                CostModel {
+                    search: value,
+                    ..valid
+                },
+                CostModel {
+                    movement: value,
+                    ..valid
+                },
+                CostModel {
+                    cell: value,
+                    ..valid
+                },
+            ];
+            for model in models {
+                assert!(!model.is_valid(), "{model:?}");
+                assert!(!model.estimate(&counts).accepts(), "{model:?} {counts:?}");
+            }
+        }
     }
+    // An infinite leaf cost would make the savings infinite while the cost stays finite.
+    let infinite_leaf = CostModel {
+        comparison: f64::INFINITY,
+        ..valid
+    };
+    let estimate = infinite_leaf.estimate(&[1, 1]);
+    assert_eq!(estimate.before, f64::INFINITY);
+    assert!(!estimate.accepts());
+    // Finite coefficients can still overflow to an infinite estimate.
+    let huge = CostModel {
+        comparison: f64::MAX,
+        ..valid
+    };
+    assert!(huge.is_valid());
+    let estimate = huge.estimate(&[512, 512]);
+    assert_eq!(estimate.before, f64::INFINITY);
+    assert!(!estimate.accepts());
+    // Zero is a valid coefficient.
+    assert!(CostModel {
+        cell: 0.0,
+        movement: 0.0,
+        ..valid
+    }
+    .is_valid());
 }
 
 #[test]
