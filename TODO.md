@@ -676,13 +676,13 @@ Dependencies: P05; target crates/ralps-core.
   [PR #41](https://github.com/guillaumeboileaupro/RALPS/pull/41) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P06.3 Add quantile and radix fallback
+- [x] P06.3 Add quantile and radix fallback
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for add quantile and radix fallback.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `7f52cb4` plus the P06.3 changes: the R07 cases passed in
   `crates/ralps-core/tests/fallback_grids.rs` (5 tests) and in a new unit test of `crates/ralps-core/src/key.rs`.
@@ -697,15 +697,32 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #42](https://github.com/guillaumeboileaupro/RALPS/pull/42) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P06.4 Guard no progress and constant keys
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for guard no progress and constant keys.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for guard no progress and constant keys.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `aea8062` plus the P06.4 changes: the R08 and Lemma 5 and 6 cases passed in
+  `crates/ralps-core/tests/progress_guards.rs` (6 tests). They check the order of the leaf reasons, that
+  constant means equal bits, and that adjacent integers, the two zeros and adjacent NaN payloads make no
+  progress with the union, coalesced, quantile and radix candidates. A test recursion with these guards
+  sorts Example C, identical keys with a separate constant child, two values, zeros, NaN payloads, a
+  geometric sequence, distinct keys, one outlier and tiny inputs, within the node and depth bounds of
+  Lemma 5. Constant leaves are never sorted. The tests detected 10 deliberate errors in a copy of the
+  crate, after one test was added. The score does not know that a constant child is free to sort, so
+  copies mixed with a few other keys can stay in one sorted leaf.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (216 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P06.5 Bound depth and scratch
   - [ ] Review prerequisite evidence and current implementation.
