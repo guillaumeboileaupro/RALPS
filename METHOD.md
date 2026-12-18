@@ -236,8 +236,9 @@ regions, the region order gives the same result. By Lemma 3, bin i occupies the 
 [O_i, O_i+h_i), all before those of bin j. QED.
 
 `tests/scatter_disjointness_contract.rs` checks Lemma 3 with small reference functions and an
-independent owner map. It does not run threads or verify the production scatter, which is planned in
-P05.
+independent owner map. `crates/ralps-core/tests/worker_offsets.rs` checks the production ranges of
+`WorkerOffsets` against the same definition. Neither test runs threads or a scatter, which is planned in
+P05.3.
 
 Lemma 5 (recursive termination): under the Section 7 contract, an input of n >= 1 keys produces a
 finite recursion tree.

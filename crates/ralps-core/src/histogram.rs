@@ -151,6 +151,12 @@ impl Histogram {
     }
 }
 
+impl AsRef<[u64]> for Histogram {
+    fn as_ref(&self) -> &[u64] {
+        &self.counts
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BlockGrid, Histogram};

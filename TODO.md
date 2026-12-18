@@ -479,13 +479,13 @@ P04.7 were done after P03 was complete.
 
 Dependencies: P04; target crates/ralps-core.
 
-- [ ] P05.1 Implement checked prefix sums
+- [x] P05.1 Implement checked prefix sums
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement checked prefix sums.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `91e14d6` plus the P05.1 changes: the R06 offset cases passed in
   `crates/ralps-core/tests/bin_offsets.rs` (6 tests). They include Example D of
@@ -498,15 +498,30 @@ Dependencies: P04; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #33](https://github.com/guillaumeboileaupro/RALPS/pull/33) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P05.2 Reserve per-worker offsets
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for reserve per-worker offsets.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for reserve per-worker offsets.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `2f68f8e` plus the P05.2 changes: the R06 and Lemma 3 cases passed in
+  `crates/ralps-core/tests/worker_offsets.rs` (7 tests). They include Example D of
+  `docs/research/11-worked-examples.md`, every 3 x 3 count matrix with counts up to 2, uneven chunks, empty
+  and hot bins, counts that do not match the chunks, and overflow. They also check that the ranges of each
+  chunk hold its keys after a stable sort by cell. The tests detected 12 deliberate errors in a copy of
+  the crate. Two other errors removed one of the two overflow checks of the totals. Each check covers
+  the other, and removing both was detected. One more change was equivalent to the original code.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (163 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P05.3 Implement scalar scatter
   - [ ] Review prerequisite evidence and current implementation.
