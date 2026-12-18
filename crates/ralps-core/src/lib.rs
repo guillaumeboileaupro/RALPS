@@ -3,7 +3,7 @@
 //! This crate must not depend on threads or on a device runtime. It currently contains the
 //! validated configuration, the error types, the key order, the reference oracle, the region bounds,
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
-//! offsets of the bins.
+//! offsets of the bins and of each worker in each bin.
 
 mod bounds;
 mod config;
@@ -20,5 +20,5 @@ pub use error::{ConfigError, ContractViolation, SortError};
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
-pub use offsets::BinOffsets;
+pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
