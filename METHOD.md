@@ -127,6 +127,21 @@ Independent leaves are scheduled through work stealing. Large children can thems
 
 After all leaves are sorted, their concatenation is sorted without a comparative merge. This does not imply zero copying: ping-pong buffers can leave different leaves in different buffers. The implementation must reconcile ownership into one output array and include this traffic in measurements.
 
+**Ownership contract (R14).** A block has a primary array, which holds the input and must hold the
+output, and a scratch array of the same length.
+
+- A node owns the same positions in both arrays. The root is in the primary array. A scatter reads the
+  positions of a node in one array and writes them in the other, so a node at depth d is in the primary
+  array when d is even and in the scratch array when d is odd.
+- Children own disjoint positions inside their parent, so no two nodes write the same position.
+- If the scratch array cannot be allocated, the block is sorted by the leaf sort, which needs no scratch.
+- At the end, the leaves must be in position order and cover the block exactly once. Otherwise nothing
+  is copied and the result is an internal error. Each leaf in the scratch array is copied once to the
+  same positions of the primary array. The number of copied keys is R in Lemma 8.
+
+`crates/ralps-core/tests/buffer_ownership.rs` checks this contract with a test recursion that leaves
+sorted leaves in both arrays.
+
 ## 9. Pseudocode
 
 ```text

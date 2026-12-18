@@ -3,9 +3,11 @@
 //! This crate must not depend on threads or on a device runtime. It currently contains the
 //! validated configuration, the error types, the key order, the reference oracle, the region bounds,
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
-//! offsets of the bins and of each worker in each bin, and the scalar scatter.
+//! offsets of the bins and of each worker in each bin, the scalar scatter, and the primary and scratch
+//! buffers with their final reconciliation.
 
 mod bounds;
+mod buffers;
 mod config;
 mod error;
 mod grid;
@@ -16,6 +18,7 @@ mod oracle;
 mod scatter;
 
 pub use bounds::{Bounds, KeyRange, Region};
+pub use buffers::{allocate_scratch, Buffer, Buffers, Leaf};
 pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
 pub use error::{ConfigError, ContractViolation, SortError};
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};

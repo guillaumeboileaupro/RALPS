@@ -81,6 +81,8 @@ pub enum ContractViolation {
     OutputTooSmall,
     /// A worker has more keys for a bin than it counted.
     RangeExhausted { worker: usize, bin: usize },
+    /// The sorted leaves are not in position order or do not cover the block exactly once.
+    InvalidLeaves,
 }
 
 impl fmt::Display for ContractViolation {
@@ -99,6 +101,7 @@ impl fmt::Display for ContractViolation {
                     "worker {worker} exhausted its reserved range for bin {bin}"
                 )
             }
+            Self::InvalidLeaves => f.write_str("the leaves do not cover the block exactly once"),
         }
     }
 }

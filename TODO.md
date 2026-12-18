@@ -573,13 +573,13 @@ Dependencies: P04; target crates/ralps-core.
   phase-order checks passed. The Codex review found that the single-chunk check could pass without a hot
   bin; the dedicated input fixed it, and the second review had no findings. CUDA was not run.
 
-- [ ] P05.5 Prove bitwise permutation
+- [x] P05.5 Prove bitwise permutation
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for prove bitwise permutation.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `477dc91` plus the P05.5 changes: the R06 and Lemma 3 (b) and (c) cases passed
   in `crates/ralps-core/tests/scatter_permutation.rs` (3 tests). The production scatter moves the index of each
@@ -596,15 +596,33 @@ Dependencies: P04; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #37](https://github.com/guillaumeboileaupro/RALPS/pull/37) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P05.6 Reconcile scratch ownership
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for reconcile scratch ownership.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for reconcile scratch ownership.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `308c363` plus the P05.6 changes: the R14 and METHOD.md Section 8 cases passed in
+  `crates/ralps-core/tests/buffer_ownership.rs` (8 tests). A test recursion splits blocks with the production
+  grids, offsets and scatter, sorts its leaves in either array and reconciles them. The result must pass the
+  oracle and the copied count must equal the keys of the scratch leaves, for five key types, depth limits 0
+  to 8 and B = 2, 3 and 8. Leaves must occur in both arrays. Gaps, overlaps, unordered, reversed, short and
+  long leaf lists are rejected without a copy. Allocations that cannot fit return `None`. The tests detected
+  13 of 14 deliberate errors in a copy of the crate. The survivor refused only sizes above 2^40 instead of
+  asking the allocator. A real allocation failure was not tested, because it needs a very large allocation
+  that Linux can overcommit. The test recursion is not the recursion of P06.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (188 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, parallel scatter, security, numeric correctness and definition-of-done
+  procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P06 - Recursion
 
