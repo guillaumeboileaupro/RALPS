@@ -62,7 +62,7 @@ impl<K: SortKey> BlockGrid<K> {
     }
 
     /// Return the cell of `coarse` that contains each cell of this grid.
-    fn parent_cells(&self, coarse: &Self) -> Result<Vec<usize>, ContractViolation> {
+    pub(crate) fn parent_cells(&self, coarse: &Self) -> Result<Vec<usize>, ContractViolation> {
         let mut parents = Vec::with_capacity(self.cell_count());
         for region in Region::ALL {
             match (self.region(region), coarse.region(region)) {

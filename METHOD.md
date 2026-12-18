@@ -96,6 +96,22 @@ comparisons and costs at least 2m log2 b searches. This agrees with the corollar
 `crates/ralps-core/tests/cost_score.rs` checks the contract, including Example B of
 `docs/research/11-worked-examples.md`.
 
+**Partition contract (R07).** A candidate is given by the first union cell of each bin. The first cells
+start at 0, increase strictly and stay below the number of cells. Each bin count is the sum of its
+cells, so no key is read again, and the bins keep the cell order.
+
+- The union candidate has one bin per cell. The linear and geometric candidates group the union cells
+  of each of their cells, so their counts are the marginals of Lemma 2.
+- Coalescing scans the cells in order. It closes a bin before a nonempty cell that would take it above
+  the overload limit, and empty cells join the open bin. A cell above the limit is a bin on its own,
+  which the recursion can refine. This gives the fewest bins in which every bin with two or more
+  nonempty cells is within the limit.
+- The chunk counts are grouped like the node counts, so the scatter uses the same bins in both passes.
+- Among the candidates that the score accepts, the one with the smallest predicted time is chosen. Ties
+  keep the first. If none is accepted, the node is a leaf.
+
+`crates/ralps-core/tests/partitions.rs` compares coalescing with every grouping of small inputs.
+
 ## 6. Ordered scatter
 
 Compute exclusive prefix offsets O_j=sum_{i<j} h_i. For worker t with local counts h_tj, reserve start(t,j)=O_j+sum_{s<t}h_sj. Each worker writes only its reserved interval. No atomic increment is needed in the scatter hot path when counts and worker chunks are fixed.

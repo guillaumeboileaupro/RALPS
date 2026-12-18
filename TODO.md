@@ -629,13 +629,13 @@ Dependencies: P04; target crates/ralps-core.
 
 Dependencies: P05; target crates/ralps-core.
 
-- [ ] P06.1 Define cost score and target load
+- [x] P06.1 Define cost score and target load
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for define cost score and target load.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `3b6f13b` plus the P06.1 changes: the R07 and R08 cases passed in
   `crates/ralps-core/tests/cost_score.rs` (9 tests). They include Example B of
@@ -648,15 +648,32 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, benchmark integrity, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #40](https://github.com/guillaumeboileaupro/RALPS/pull/40) is merged. The source-layout, tests and
+  phase-order checks passed. The Codex review found that an infinite coefficient could accept a split; the
+  fix rejects invalid coefficients and nonfinite estimates, and the second review had no findings. CUDA was
+  not run.
 
 - [ ] P06.2 Coalesce contiguous cells
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for coalesce contiguous cells.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for coalesce contiguous cells.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `f62580b` plus the P06.2 changes: the R07 cases passed in
+  `crates/ralps-core/tests/partitions.rs` (7 tests). Coalescing is compared with every grouping of every
+  array of up to 6 cells with counts 0 to 3 and limits 0 to 7, and gives the fewest valid bins. The linear
+  and geometric candidates give the marginals, including Example A. Example B gives bins of 130k, 70k,
+  480k, 170k, 110k and 40k keys. Coalesced bins of real keys scatter into blocks that sort to the reference
+  order. The tests found that grouping chunk counts compared the wrong length, which is fixed. They
+  detected 17 deliberate errors in a copy of the crate.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (204 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P06.3 Add quantile and radix fallback
   - [ ] Review prerequisite evidence and current implementation.
