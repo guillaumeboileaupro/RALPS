@@ -653,13 +653,13 @@ Dependencies: P05; target crates/ralps-core.
   fix rejects invalid coefficients and nonfinite estimates, and the second review had no findings. CUDA was
   not run.
 
-- [ ] P06.2 Coalesce contiguous cells
+- [x] P06.2 Coalesce contiguous cells
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for coalesce contiguous cells.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `f62580b` plus the P06.2 changes: the R07 cases passed in
   `crates/ralps-core/tests/partitions.rs` (7 tests). Coalescing is compared with every grouping of every
@@ -673,15 +673,31 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #41](https://github.com/guillaumeboileaupro/RALPS/pull/41) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P06.3 Add quantile and radix fallback
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for add quantile and radix fallback.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for add quantile and radix fallback.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `7f52cb4` plus the P06.3 changes: the R07 cases passed in
+  `crates/ralps-core/tests/fallback_grids.rs` (5 tests) and in a new unit test of `crates/ralps-core/src/key.rs`.
+  The order-preserving encoding follows the total order and gives back the original bits for 4,000 random
+  and special keys of each type. Quantile and radix values were computed by hand, including the cells of
+  Lemma 11 in [1, 2). The counts of the fallback grids of six key types match the sorted keys. A cluster of
+  9,900 keys that the union and radix grids leave in one cell is split by the quantile grid, which the
+  score then chooses, and the scatter with that grid sorts the block. The tests detected 14 of 16
+  deliberate errors in a copy of the crate. The two others were equivalent to the original code.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (210 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P06.4 Guard no progress and constant keys
   - [ ] Review prerequisite evidence and current implementation.

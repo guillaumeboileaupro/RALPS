@@ -29,6 +29,19 @@ impl<K: SortKey> BlockGrid<K> {
         Self::build(|region| RegionGrid::union(bounds, region, config))
     }
 
+    /// Build the grid of each region that has keys from any candidate boundaries, such as quantile or
+    /// radix candidates. Each candidate goes to its own region, where it is clipped, sorted and
+    /// deduplicated like the other grids. The cells must then be counted exactly before a scatter.
+    pub fn from_candidates(bounds: &Bounds<K>, candidates: &[K]) -> Self {
+        Self::build(|region| {
+            let own = candidates
+                .iter()
+                .copied()
+                .filter(|key| key.region() == region);
+            RegionGrid::from_candidates(bounds, region, own.collect())
+        })
+    }
+
     fn build(grid: impl Fn(Region) -> Option<RegionGrid<K>>) -> Self {
         let regions = Region::ALL.map(grid);
         let mut offsets = [0; Region::ALL.len() + 1];
