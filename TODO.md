@@ -524,13 +524,13 @@ Dependencies: P04; target crates/ralps-core.
   [PR #34](https://github.com/guillaumeboileaupro/RALPS/pull/34) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P05.3 Implement scalar scatter
+- [x] P05.3 Implement scalar scatter
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement scalar scatter.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `244ac5d` plus the P05.3 changes: the R06 and Lemma 3 and 4 cases passed in
   `crates/ralps-core/tests/scalar_scatter.rs` (6 tests). The output is compared bit for bit with a stable
@@ -544,15 +544,32 @@ Dependencies: P04; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #35](https://github.com/guillaumeboileaupro/RALPS/pull/35) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P05.4 Test empty and hot bins
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for test empty and hot bins.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for test empty and hot bins.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `6522c7f` plus the P05.4 changes: the R06 and Lemma 3 and 4 cases passed in
+  `crates/ralps-bench/tests/scatter_distributions.rs` (8 tests). They count, reserve and scatter the 13 protocol
+  distributions for the six key types with B = 2, 16 and 256, and with equal, single, uneven and empty chunks.
+  Each key type must produce empty bins, a bin with at least 90% of the keys, and such a bin whose keys all come
+  from one chunk. A dedicated input per key type has 1,000 copies of the largest key, then 19,000 copies of a
+  middle key, with a chunk boundary between them. Without it, the last check fails. Blocks of 0 to 9 keys have more chunks than keys. The output matches a stable sort by cell bit
+  for bit, and sorting each cell gives the reference sort. A bin cannot hold every key of a block with several
+  bins, because the smallest and largest keys are in the first and last bins. This test alone detected 11
+  deliberate errors in a copy of `ralps-core`. The production code needed no correction.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (177 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P05.5 Prove bitwise permutation
   - [ ] Review prerequisite evidence and current implementation.

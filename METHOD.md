@@ -238,8 +238,9 @@ regions, the region order gives the same result. By Lemma 3, bin i occupies the 
 `tests/scatter_disjointness_contract.rs` checks Lemma 3 with small reference functions and an
 independent owner map. `crates/ralps-core/tests/worker_offsets.rs` checks the production ranges of
 `WorkerOffsets` against the same definition. `crates/ralps-core/tests/scalar_scatter.rs` checks the
-production scatter on one thread against a stable sort by bin, including the cursor check. No test runs
-threads yet.
+production scatter on one thread against a stable sort by bin, including the cursor check.
+`crates/ralps-bench/tests/scatter_distributions.rs` repeats this comparison for every protocol distribution,
+with uneven and empty chunks, empty bins and hot bins. No test runs threads yet.
 
 Lemma 5 (recursive termination): under the Section 7 contract, an input of n >= 1 keys produces a
 finite recursion tree.
