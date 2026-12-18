@@ -5,13 +5,15 @@
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
 //! offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch
 //! buffers with their final reconciliation, the target load, the uncalibrated cost score of a
-//! split, and the partitions of contiguous cells with the choice among them.
+//! split, the partitions of contiguous cells with the choice among them, and the quantile and radix
+//! fallback boundaries.
 
 mod bounds;
 mod buffers;
 mod config;
 mod cost;
 mod error;
+mod fallback;
 mod grid;
 mod histogram;
 mod key;
@@ -25,6 +27,7 @@ pub use buffers::{allocate_scratch, Buffer, Buffers, Leaf};
 pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
 pub use cost::{CostModel, SplitEstimate, TargetLoad};
 pub use error::{ConfigError, ContractViolation, SortError};
+pub use fallback::{quantile_candidates, radix_candidates, sample_keys, MAX_DIGIT_BITS};
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;

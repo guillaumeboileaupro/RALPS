@@ -112,6 +112,20 @@ cells, so no key is read again, and the bins keep the cell order.
 
 `crates/ralps-core/tests/partitions.rs` compares coalescing with every grouping of small inputs.
 
+**Fallback contract (R07).** Quantile and radix candidates give new boundaries. They become a grid
+like any other candidates: each goes to its region, where it is clipped, sorted and deduplicated.
+
+- A sample is taken at evenly spaced positions, so it depends only on the keys and its size. Quantile
+  boundaries are the keys of rank i*len/bins in the sorted sample, for 0 < i < bins.
+- Radix boundaries use an encoding whose unsigned order is the total order. The digit starts at the
+  highest bit in which the block bounds differ and has at most 16 bits. Each boundary is the smallest
+  key with its digit value, so for positive normal floats the cells are those of Lemma 11.
+- The new grid must be counted exactly over all keys before a scatter. The sample only chooses
+  boundaries. The counted grid then competes with the other candidates under the score.
+
+`crates/ralps-core/tests/fallback_grids.rs` checks the counts against the sorted keys, and a cluster
+that the union grid leaves in one cell.
+
 ## 6. Ordered scatter
 
 Compute exclusive prefix offsets O_j=sum_{i<j} h_i. For worker t with local counts h_tj, reserve start(t,j)=O_j+sum_{s<t}h_sj. Each worker writes only its reserved interval. No atomic increment is needed in the scatter hot path when counts and worker chunks are fixed.
