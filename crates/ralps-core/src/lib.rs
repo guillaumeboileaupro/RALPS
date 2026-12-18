@@ -4,7 +4,8 @@
 //! validated configuration, the error types, the key order, the reference oracle, the region bounds,
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
 //! offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch
-//! buffers with their final reconciliation, and the target load and uncalibrated cost score of a split.
+//! buffers with their final reconciliation, the target load, the uncalibrated cost score of a
+//! split, and the partitions of contiguous cells with the choice among them.
 
 mod bounds;
 mod buffers;
@@ -16,6 +17,7 @@ mod histogram;
 mod key;
 mod offsets;
 mod oracle;
+mod partition;
 mod scatter;
 
 pub use bounds::{Bounds, KeyRange, Region};
@@ -28,4 +30,5 @@ pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
+pub use partition::{choose_partition, Partition};
 pub use scatter::scatter;
