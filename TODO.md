@@ -547,13 +547,13 @@ Dependencies: P04; target crates/ralps-core.
   [PR #35](https://github.com/guillaumeboileaupro/RALPS/pull/35) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P05.4 Test empty and hot bins
+- [x] P05.4 Test empty and hot bins
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test empty and hot bins.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `6522c7f` plus the P05.4 changes: the R06 and Lemma 3 and 4 cases passed in
   `crates/ralps-bench/tests/scatter_distributions.rs` (8 tests). They count, reserve and scatter the 13 protocol
@@ -569,15 +569,34 @@ Dependencies: P04; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #36](https://github.com/guillaumeboileaupro/RALPS/pull/36) is merged. The source-layout, tests and
+  phase-order checks passed. The Codex review found that the single-chunk check could pass without a hot
+  bin; the dedicated input fixed it, and the second review had no findings. CUDA was not run.
 
 - [ ] P05.5 Prove bitwise permutation
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for prove bitwise permutation.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for prove bitwise permutation.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `477dc91` plus the P05.5 changes: the R06 and Lemma 3 (b) and (c) cases passed
+  in `crates/ralps-core/tests/scatter_permutation.rs` (3 tests). The production scatter moves the index of each
+  key with the same offsets. Each index must appear once in the block and positions after it must stay
+  unwritten, so each position is written exactly once. Each range of a worker and a cell must hold the
+  indices of that chunk and cell in chunk order. The moved keys must equal the input keys at those indices
+  bit for bit, and sorting each cell must give the reference sort. The cases are 1,800 random blocks of up
+  to 399 keys for the six key types, from random bit patterns, NaN payloads, signaling NaNs, signed zeros,
+  subnormals and extrema, with 1 to 9 random chunks, empty ones included, and B from 2 to 1,000, plus
+  empty and constant blocks. The tests detected 10 deliberate errors in a copy of the crate: lost,
+  duplicated, swapped and out-of-range writes. The production code needed no correction.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (180 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured.
+  Applied parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P05.6 Reconcile scratch ownership
   - [ ] Review prerequisite evidence and current implementation.

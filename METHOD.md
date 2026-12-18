@@ -240,7 +240,10 @@ independent owner map. `crates/ralps-core/tests/worker_offsets.rs` checks the pr
 `WorkerOffsets` against the same definition. `crates/ralps-core/tests/scalar_scatter.rs` checks the
 production scatter on one thread against a stable sort by bin, including the cursor check.
 `crates/ralps-bench/tests/scatter_distributions.rs` repeats this comparison for every protocol distribution,
-with uneven and empty chunks, empty bins and hot bins. No test runs threads yet.
+with uneven and empty chunks, empty bins and hot bins. `crates/ralps-core/tests/scatter_permutation.rs`
+checks (b) and (c) on the production scatter: it moves the index of each key with the same offsets, so
+the output gives the permutation. Each index appears once, each lands in the range of its worker and
+bin, and the moved keys keep their bits. No test runs threads yet.
 
 Lemma 5 (recursive termination): under the Section 7 contract, an input of n >= 1 keys produces a
 finite recursion tree.
