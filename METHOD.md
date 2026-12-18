@@ -171,6 +171,15 @@ Terminate on constant total-order keys, singleton, small leaf, maximum depth, no
 
 Every rejected split leads to the leaf sort. None of these conditions is an error.
 
+`check_node` tests, before profiling and in this order: at most one key, constant keys, a small node
+and the depth limit. A constant node is therefore never sorted, even when it is small or at the depth
+limit. Constant means that every key has the same bits, so -0 and +0, or two NaN payloads, are not
+constant. After profiling, `choose_split` returns the chosen candidate, or `NoProgress` when no
+candidate has two nonempty bins, or `NotProfitable` otherwise. Only the first two leaf reasons skip the
+leaf sort. The score cannot see that a constant child costs nothing to sort, so it may keep copies of
+one key with a few other keys in a leaf that is sorted. `crates/ralps-core/tests/progress_guards.rs`
+checks these rules and Lemma 5 with a test recursion on adversarial inputs.
+
 Independent leaves are scheduled through work stealing. Large children can themselves use parallel profiling and scatter. Avoid nested oversubscription. A worker need not own a fixed numeric interval for the entire execution.
 
 ## 8. Output and buffer ownership

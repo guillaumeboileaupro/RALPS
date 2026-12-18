@@ -5,8 +5,8 @@
 //! the union of the linear and geometric grids, its exact histogram, both marginals and the output
 //! offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch
 //! buffers with their final reconciliation, the target load, the uncalibrated cost score of a
-//! split, the partitions of contiguous cells with the choice among them, and the quantile and radix
-//! fallback boundaries.
+//! split, the partitions of contiguous cells with the choice among them, the quantile and radix
+//! fallback boundaries, and the reasons that make a node a leaf.
 
 mod bounds;
 mod buffers;
@@ -17,6 +17,7 @@ mod fallback;
 mod grid;
 mod histogram;
 mod key;
+mod node;
 mod offsets;
 mod oracle;
 mod partition;
@@ -31,6 +32,7 @@ pub use fallback::{quantile_candidates, radix_candidates, sample_keys, MAX_DIGIT
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
+pub use node::{check_node, choose_split, LeafReason};
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
 pub use partition::{choose_partition, Partition};
