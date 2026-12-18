@@ -558,8 +558,9 @@ Dependencies: P04; target crates/ralps-core.
   Local evidence on baseline `6522c7f` plus the P05.4 changes: the R06 and Lemma 3 and 4 cases passed in
   `crates/ralps-bench/tests/scatter_distributions.rs` (8 tests). They count, reserve and scatter the 13 protocol
   distributions for the six key types with B = 2, 16 and 256, and with equal, single, uneven and empty chunks.
-  Each key type must produce empty bins, a bin with at least 90% of the keys, and a hot bin whose keys all come
-  from one chunk. Blocks of 0 to 9 keys have more chunks than keys. The output matches a stable sort by cell bit
+  Each key type must produce empty bins, a bin with at least 90% of the keys, and such a bin whose keys all come
+  from one chunk. A dedicated input per key type has 1,000 copies of the largest key, then 19,000 copies of a
+  middle key, with a chunk boundary between them. Without it, the last check fails. Blocks of 0 to 9 keys have more chunks than keys. The output matches a stable sort by cell bit
   for bit, and sorting each cell gives the reference sort. A bin cannot hold every key of a block with several
   bins, because the smallest and largest keys are in the first and last bins. This test alone detected 11
   deliberate errors in a copy of `ralps-core`. The production code needed no correction.

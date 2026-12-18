@@ -21,7 +21,7 @@ struct Seen {
     /// Scatters where one bin holds at least 90% of the keys. It cannot hold all of them when there is
     /// more than one bin, because the smallest and largest keys are in the first and last bins.
     hot_bins: Cell<usize>,
-    /// Scatters where one worker holds every key of a hot bin and other workers hold none.
+    /// Scatters where one worker holds every key of a hot bin and other workers hold none of them.
     empty_workers: Cell<usize>,
 }
 
@@ -56,7 +56,14 @@ fn split<'a, K>(keys: &'a [K], lengths: &[usize]) -> Vec<&'a [K]> {
 }
 
 /// Count each chunk, reserve the ranges and scatter, then compare with a stable sort by cell.
-fn check_block<K: SortKey>(keys: &[K], grid_intervals: usize, seen: &Seen, name: &str) {
+/// Check `keys` with the chunkings of [`chunkings`] and the `extra` chunkings.
+fn check_block<K: SortKey>(
+    keys: &[K],
+    grid_intervals: usize,
+    seen: &Seen,
+    name: &str,
+    extra: &[Vec<usize>],
+) {
     let parameters = SortParameters {
         grid_intervals,
         ..SortParameters::default()
@@ -67,7 +74,10 @@ fn check_block<K: SortKey>(keys: &[K], grid_intervals: usize, seen: &Seen, name:
     expected.sort_by_cached_key(|&key| cell_of(key).unwrap());
     let mut sorted = keys.to_vec();
     reference_sort(&mut sorted);
-    for lengths in chunkings(keys.len()) {
+    for lengths in chunkings(keys.len())
+        .into_iter()
+        .chain(extra.iter().cloned())
+    {
         let chunks = split(keys, &lengths);
         let rows: Vec<Histogram> = chunks
             .iter()
@@ -87,13 +97,14 @@ fn check_block<K: SortKey>(keys: &[K], grid_intervals: usize, seen: &Seen, name:
             .set(seen.empty_bins.get() + sizes.iter().filter(|&&size| size == 0).count());
         let hot = (0..grid.cell_count()).max_by_key(|&cell| sizes[cell]);
         if let Some(hot) = hot {
-            if sizes.len() > 1 && sizes[hot] * 10 >= keys.len() * 9 {
+            let is_hot = sizes.len() > 1 && sizes[hot] * 10 >= keys.len() * 9;
+            if is_hot {
                 seen.hot_bins.set(seen.hot_bins.get() + 1);
             }
             let owners = (0..chunks.len())
                 .filter(|&worker| !offsets.range(worker, hot).unwrap().is_empty())
                 .count();
-            if owners == 1 && chunks.len() > 1 && sizes[hot] > 1 {
+            if is_hot && owners == 1 && chunks.len() > 1 {
                 seen.empty_workers.set(seen.empty_workers.get() + 1);
             }
         }
@@ -116,7 +127,7 @@ fn check<K: GeneratedKey>(distribution: Distribution<K>, order: Order, seen: &Se
     let name = format!("{:?} {order:?}", spec.distribution);
     let input = spec.build().unwrap();
     for grid_intervals in [2, 16, 256] {
-        check_block(input.keys(), grid_intervals, seen, &name);
+        check_block(input.keys(), grid_intervals, seen, &name, &[]);
     }
 }
 
@@ -169,6 +180,23 @@ fn check_type<K: GeneratedKey>(low: K, high: K, large: K) {
         },
     ] {
         check(distribution, Order::Generated, &seen);
+    }
+    // The distributions spread the keys of a hot bin over every chunk. Here the hot bin holds the 19,000
+    // copies of `large` and one chunk holds them all. The first chunk only has copies of `high`, which
+    // are in the last bin.
+    let constant = |key, count| {
+        let spec = InputSpec {
+            distribution: Distribution::Constant { key },
+            order: Order::Generated,
+            count,
+            seed: 5,
+        };
+        spec.build().unwrap().keys().to_vec()
+    };
+    let keys = [constant(high, 1_000), constant(large, 19_000)].concat();
+    for grid_intervals in [2, 16, 256] {
+        let chunks = [vec![1_000, 19_000], vec![0, 1_000, 0, 19_000, 0]];
+        check_block(&keys, grid_intervals, &seen, "hot chunk", &chunks);
     }
     assert!(seen.empty_bins.get() > 0);
     assert!(seen.hot_bins.get() > 0);
@@ -233,7 +261,7 @@ fn tiny_blocks_have_more_workers_than_keys() {
     let seen = Seen::default();
     for count in [0, 1, 2, 3, 9] {
         let keys: Vec<u64> = (0..count as u64).map(|key| key * key).collect();
-        check_block(&keys, 2, &seen, "tiny");
-        check_block(&keys, 256, &seen, "tiny");
+        check_block(&keys, 2, &seen, "tiny", &[]);
+        check_block(&keys, 256, &seen, "tiny", &[]);
     }
 }
