@@ -6,8 +6,8 @@
 //! offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch
 //! buffers with their final reconciliation, the target load, the uncalibrated cost score of a
 //! split, the partitions of contiguous cells with the choice among them, the quantile and radix
-//! fallback boundaries, the reasons that make a node a leaf, and the depth and memory bounds of a
-//! block.
+//! fallback boundaries, the reasons that make a node a leaf, the depth and memory bounds of a
+//! block, and the sequential recursion that assembles these parts.
 
 mod bounds;
 mod buffers;
@@ -23,6 +23,7 @@ mod node;
 mod offsets;
 mod oracle;
 mod partition;
+mod recursion;
 mod scatter;
 
 pub use bounds::{Bounds, KeyRange, Region};
@@ -39,4 +40,5 @@ pub use node::{check_node, choose_split, LeafReason};
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
 pub use partition::{choose_partition, Partition};
+pub use recursion::{sort_block, BlockLeaf, BlockSettings, BlockStats, Fallback};
 pub use scatter::scatter;

@@ -412,6 +412,15 @@ Dependencies: P05. Target: crates/ralps-core. Estimate: 4 hours.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
+### P06.7 Assemble the sequential recursion
+
+- Scope: Assemble the sequential recursion within crates/ralps-core. Added after P06.6, because the recursion existed only in tests and no P07 task covers it.
+- Prerequisite: P06.6 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
 Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
 
 ## P07 - CPU

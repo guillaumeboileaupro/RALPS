@@ -1,25 +1,20 @@
-//! Runs a complete test recursion on skewed and adversarial inputs (METHOD.md, Section 7, R07, R08,
+//! Sorts skewed and adversarial inputs with the recursion of the core (METHOD.md, Section 7, R07, R08,
 //! R14).
 //!
-//! This test is here because `ralps-core` must not depend on the generators. The recursion is a
-//! sequential test driver. It is not the recursion of a backend.
+//! This test is here because `ralps-core` must not depend on the generators.
 
 mod common;
 
 use std::num::NonZeroUsize;
-use std::ops::Range;
 
 use common::bits;
 use ralps_bench::{Distribution, GeneratedKey, InputSpec, Mode, Order};
 use ralps_core::{
-    check_node, choose_split, max_union_cells, quantile_candidates, radix_candidates,
-    reference_sort, reserve_scratch, sample_keys, scatter, BlockGrid, Bounds, Buffer, Buffers,
-    CostModel, Histogram, Leaf, LeafReason, MemoryBudget, MemoryPlan, Partition, SortConfig,
-    SortKey, SortParameters, TargetLoad, WorkerOffsets,
+    reference_sort, sample_keys, sort_block, BlockGrid, BlockSettings, Bounds, CostModel, Fallback,
+    Histogram, LeafReason, MemoryBudget, SortKey, SortParameters, TargetLoad,
 };
 
 const COUNT: usize = 40_000;
-const WORKERS: usize = 8;
 const MAX_DEPTH: usize = 8;
 const SAMPLE: usize = 64;
 const KINDS: [Candidates; 2] = [Candidates::Grids, Candidates::GridsAndFallback];
@@ -29,52 +24,33 @@ const KINDS: [Candidates; 2] = [Candidates::Grids, Candidates::GridsAndFallback]
 enum Candidates {
     /// The union grid, its linear and geometric marginals, and its coalesced cells.
     Grids,
-    /// The same, with the quantile and radix grids.
+    /// The same, with the quantile and radix grids when a child stays overloaded.
     GridsAndFallback,
 }
 
-fn config() -> SortConfig {
+fn settings(kind: Candidates) -> BlockSettings {
     let parameters = SortParameters {
         grid_intervals: 16,
         small_node_keys: 256,
         chunk_keys: 4_096,
         max_depth: MAX_DEPTH,
     };
-    parameters.validate().unwrap()
-}
-
-fn target(keys: usize) -> TargetLoad {
-    let workers = NonZeroUsize::new(WORKERS).unwrap();
-    TargetLoad::new(keys as u64, workers, NonZeroUsize::new(4).unwrap(), 10)
-}
-
-/// Grids and partitions that compete for one node. Every grid is counted exactly.
-fn candidates<K: SortKey>(
-    keys: &[K],
-    bounds: &Bounds<K>,
-    kind: Candidates,
-) -> (Vec<BlockGrid<K>>, Vec<Partition>) {
-    let config = config();
-    let union = BlockGrid::union(bounds, &config);
-    let counts = Histogram::count(&union, keys).unwrap();
-    let nested = |coarse| Partition::nested(counts.counts(), &union, &coarse).unwrap();
-    let mut partitions = vec![
-        Partition::cells(counts.counts()),
-        nested(BlockGrid::linear(bounds, &config)),
-        nested(BlockGrid::geometric(bounds, &config)),
-        Partition::coalesce(counts.counts(), &target(keys.len())).unwrap(),
-    ];
-    let mut grids = vec![union; partitions.len()];
-    if kind == Candidates::GridsAndFallback {
-        let quantiles = quantile_candidates(&sample_keys(keys, SAMPLE), 16);
-        for boundaries in [quantiles, radix_candidates(bounds, 4)] {
-            let grid = BlockGrid::from_candidates(bounds, &boundaries);
-            let counts = Histogram::count(&grid, keys).unwrap();
-            partitions.push(Partition::cells(counts.counts()));
-            grids.push(grid);
-        }
+    let fallback = Fallback {
+        sample_keys: SAMPLE,
+        quantile_bins: 16,
+        digit_bits: 4,
+    };
+    BlockSettings {
+        config: parameters.validate().unwrap(),
+        model: CostModel {
+            workers: NonZeroUsize::new(8).unwrap(),
+            ..CostModel::default()
+        },
+        overdecomposition: NonZeroUsize::new(4).unwrap(),
+        tolerance_percent: 10,
+        fallback: (kind == Candidates::GridsAndFallback).then_some(fallback),
+        budget: MemoryBudget::Unlimited,
     }
-    (grids, partitions)
 }
 
 /// One leaf of the recursion.
@@ -88,10 +64,8 @@ struct SkewLeaf {
     most_copies: usize,
 }
 
-#[derive(Default)]
 struct Trace {
     leaves: Vec<SkewLeaf>,
-    positions: Vec<Leaf>,
     splits: usize,
 }
 
@@ -100,106 +74,65 @@ impl Trace {
         self.leaves.iter().map(|leaf| leaf.depth).max().unwrap()
     }
 
-    /// Leaves above the overload limit of the root that the leaf sort must handle. Each is one
+    /// Leaves above the overload limit of the block that the leaf sort must handle. Each is one
     /// sequential task, so it limits the balance.
     fn overloaded(&self) -> Vec<SkewLeaf> {
-        let overloaded = |leaf: &&SkewLeaf| {
-            leaf.reason.needs_sort() && target(COUNT).is_overloaded(leaf.keys as u64)
-        };
+        let overloaded = |leaf: &&SkewLeaf| leaf.reason.needs_sort() && is_overloaded(leaf.keys);
         self.leaves.iter().filter(overloaded).copied().collect()
     }
 }
 
-fn process<K: SortKey>(
-    buffers: &mut Buffers<'_, K>,
-    range: Range<usize>,
-    depth: usize,
-    kind: Candidates,
-    trace: &mut Trace,
-) {
-    let config = config();
-    let model = CostModel {
-        workers: NonZeroUsize::new(WORKERS).unwrap(),
-        ..CostModel::default()
-    };
-    let buffer = Buffer::at_depth(depth);
-    let keys = buffers.keys_mut(buffer, range.clone()).unwrap();
-    let bounds = Bounds::of(keys);
-    let choice = match check_node(&bounds, keys.len(), depth, &config) {
-        Some(reason) => Err(reason),
-        None => {
-            let (mut grids, mut partitions) = candidates(keys, &bounds, kind);
-            let choice = choose_split(&model, &partitions);
-            // With these settings a split costs at most 2.46 m, and a leaf sort of more than 1,375
-            // keys at least 10.4 m. A node of that size is thus refused only if each candidate
-            // leaves at least 3/4 of its keys in one bin.
-            if choice.is_err() && target(COUNT).is_overloaded(keys.len() as u64) {
-                for partition in &partitions {
-                    let largest = partition.counts().iter().copied().max().unwrap();
-                    assert!(largest as usize * 4 >= keys.len() * 3, "{partition:?}");
-                }
-            }
-            choice.map(|(index, _)| (grids.swap_remove(index), partitions.swap_remove(index)))
-        }
-    };
-    let (grid, partition) = match choice {
-        Ok(choice) => choice,
-        Err(reason) => {
-            if reason.needs_sort() {
-                reference_sort(keys);
-            }
-            let copies = keys.chunk_by(|left, right| left.total_order(right).is_eq());
-            trace.leaves.push(SkewLeaf {
-                keys: keys.len(),
-                depth,
-                reason,
-                distinct: copies.clone().count(),
-                most_copies: copies.map(<[K]>::len).max().unwrap_or(0),
-            });
-            trace.positions.push(Leaf { range, buffer });
-            return;
-        }
-    };
-    assert!(grid.cell_count() <= max_union_cells(&config).unwrap());
-    trace.splits += 1;
-    let (source, output) = buffers.scatter_pair(buffer, range.clone()).unwrap();
-    let chunks: Vec<&[K]> = source.chunks(config.chunk_keys()).collect();
-    let rows: Vec<Vec<u64>> = chunks
-        .iter()
-        .map(|chunk| Histogram::count(&grid, chunk).unwrap())
-        .map(|row| partition.group(row.counts()).unwrap())
-        .collect();
-    let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
-    let offsets = WorkerOffsets::new(partition.bin_count(), &rows, &lengths).unwrap();
-    let bin_of = |key: K| partition.bin_of_cell(grid.cell_of(key)?);
-    scatter(&chunks, &offsets, bin_of, output).unwrap();
-    for bin in 0..partition.bin_count() {
-        let child = offsets.bins().range(bin).unwrap();
-        if !child.is_empty() {
-            // R08: every child is smaller than its parent.
-            assert!(child.len() < range.len());
-            let child = range.start + child.start..range.start + child.end;
-            process(buffers, child, depth + 1, kind, trace);
-        }
-    }
+/// True above the overload limit of a block of `COUNT` keys: 1,375 keys.
+fn is_overloaded(keys: usize) -> bool {
+    let settings = settings(Candidates::Grids);
+    let workers = settings.model.workers;
+    TargetLoad::new(COUNT as u64, workers, settings.overdecomposition, 10)
+        .is_overloaded(keys as u64)
 }
 
 /// Sort `keys` with the recursion. Check the output bits, the cover of the leaves and Lemma 5.
 fn sort<K: SortKey>(keys: &[K], kind: Candidates, name: &str) -> Trace {
-    let config = config();
-    let plan =
-        MemoryPlan::<K>::new(keys.len(), &config, max_union_cells(&config).unwrap()).unwrap();
-    let mut primary = keys.to_vec();
-    let mut scratch = reserve_scratch(&plan, MemoryBudget::Unlimited, keys[0]).unwrap();
-    let mut buffers = Buffers::new(&mut primary, &mut scratch).unwrap();
-    let mut trace = Trace::default();
-    process(&mut buffers, 0..keys.len(), 0, kind, &mut trace);
-    buffers.reconcile(&trace.positions).unwrap();
+    let settings = settings(kind);
+    let mut sorted = keys.to_vec();
+    let mut finished = Vec::new();
+    let stats = sort_block(&mut sorted, &settings, |leaf| finished.push(leaf)).unwrap();
     let mut expected = keys.to_vec();
     reference_sort(&mut expected);
-    assert_eq!(bits(&primary), bits(&expected), "{name} {kind:?}");
-    assert!(trace.depth() <= plan.depth_bound(), "{name} {kind:?}");
-    assert!(trace.leaves.len() <= keys.len(), "{name} {kind:?}");
+    assert_eq!(bits(&sorted), bits(&expected), "{name} {kind:?}");
+
+    let mut end = 0;
+    let mut copied = 0;
+    let mut leaves = Vec::new();
+    for leaf in finished {
+        assert_eq!(leaf.range.start, end, "{name} {kind:?}");
+        end = leaf.range.end;
+        copied += leaf.range.len() * (leaf.depth % 2);
+        let keys = &sorted[leaf.range];
+        if leaf.reason == LeafReason::NotProfitable && is_overloaded(keys.len()) {
+            // With these settings a split costs at most 2.46 m, and a leaf sort of more than 1,375 keys
+            // at least 10.4 m. A node of that size is thus refused only if the union grid, and so each
+            // group of its cells, leaves at least 3/4 of its keys in one bin.
+            let grid = BlockGrid::union(&Bounds::of(keys), &settings.config);
+            let counts = Histogram::count(&grid, keys).unwrap();
+            let largest = counts.counts().iter().copied().max().unwrap();
+            assert!(largest as usize * 4 >= keys.len() * 3, "{name} {kind:?}");
+        }
+        let copies = keys.chunk_by(|left, right| left.total_order(right).is_eq());
+        leaves.push(SkewLeaf {
+            keys: keys.len(),
+            depth: leaf.depth,
+            reason: leaf.reason,
+            distinct: copies.clone().count(),
+            most_copies: copies.map(<[K]>::len).max().unwrap_or(0),
+        });
+    }
+    assert_eq!(end, keys.len(), "{name} {kind:?}");
+    assert_eq!(stats.copied_keys, copied, "{name} {kind:?}");
+    let trace = Trace {
+        leaves,
+        splits: stats.splits,
+    };
+    assert!(trace.depth() <= MAX_DEPTH, "{name} {kind:?}");
     assert!(trace.splits < trace.leaves.len(), "{name} {kind:?}");
     trace
 }

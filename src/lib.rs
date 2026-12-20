@@ -1,4 +1,5 @@
-//! Sort API of RALPS. Only the reference sort is available. The adaptive method is not implemented.
+//! Sort API of RALPS. Only the reference sort is available. The sequential recursion of
+//! `ralps-core` is not part of this API yet.
 #![forbid(unsafe_code)]
 
 pub use ralps_core::{reference_sort, SortKey};
