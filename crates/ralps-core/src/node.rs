@@ -15,6 +15,9 @@ pub enum LeafReason {
     NoProgress,
     /// Some candidate makes progress, but none has savings above its cost.
     NotProfitable,
+    /// The scratch array and the metadata exceed the memory budget, or the memory is not available, so
+    /// the whole block is one leaf (R14).
+    MemoryBudget,
 }
 
 impl LeafReason {

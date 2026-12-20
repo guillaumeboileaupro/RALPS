@@ -201,6 +201,26 @@ output, and a scratch array of the same length.
 `crates/ralps-core/tests/buffer_ownership.rs` checks this contract with a test recursion that leaves
 sorted leaves in both arrays.
 
+**Memory bounds (R08, R14).** Before the recursion, `MemoryPlan` bounds a block of n keys whose nodes
+have at most c cells. `max_union_cells` gives c = 7(2B-1) for the union grid. A fallback grid can have
+more cells, so its caller must pass its own c.
+
+- The depth is at most D = min(max_depth, n-1), by Lemma 5.
+- The only scratch is one array of n keys, allocated once. Children reuse the positions of their parent.
+- The metadata of a node with k chunks, c cells and b bins is c boundary keys and k c + k b + b + 1
+  counters, offsets and positions of 8 bytes. The model counts contents, not allocator overhead.
+- A depth-first path holds the metadata of at most one node per depth. A child has no more chunks than
+  the root, which has ceil(n/g), so the path holds at most D+1 times the metadata of a root with c cells
+  and c bins.
+- Every size is checked. A size that does not fit in `usize` gives no plan.
+
+`reserve_scratch` allocates the scratch only if the scratch and metadata of the plan fit in the
+`MemoryBudget`. Otherwise, or when the memory is not available, the reason is `MemoryBudget` and the
+block is one leaf, sorted without scratch. A block with at most one key or constant keys needs no
+scratch, so it is checked first. These bounds hold for one depth-first path. Parallel children hold
+several paths at once, which P07 must count. `crates/ralps-core/tests/memory_bounds.rs` checks the sizes
+by hand, the budget limit, and a test recursion that stays within the depth and metadata of its plan.
+
 ## 9. Pseudocode
 
 ```text

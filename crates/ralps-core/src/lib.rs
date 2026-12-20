@@ -6,7 +6,8 @@
 //! offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch
 //! buffers with their final reconciliation, the target load, the uncalibrated cost score of a
 //! split, the partitions of contiguous cells with the choice among them, the quantile and radix
-//! fallback boundaries, and the reasons that make a node a leaf.
+//! fallback boundaries, the reasons that make a node a leaf, and the depth and memory bounds of a
+//! block.
 
 mod bounds;
 mod buffers;
@@ -17,6 +18,7 @@ mod fallback;
 mod grid;
 mod histogram;
 mod key;
+mod memory;
 mod node;
 mod offsets;
 mod oracle;
@@ -32,6 +34,7 @@ pub use fallback::{quantile_candidates, radix_candidates, sample_keys, MAX_DIGIT
 pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
+pub use memory::{max_union_cells, node_metadata_bytes, reserve_scratch, MemoryBudget, MemoryPlan};
 pub use node::{check_node, choose_split, LeafReason};
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
