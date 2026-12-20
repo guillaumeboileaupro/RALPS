@@ -810,13 +810,13 @@ Dependencies: P05; target crates/ralps-core.
 
 Dependencies: P06; target crates/ralps-cpu.
 
-- [ ] P07.1 Create shared Rayon pool
+- [x] P07.1 Create shared Rayon pool
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for create shared rayon pool.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `ec1e7fc` plus the P07.1 changes: the R10 cases of the pool passed in
   `crates/ralps-cpu/tests/cpu_pool.rs` (7 tests) and in one unit test of `pool.rs`. A pool has exactly
@@ -835,15 +835,32 @@ Dependencies: P06; target crates/ralps-cpu.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured. No step of the sort uses the pool yet.
   Applied architecture review, package verification, security and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #48](https://github.com/guillaumeboileaupro/RALPS/pull/48) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P07.2 Implement private histograms
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement private histograms.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement private histograms.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `498b18c` plus the P07.2 changes: the R05 and R10 cases passed in
+  `crates/ralps-cpu/tests/private_histograms.rs` (4 tests) and in one unit test of `count.rs`. The
+  histogram of each chunk is compared with a scan of the stored boundaries, for the six key types, 1, 2,
+  3 and 8 workers and chunks of 64 keys up to the whole node. The histograms then reserve a scatter that
+  sorts the node. Sorted, hot, constant, tiny and empty inputs are covered. A key outside the bounds is
+  an error in the first, middle and last chunks. The unit test shows that four chunks run at the same
+  time on the four workers of the given pool.
+  The tests detected 9 of 10 deliberate errors in a copy of the crate, after a check of the pool in use
+  was added. The other one lets Rayon group the chunks in fewer tasks, which does not change the counts.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (254 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured. The counts are not added in parallel yet (P07.3).
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P07.3 Reduce counts deterministically
   - [ ] Review prerequisite evidence and current implementation.
