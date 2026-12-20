@@ -734,16 +734,19 @@ Dependencies: P05; target crates/ralps-core.
   - [ ] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `768be82` plus the P06.5 changes: the R08, R14 and Lemma 5 cases passed in
-  `crates/ralps-core/tests/memory_bounds.rs` (4 tests). The metadata and plan sizes were computed by hand,
-  and every checked product and sum returns no plan on overflow. A budget admits the plan up to its exact
-  total and refuses one byte less, which makes the block one `MemoryBudget` leaf sorted without scratch.
-  Constant, empty and small blocks need no scratch under a zero budget. A test recursion with the guards,
-  one scratch array and the P05 buffers sorts random keys, a geometric sequence, distinct keys, floats in
-  all seven regions and two adjacent values, within the depth bound and the metadata of one depth-first
-  path. The tests detected 17 deliberate errors in a copy of the crate, after one overflow case was
-  added. The bounds hold for one path; parallel children are left to P07.
+  `crates/ralps-core/tests/memory_bounds.rs` (4 tests). The metadata and plan sizes were computed by
+  hand, and sizes that overflow return no plan. The plan has the key type of its scratch, which two
+  documentation tests check. A budget admits the plan up to its exact total and refuses one byte less,
+  which makes the block one `MemoryBudget` leaf sorted without scratch. Constant, empty and small blocks
+  need no scratch under a zero budget. A test recursion with the guards, one scratch array and the P05
+  buffers sorts random keys, a geometric sequence, distinct keys, floats in all seven regions and two
+  adjacent values, within the depth bound and the metadata of one depth-first path. The metadata of each
+  split node is measured on its structures and compared with the model. The tests detected 25 of 27
+  deliberate errors in a copy of the crate, after missing overflow cases were added. The two others were
+  equivalent to the original code. The bounds hold for one path; parallel children and parallel scatter
+  cursors are left to P07.
   `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
-  without `--all-features`, `cargo test --workspace` (220 tests total),
+  without `--all-features`, `cargo test --workspace` (223 tests total),
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed and memory use were not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.

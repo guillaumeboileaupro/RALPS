@@ -1,13 +1,14 @@
 //! Checks the depth bound, the single scratch array and the metadata bound of a block (METHOD.md,
 //! Section 8, R08, R14, Lemma 5).
 
+use std::mem::{size_of, size_of_val};
 use std::num::NonZeroUsize;
 use std::ops::Range;
 
 use ralps_core::{
     check_node, check_sorted, choose_split, max_union_cells, node_metadata_bytes, reference_sort,
     reserve_scratch, scatter, BlockGrid, Bounds, Buffer, Buffers, CostModel, Histogram, Leaf,
-    LeafReason, MemoryBudget, MemoryPlan, Partition, SortConfig, SortKey, SortParameters,
+    LeafReason, MemoryBudget, MemoryPlan, Partition, Region, SortConfig, SortKey, SortParameters,
     TargetLoad, WorkerOffsets,
 };
 
@@ -21,26 +22,44 @@ fn config(max_depth: usize) -> SortConfig {
     parameters.validate().unwrap()
 }
 
-fn plan<K: SortKey>(keys: usize, config: &SortConfig) -> MemoryPlan {
-    MemoryPlan::new::<K>(keys, config, max_union_cells(config).unwrap()).unwrap()
+fn plan<K: SortKey>(keys: usize, config: &SortConfig) -> MemoryPlan<K> {
+    MemoryPlan::new(keys, config, max_union_cells(config).unwrap()).unwrap()
 }
 
 #[test]
 fn metadata_and_plan_sizes_are_checked() {
-    // 3 boundaries of 4 bytes, and 4 x 3 counters + 4 x 2 offsets + 3 positions of 8 bytes.
-    assert_eq!(node_metadata_bytes::<u32>(3, 2, 4), Some(12 + 8 * 23));
-    assert_eq!(node_metadata_bytes::<f32>(0, 0, 0), Some(8));
-    // Each product and sum can overflow: boundaries, counters, offsets, positions, bytes, total.
+    // 3 boundaries of 4 bytes. Words of 8 bytes: 5 x 3 cell counters, 4 x 2 bin counters, 3 first
+    // cells, 2 bin counts and 3 positions. Ranges of 16 bytes: 4 x 2 for the chunks and 2 cursors.
+    assert_eq!(
+        node_metadata_bytes::<u32>(3, 2, 4),
+        Some(3 * 4 + 31 * 8 + 10 * 16)
+    );
+    assert_eq!(node_metadata_bytes::<f32>(0, 0, 0), Some(16));
     let max = usize::MAX;
-    assert_eq!(node_metadata_bytes::<u64>(max / 4, 1, 0), None);
-    assert_eq!(node_metadata_bytes::<u32>(max / 8, 0, 9), None);
-    assert_eq!(node_metadata_bytes::<u32>(1, max / 2, 3), None);
-    assert_eq!(node_metadata_bytes::<u32>(1, max / 2, 1), None);
-    assert_eq!(node_metadata_bytes::<u32>(0, max, 0), None);
-    assert_eq!(node_metadata_bytes::<u32>(0, max / 4, 0), None);
-    assert!(node_metadata_bytes::<u32>(0, max / 16, 0).is_some());
-    assert!(node_metadata_bytes::<u32>(max / 6, 0, 0).is_some());
-    assert_eq!(node_metadata_bytes::<u32>(max / 6, max / 16, 0), None);
+    assert!(node_metadata_bytes::<u64>(max / 20, 0, 0).is_some());
+    for (cells, bins, chunks) in [
+        (0, 0, max),                   // chunks + 1
+        (0, 0, max - 1),               // chunks + 3
+        (max / 8, 0, 9),               // cell counters
+        (1, max / 2, 3),               // bin counters
+        (max / 2 + 1, max / 6 + 1, 0), // sum of the words
+        (max / 8 + 1, 0, 0),           // bytes of the words
+        (0, max / 1_000, 99),          // bytes of the ranges
+        (0, max / 2_000, 99),          // words and ranges
+        (max / 12, 0, 0),              // boundaries and words
+    ] {
+        let bytes = node_metadata_bytes::<u64>(cells, bins, chunks);
+        assert_eq!(bytes, None, "{cells} {bins} {chunks}");
+    }
+    // Products that would wrap to a small value: cell counters, bytes of the words and of the ranges.
+    for (cells, bins, chunks) in [
+        (max / 8 + 1, 0, 7),
+        (max / 8 - 1, 0, 0),
+        (0, (max / 16 + 1) / 1_024, 1_023),
+    ] {
+        let bytes = node_metadata_bytes::<u32>(cells, bins, chunks);
+        assert_eq!(bytes, None, "{cells} {bins} {chunks}");
+    }
 
     let config = config(8);
     // 2B - 1 = 7 cells in each of the seven regions.
@@ -49,26 +68,27 @@ fn metadata_and_plan_sizes_are_checked() {
     assert_eq!(block.keys(), 1_000);
     assert_eq!(block.depth_bound(), 8);
     assert_eq!(block.scratch_bytes(), 8_000);
-    // 16 chunks of 64 keys: 49 x 8 + 8 x (16 x 49 + 16 x 49 + 50) bytes per node, for 9 depths.
-    assert_eq!(block.metadata_bytes(), 9 * (392 + 8 * 1_618));
-    assert_eq!(block.total_bytes(), 8_000 + 9 * 13_336);
+    // 16 chunks, 49 cells and 49 bins: 49 boundaries, 17 x 49 + 19 x 49 + 2 words and 17 x 49 ranges
+    // per node, for 9 depths.
+    assert_eq!(block.metadata_bytes(), 9 * (392 + 8 * 1_766 + 16 * 833));
+    assert_eq!(block.total_bytes(), 8_000 + 9 * 27_848);
     // Lemma 5 (a): the depth is also at most n - 1.
     assert_eq!(plan::<u64>(3, &config).depth_bound(), 2);
     assert_eq!(plan::<u64>(1, &config).depth_bound(), 0);
     let empty = plan::<u64>(0, &config);
     assert_eq!((empty.depth_bound(), empty.scratch_bytes()), (0, 0));
-    assert_eq!(empty.metadata_bytes(), 392 + 8 * 50);
+    assert_eq!(empty.metadata_bytes(), 392 + 8 * 198 + 16 * 49);
     // The scratch, the metadata of one node, the metadata of the path, and their sum can overflow.
-    assert_eq!(MemoryPlan::new::<u64>(max / 8 + 1, &config, 49), None);
-    assert_eq!(MemoryPlan::new::<u64>(10, &config, max / 16), None);
+    assert_eq!(MemoryPlan::<u64>::new(max / 8 + 1, &config, 49), None);
+    assert_eq!(MemoryPlan::<u64>::new(10, &config, max / 16), None);
     let node = node_metadata_bytes::<u64>(max / 160, max / 160, 1).unwrap();
     assert!(node.checked_mul(10).is_none());
-    assert_eq!(MemoryPlan::new::<u64>(10, &config, max / 160), None);
-    assert!(MemoryPlan::new::<u64>(1, &config, max / 160).is_some());
+    assert_eq!(MemoryPlan::<u64>::new(10, &config, max / 160), None);
+    assert!(MemoryPlan::<u64>::new(1, &config, max / 160).is_some());
     let (keys, root_only) = (max / 16, crate::config(0));
     assert!(keys.checked_mul(8).is_some());
-    assert!(node_metadata_bytes::<u64>(49, 49, keys.div_ceil(64)).is_some());
-    assert_eq!(MemoryPlan::new::<u64>(keys, &root_only, 49), None);
+    assert!(node_metadata_bytes::<u64>(20, 20, keys.div_ceil(64)).is_some());
+    assert_eq!(MemoryPlan::<u64>::new(keys, &root_only, 20), None);
 
     let wide = SortParameters {
         grid_intervals: usize::MAX / 2,
@@ -125,7 +145,7 @@ fn eight_workers() -> CostModel {
 }
 
 /// Test recursion with the guards, the buffers of P05 and one chunk per `chunk_keys` keys. It adds
-/// the metadata of each split node while its children are processed. It is not the recursion of the
+/// the measured metadata of each split node while its children are processed. It is not the recursion of the
 /// crate.
 fn process<K: SortKey>(
     buffers: &mut Buffers<'_, K>,
@@ -165,13 +185,18 @@ fn process<K: SortKey>(
     };
     let (source, target) = buffers.scatter_pair(buffer, range.clone()).unwrap();
     let chunks: Vec<&[K]> = source.chunks(config.chunk_keys()).collect();
-    let rows: Vec<Vec<u64>> = chunks
+    let cell_rows: Vec<Histogram> = chunks
         .iter()
-        .map(|chunk| {
-            partition
-                .group(Histogram::count(&grid, chunk).unwrap().counts())
-                .unwrap()
-        })
+        .map(|chunk| Histogram::count(&grid, chunk).unwrap())
+        .collect();
+    let cell_counts = cell_rows
+        .iter()
+        .cloned()
+        .reduce(|sum, row| sum.merge(&row).unwrap())
+        .unwrap();
+    let rows: Vec<Vec<u64>> = cell_rows
+        .iter()
+        .map(|row| partition.group(row.counts()).unwrap())
         .collect();
     let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
     let offsets = WorkerOffsets::new(partition.bin_count(), &rows, &lengths).unwrap();
@@ -180,7 +205,31 @@ fn process<K: SortKey>(
 
     let cells = grid.cell_count();
     assert!(cells <= max_union_cells(config).unwrap());
-    let metadata = node_metadata_bytes::<K>(cells, partition.bin_count(), chunks.len()).unwrap();
+    // Measure the structures of the node instead of trusting the formula.
+    let bins = partition.bin_count();
+    let interior: usize = Region::ALL
+        .iter()
+        .filter_map(|&region| grid.region(region))
+        .map(|grid| size_of_val(grid.interior()))
+        .sum();
+    let counters = cell_rows.iter().chain([&cell_counts]);
+    let counters: usize = counters.map(|row| size_of_val(row.counts())).sum();
+    let rows: usize = rows.iter().map(|row| size_of_val(&row[..])).sum();
+    let first_cells = (bins + 1) * size_of::<usize>();
+    let chosen = first_cells + size_of_val(partition.counts());
+    let ranges: usize = (0..chunks.len())
+        .flat_map(|chunk| (0..bins).map(move |bin| (chunk, bin)))
+        .map(|(chunk, bin)| size_of_val(&offsets.range(chunk, bin).unwrap()))
+        .sum();
+    let cursors = bins * size_of::<Range<usize>>();
+    let positions = size_of_val(offsets.bins().positions());
+    let metadata = interior + counters + rows + chosen + ranges + cursors + positions;
+    let modeled = node_metadata_bytes::<K>(cells, bins, chunks.len()).unwrap();
+    // The model counts one boundary per cell, and a region has one interior boundary less.
+    assert!(metadata <= modeled);
+    if size_of::<usize>() == 8 {
+        assert_eq!(modeled - metadata, cells * size_of::<K>() - interior);
+    }
     trace.splits += 1;
     trace.live_metadata += metadata;
     trace.peak_metadata = trace.peak_metadata.max(trace.live_metadata);

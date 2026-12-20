@@ -207,19 +207,25 @@ more cells, so its caller must pass its own c.
 
 - The depth is at most D = min(max_depth, n-1), by Lemma 5.
 - The only scratch is one array of n keys, allocated once. Children reuse the positions of their parent.
-- The metadata of a node with k chunks, c cells and b bins is c boundary keys and k c + k b + b + 1
-  counters, offsets and positions of 8 bytes. The model counts contents, not allocator overhead.
+- During its scatter, a node with k chunks, c cells and b bins holds at most c boundary keys,
+  (k+1)c cell counters, k b bin counters, the 2b+1 values of its partition, b+1 bin positions, and
+  (k+1)b ranges of two positions: one per chunk and bin, and the cursors of one chunk. Counters and
+  positions take 8 bytes. Structures of constant size, spare capacity, allocator overhead and the
+  candidates that are not chosen are not counted.
 - A depth-first path holds the metadata of at most one node per depth. A child has no more chunks than
   the root, which has ceil(n/g), so the path holds at most D+1 times the metadata of a root with c cells
   and c bins.
 - Every size is checked. A size that does not fit in `usize` gives no plan.
 
 `reserve_scratch` allocates the scratch only if the scratch and metadata of the plan fit in the
-`MemoryBudget`. Otherwise, or when the memory is not available, the reason is `MemoryBudget` and the
-block is one leaf, sorted without scratch. A block with at most one key or constant keys needs no
-scratch, so it is checked first. These bounds hold for one depth-first path. Parallel children hold
-several paths at once, which P07 must count. `crates/ralps-core/tests/memory_bounds.rs` checks the sizes
-by hand, the budget limit, and a test recursion that stays within the depth and metadata of its plan.
+`MemoryBudget`. The plan has the key type of the scratch, because its sizes depend on it. Otherwise, or
+when the memory is not available, the reason is `MemoryBudget` and the block is one leaf, sorted without
+scratch. A block with at most one key or constant keys needs no scratch, so it is checked first. These
+bounds hold for one depth-first path with a sequential scatter. Parallel children hold several paths at
+once and parallel chunks hold several sets of cursors, which P07 must count.
+`crates/ralps-core/tests/memory_bounds.rs` checks the sizes by hand and the budget limit. Its test
+recursion measures the structures of each split node, compares them with the model, and stays within the
+depth and metadata of its plan.
 
 ## 9. Pseudocode
 
