@@ -40,5 +40,8 @@ pub use node::{check_node, choose_split, LeafReason};
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
 pub use partition::{choose_partition, Partition};
-pub use recursion::{sort_block, BlockLeaf, BlockSettings, BlockStats, Fallback};
+pub use recursion::{
+    open_block, sort_block, sort_single_leaf, BlockLeaf, BlockNode, BlockSettings, BlockStats,
+    Fallback, NodeSteps, Sequential,
+};
 pub use scatter::scatter;

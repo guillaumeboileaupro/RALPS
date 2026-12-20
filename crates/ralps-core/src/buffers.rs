@@ -80,6 +80,22 @@ impl<'a, K: Copy> Buffers<'a, K> {
         self.primary.is_empty()
     }
 
+    /// Cut both arrays at the same position, so that two threads can each own a part. `None` when the
+    /// block has fewer than `keys` keys.
+    pub fn split_at(self, keys: usize) -> Option<(Self, Self)> {
+        if keys > self.len() {
+            return None;
+        }
+        let (primary, primary_rest) = self.primary.split_at_mut(keys);
+        let (scratch, scratch_rest) = self.scratch.split_at_mut(keys);
+        let first = Self { primary, scratch };
+        let second = Self {
+            primary: primary_rest,
+            scratch: scratch_rest,
+        };
+        Some((first, second))
+    }
+
     /// Keys of one range in one buffer, for example to sort a leaf. `None` when the range is not
     /// inside the block.
     pub fn keys_mut(&mut self, buffer: Buffer, range: Range<usize>) -> Option<&mut [K]> {

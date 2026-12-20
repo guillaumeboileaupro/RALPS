@@ -863,13 +863,13 @@ Dependencies: P06; target crates/ralps-cpu.
   [PR #49](https://github.com/guillaumeboileaupro/RALPS/pull/49) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P07.3 Reduce counts deterministically
+- [x] P07.3 Reduce counts deterministically
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for reduce counts deterministically.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `012a203` plus the P07.3 changes: the R05 and R10 cases passed in
   `crates/ralps-cpu/tests/reduced_counts.rs` (3 tests) and in one unit test of `reduce.rs`. The sums are
@@ -885,15 +885,34 @@ Dependencies: P06; target crates/ralps-cpu.
   with Rust and Cargo 1.98.0. Speed was not measured. Each task adds the chunks one after the other, so
   the span is linear in their number, unlike the reduction that Lemma 10 assumes.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #50](https://github.com/guillaumeboileaupro/RALPS/pull/50) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P07.4 Schedule independent leaves
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for schedule independent leaves.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for schedule independent leaves.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `a897e83` plus the P07.4 changes: the R07, R10 and R14 cases passed in
+  `crates/ralps-cpu/tests/parallel_recursion.rs` (7 tests), in four unit tests of `schedule.rs` and in two
+  new tests of `ralps-core`. The sorted keys are checked by the oracle, and the leaves and totals are those
+  of the sequential recursion, for 1, 2, 3 and 8 workers, the six key types, and clustered, hot, sorted and
+  reversed inputs, with and without the fallback grids. Large leaves finish in both arrays. The budget decides
+  at the exact limit of `block_plan`. Leaves run at the same time on the four workers of the given pool, a
+  panic of the callback reaches the caller, and concurrent blocks share one pool.
+  The core recursion was divided into reusable nodes and steps, and its earlier tests still pass.
+  The tests detected 29 of 30 deliberate errors in a copy of the crates, after four missing cases were
+  added. The other one starts a block of exactly the limit as one task by another path, with the same result.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (271 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed and real memory were not measured. Large nodes are split one after the
+  other and their scatter is sequential, so Lemma 10 does not describe this recursion yet.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P07.5 Audit disjoint writes
   - [ ] Review prerequisite evidence and current implementation.
