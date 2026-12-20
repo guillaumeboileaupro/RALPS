@@ -510,6 +510,12 @@ behavior or parallel execution.
 
 ## 12. CPU and GPU
 
+**Private histograms (R05, R10).** A node is cut into chunks of g keys, and the size of a chunk does not
+depend on the number of workers. Each chunk is one task with its own counters, so no counter is shared.
+The k histograms are kept in chunk order for the offsets of Section 6, and they use k c counters for c
+cells, as in the memory bounds of Section 8. `crates/ralps-cpu/tests/private_histograms.rs` compares them
+with a direct count for 1, 2, 3 and 8 workers.
+
 CPU: Rust, Rayon, private histograms, deterministic reduction, checked offsets, SIMD only after scalar equivalence. Measure cache and NUMA effects.
 
 GPU: CUDA, block-private histograms, scans, coalesced scatter, device-resident recursion or host metadata scheduling. Compare both approaches. Hybrid routing includes launch, synchronization, PCIe, residency and scratch capacity. Never assume GPU is faster solely from nominal bandwidth.
