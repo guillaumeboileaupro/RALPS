@@ -516,6 +516,16 @@ The k histograms are kept in chunk order for the offsets of Section 6, and they 
 cells, as in the memory bounds of Section 8. `crates/ralps-cpu/tests/private_histograms.rs` compares them
 with a direct count for 1, 2, 3 and 8 workers.
 
+**Reduction (R05, R10).** The counts of a node are the sums of the k histograms, cell by cell. Each task
+owns a range of 128 cells and adds this range of every histogram, so the workers write disjoint parts of
+one array of c counters. These are the c remaining cell counters of Section 8. Integer sums do not depend
+on their order, so the result is the same for every schedule. The lengths are checked before any
+addition. After that, the only possible error is an overflow, which occurs exactly when the true sum of
+a cell does not fit in 64 bits. A task adds k rows one after the other, so the span of this step is
+O(k) for a fixed range, and not the O(log n) that Lemma 10 assumes for the reduction. The lemma therefore
+does not apply to this step as it is written. `crates/ralps-cpu/tests/reduced_counts.rs` checks the sums
+in 128 bits and the errors for every order of the rows.
+
 CPU: Rust, Rayon, private histograms, deterministic reduction, checked offsets, SIMD only after scalar equivalence. Measure cache and NUMA effects.
 
 GPU: CUDA, block-private histograms, scans, coalesced scatter, device-resident recursion or host metadata scheduling. Compare both approaches. Hybrid routing includes launch, synchronization, PCIe, residency and scratch capacity. Never assume GPU is faster solely from nominal bandwidth.
