@@ -811,12 +811,31 @@ Dependencies: P05; target crates/ralps-core.
 Dependencies: P06; target crates/ralps-cpu.
 
 - [ ] P07.1 Create shared Rayon pool
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for create shared rayon pool.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for create shared rayon pool.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `ec1e7fc` plus the P07.1 changes: the R10 cases of the pool passed in
+  `crates/ralps-cpu/tests/cpu_pool.rs` (7 tests) and in one unit test of `pool.rs`. A pool has exactly
+  the requested workers, also when `RAYON_NUM_THREADS` is set. Nested and concurrent calls stay on the
+  same workers, a panic reaches the caller without breaking the pool, and concurrent first calls start
+  the shared pool once. Too many workers and threads that cannot start return a typed error.
+  Rayon 1.12.0 is the first external dependency. It brings rayon-core 1.13.0, crossbeam-deque 0.8.8,
+  crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23 and either 1.19.0. All come from crates.io with
+  checksums and are MIT or Apache-2.0. They contain unsafe code, which was counted but not audited.
+  `cargo audit` reported no advisory. A test rejects any external package that is not in this list.
+  In a copy of the crate, 10 of 11 deliberate errors failed the tests. The other one adds the calling
+  thread to the pool, and it blocks them until a timeout. Removing the limit of workers was not tried,
+  because it would start about 65,000 threads.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (249 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured. No step of the sort uses the pool yet.
+  Applied architecture review, package verification, security and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P07.2 Implement private histograms
   - [ ] Review prerequisite evidence and current implementation.

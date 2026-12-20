@@ -13,17 +13,18 @@
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
 the region bounds, the union of both grids, its exact histogram, both marginals and the output offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch buffers, the target load, the uncalibrated cost score of a split, the partitions of contiguous cells, the quantile and radix fallback boundaries, the leaf reasons of a node, the depth and memory bounds of a block and the sequential recursion of a block. `ralps-bench` contains the seeded uniform,
 log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates, constant and cluster
-generators. Keys can be arranged in ascending or descending order, hashed and recorded in a manifest. `ralps-cpu` and `ralps-gpu` have no implementation yet. `ralps` exposes only the reference sort.
+generators. Keys can be arranged in ascending or descending order, hashed and recorded in a manifest. `ralps-cpu` contains only its pool of worker threads, and `ralps-gpu` has no implementation yet. `ralps` exposes only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
 - `ralps-core` has no dependencies.
+- Only `ralps-cpu` depends directly on an external package, which is Rayon. The test lists every reviewed external package, including the indirect ones.
 - `ralps-cpu` and `ralps-gpu` depend on `ralps-core` and never on each other.
 - `ralps` includes `ralps-gpu` only with the `gpu` feature. The default build does not contain it.
 - Commands run at the root skip `ralps-gpu`. Use `--workspace` to check every crate.
 - No production crate depends on `ralps-bench`.
 
-All crates forbid unsafe code. A crate that later needs it must change this rule in a reviewed task.
+All crates of the workspace forbid unsafe code. Rayon and the packages it uses contain unsafe code. A crate that later needs it must change this rule in a reviewed task.
 
 ```mermaid
 flowchart TD
@@ -81,7 +82,7 @@ because the leaf sort handles it. Device errors will be added with the GPU backe
 Reject invalid configuration and overflow. Fall back on no progress, small blocks, depth or cost limits. Device failure must not silently return partial output. Preserve original input until a successful result can be committed or document destructive API semantics explicitly.
 
 ## Concurrency
-One shared Rayon pool; avoid nested oversubscription. Private histograms and prefix offsets reserve disjoint write regions. Work stealing schedules independent children. GPU kernels synchronize before host reads. No unsafe optimization before scalar oracle and ownership review.
+One shared Rayon pool; avoid nested oversubscription. `CpuPool` owns the workers of the CPU backend. `CpuPool::new` starts exactly the requested number of workers, and `CpuPool::shared` starts one pool per process on its first call. `CpuPool::run` runs a task on the workers, and nested or concurrent calls add no thread. A number of workers above the limit of Rayon, or threads that cannot start, return a `PoolError`. The pool is separate from the global pool of Rayon, so a program that uses both can have more busy threads than processors. Private histograms and prefix offsets reserve disjoint write regions. Work stealing schedules independent children. GPU kernels synchronize before host reads. No unsafe optimization before scalar oracle and ownership review.
 
 ## Memory
 Account for input, scratch, histograms, boundaries, offsets, recursion metadata and device staging. Check all size arithmetic. Bound depth and total scratch. Ping-pong ownership must reconcile into final output.
@@ -90,4 +91,4 @@ Account for input, scratch, histograms, boundaries, offsets, recursion metadata 
 Record fallback reasons, per-level occupancy, maximum task size, CV, phase durations and actual workers. Benchmark telemetry is optional in production but mandatory in experimental runs.
 
 ## Deployment
-CPU build must work without CUDA. GPU feature and toolchain are optional. Exact dependencies and MSRV remain to be selected and verified in P02/P09.
+CPU build must work without CUDA. GPU feature and toolchain are optional. The CPU backend uses Rayon 1.12.0, which requires Rust 1.80 or later. The minimum Rust version of the workspace is not verified. The GPU dependencies remain to be selected in P09.
