@@ -700,13 +700,13 @@ Dependencies: P05; target crates/ralps-core.
   [PR #42](https://github.com/guillaumeboileaupro/RALPS/pull/42) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P06.4 Guard no progress and constant keys
+- [x] P06.4 Guard no progress and constant keys
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for guard no progress and constant keys.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `aea8062` plus the P06.4 changes: the R08 and Lemma 5 and 6 cases passed in
   `crates/ralps-core/tests/progress_guards.rs` (6 tests). They check the order of the leaf reasons, that
@@ -722,15 +722,35 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #43](https://github.com/guillaumeboileaupro/RALPS/pull/43) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P06.5 Bound depth and scratch
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for bound depth and scratch.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for bound depth and scratch.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `768be82` plus the P06.5 changes: the R08, R14 and Lemma 5 cases passed in
+  `crates/ralps-core/tests/memory_bounds.rs` (4 tests). The metadata and plan sizes were computed by
+  hand, and sizes that overflow return no plan. The plan has the key type of its scratch, which two
+  documentation tests check. A budget admits the plan up to its exact total and refuses one byte less,
+  which makes the block one `MemoryBudget` leaf sorted without scratch. Constant, empty and small blocks
+  need no scratch under a zero budget. A test recursion with the guards, one scratch array and the P05
+  buffers sorts random keys, a geometric sequence, distinct keys, floats in all seven regions and two
+  adjacent values, within the depth bound and the metadata of one depth-first path. The metadata of each
+  split node is measured on its structures and compared with the model. The tests detected 25 of 27
+  deliberate errors in a copy of the crate, after missing overflow cases were added. The two others were
+  equivalent to the original code. The bounds hold for one path; parallel children and parallel scatter
+  cursors are left to P07.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (223 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed and memory use were not measured.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P06.6 Test adversarial skew
   - [ ] Review prerequisite evidence and current implementation.
