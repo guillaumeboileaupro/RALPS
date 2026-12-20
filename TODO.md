@@ -838,13 +838,13 @@ Dependencies: P06; target crates/ralps-cpu.
   [PR #48](https://github.com/guillaumeboileaupro/RALPS/pull/48) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P07.2 Implement private histograms
+- [x] P07.2 Implement private histograms
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement private histograms.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `498b18c` plus the P07.2 changes: the R05 and R10 cases passed in
   `crates/ralps-cpu/tests/private_histograms.rs` (4 tests) and in one unit test of `count.rs`. The
@@ -860,15 +860,32 @@ Dependencies: P06; target crates/ralps-cpu.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured. The counts are not added in parallel yet (P07.3).
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #49](https://github.com/guillaumeboileaupro/RALPS/pull/49) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P07.3 Reduce counts deterministically
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for reduce counts deterministically.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for reduce counts deterministically.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `012a203` plus the P07.3 changes: the R05 and R10 cases passed in
+  `crates/ralps-cpu/tests/reduced_counts.rs` (3 tests) and in one unit test of `reduce.rs`. The sums are
+  compared with sums in 128 bits for 0 to 17 chunks, 0 to 5,000 cells and 1, 2, 3 and 8 workers. The sum
+  of the private histograms is the histogram of the whole node, in any order of the chunks. The largest
+  64-bit sum is accepted and one more key is an error. A row of another length is the same error wherever
+  it is, also with an overflow. The unit test shows that four ranges of cells are added at the same time
+  by the four workers of the given pool.
+  The tests detected 11 of 11 deliberate errors in a copy of the crate.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (258 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured. Each task adds the chunks one after the other, so
+  the span is linear in their number, unlike the reduction that Lemma 10 assumes.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P07.4 Schedule independent leaves
   - [ ] Review prerequisite evidence and current implementation.
