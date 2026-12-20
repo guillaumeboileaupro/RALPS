@@ -754,13 +754,13 @@ Dependencies: P05; target crates/ralps-core.
   phase-order checks passed. The Codex review found that the plan was not tied to its key type and that
   the metadata was undercounted. Both were fixed, and the next review had no findings. CUDA was not run.
 
-- [ ] P06.6 Test adversarial skew
+- [x] P06.6 Test adversarial skew
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test adversarial skew.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `8e4a5d0` plus the P06.6 changes: the R07, R08 and R14 cases passed in
   `crates/ralps-bench/tests/recursion_skew.rs` (7 tests). This file is in `ralps-bench` because the core
@@ -776,6 +776,32 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed was not measured. The recursion is a sequential test driver. No crate
   has a production recursion yet.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  [PR #45](https://github.com/guillaumeboileaupro/RALPS/pull/45) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
+
+- [ ] P06.7 Assemble the sequential recursion
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for assemble the sequential recursion.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+  This task was added after P06.6, because the recursion existed only in tests and no P07 task covers it.
+  Local evidence on baseline `d76be18` plus the P06.7 changes: the R07, R08 and R14 cases passed in
+  `crates/ralps-core/tests/block_recursion.rs` (8 tests), in two unit tests of `recursion.rs` and in
+  `crates/ralps-bench/tests/recursion_skew.rs` (7 tests), which now runs `sort_block` instead of a test
+  recursion. Every sequence of up to 6 keys over 5 values is sorted for i32 and f32, and 20,000 random
+  bit patterns for each of the six key types. The leaves cover the block once in position order, the
+  chunk size does not change the recursion, and the budget decides at its exact limit between the
+  recursion and one leaf. The fallback grids are counted only when a child stays overloaded. The tests
+  detected 22 of 23 deliberate errors in a copy of the crates, after four missing cases were added. The
+  other one removes a final check that cannot fail while the offsets cover the block.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (240 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed and memory use were not measured, and the score is not calibrated.
   Applied architecture review, numeric correctness and definition-of-done procedures.
   PR review and CI evidence are pending. CUDA was not run.
 

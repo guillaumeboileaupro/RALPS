@@ -104,6 +104,22 @@ impl<'a, K: Copy> Buffers<'a, K> {
         })
     }
 
+    /// Make sure that the keys of a finished leaf, held by `buffer`, are in the primary array. Return the
+    /// number of copied keys, which is 0 for a leaf in the primary array, or `None` when the range is not
+    /// inside the block.
+    ///
+    /// A leaf owns the same positions in both arrays, so the copy overwrites no other node.
+    pub fn publish(&mut self, buffer: Buffer, range: Range<usize>) -> Option<usize> {
+        let (keys, target) = self.scatter_pair(buffer, range)?;
+        match buffer {
+            Buffer::Primary => Some(0),
+            Buffer::Scratch => {
+                target.copy_from_slice(keys);
+                Some(keys.len())
+            }
+        }
+    }
+
     /// Copy every leaf held by the scratch array to the same positions of the primary array, and return
     /// the number of copied keys. This is R in Lemma 8: each key is copied at most once.
     ///

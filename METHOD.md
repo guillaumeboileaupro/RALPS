@@ -122,6 +122,9 @@ like any other candidates: each goes to its region, where it is clipped, sorted 
   key with its digit value, so for positive normal floats the cells are those of Lemma 11.
 - The new grid must be counted exactly over all keys before a scatter. The sample only chooses
   boundaries. The counted grid then competes with the other candidates under the score.
+- The fallback grids cost two more counting passes. They are counted only if the best group of union
+  cells leaves a child above the overload limit of the whole block, or if the split is refused and the
+  node itself is above this limit.
 
 `crates/ralps-core/tests/fallback_grids.rs` checks the counts against the sorted keys, and a cluster
 that the union grid leaves in one cell.
@@ -192,8 +195,11 @@ above the overload limit of the root can remain, and it is one sequential sort (
 - Nested clusters lose only a part of their keys at each level, so the grids alone can reach the depth
   limit before the cluster is small.
 
-`crates/ralps-bench/tests/recursion_skew.rs` reproduces each cause with a complete test recursion. It
-also checks that smooth distributions leave no overloaded leaf to sort.
+`crates/ralps-bench/tests/recursion_skew.rs` reproduces each cause with `sort_block`. It also checks that smooth distributions leave no overloaded leaf to sort.
+
+`sort_block` in `crates/ralps-core/src/recursion.rs` is the sequential recursion of this section. It
+visits the children in position order on the calling thread. `crates/ralps-core/tests/block_recursion.rs`
+checks every sequence of up to 6 keys over 5 values, the six key types, the leaf reasons and the budget.
 
 Independent leaves are scheduled through work stealing. Large children can themselves use parallel profiling and scatter. Avoid nested oversubscription. A worker need not own a fixed numeric interval for the entire execution.
 
@@ -212,6 +218,11 @@ output, and a scratch array of the same length.
 - At the end, the leaves must be in position order and cover the block exactly once. Otherwise nothing
   is copied and the result is an internal error. Each leaf in the scratch array is copied once to the
   same positions of the primary array. The number of copied keys is R in Lemma 8.
+- The sequential recursion finishes its leaves in position order, so it copies each scratch leaf as soon
+  as it is sorted and keeps only the end of the finished part. A leaf that does not start there, or a
+  finished part that does not reach the end of the block, is an internal error. A list of leaves could
+  need memory proportional to n, which the plan does not count. After an internal error, the contents
+  of the primary array are not specified.
 
 `crates/ralps-core/tests/buffer_ownership.rs` checks this contract with a test recursion that leaves
 sorted leaves in both arrays.
@@ -407,7 +418,7 @@ the multiset, the children are sorted by induction, and Lemma 4 shows that their
 sorted. Reconciliation copies each child to its own range. QED.
 
 `tests/recursion_termination_contract.rs` checks Lemmas 5 to 7 with a sequential reference recursion.
-It does not verify a scheduler or the production recursion.
+It does not verify a scheduler. The sequential recursion of the core is checked by its own tests (Section 7).
 
 ## 11. Complexity and physical limits
 

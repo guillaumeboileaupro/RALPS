@@ -45,7 +45,7 @@ Test whether adaptive profiling reduces imbalance sufficiently to compensate for
 - [Analytical experiments](experiments/README.md)
 
 ## Current status
-The method is specified and its lemmas have reference tests. The workspace crates exist, but the adaptive engine is not implemented. The only sort available is the Rust reference sort.
+The method is specified and its lemmas have reference tests. `ralps-core` contains a sequential recursion of the method. Its score is not calibrated and its speed is not measured. The parallel CPU and GPU engines are not implemented. The public API only offers the Rust reference sort.
 
 ```text
 cargo test --all
