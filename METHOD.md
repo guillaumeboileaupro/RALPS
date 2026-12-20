@@ -180,6 +180,21 @@ leaf sort. The score cannot see that a constant child costs nothing to sort, so 
 one key with a few other keys in a leaf that is sorted. `crates/ralps-core/tests/progress_guards.rs`
 checks these rules and Lemma 5 with a test recursion on adversarial inputs.
 
+**Skew limits (R07, R08).** The output is sorted for every input, but balance is not guaranteed. A leaf
+above the overload limit of the root can remain, and it is one sequential sort (Lemma 10). The causes are:
+
+- Two adjacent keys, such as 7 and 8, have no boundary between them (Lemma 6).
+- One key has most of the copies in a node. A split would isolate them in a constant child that is free,
+  but the score counts this child as a leaf sort and refuses the split.
+- A few keys far from a dense cluster leave the cluster in one cell of both grids. The quantile grid
+  splits it, because it follows the keys. The sample positions are fixed, so keys chosen at these
+  positions defeat it, and the node is then one leaf.
+- Nested clusters lose only a part of their keys at each level, so the grids alone can reach the depth
+  limit before the cluster is small.
+
+`crates/ralps-bench/tests/recursion_skew.rs` reproduces each cause with a complete test recursion. It
+also checks that smooth distributions leave no overloaded leaf to sort.
+
 Independent leaves are scheduled through work stealing. Large children can themselves use parallel profiling and scatter. Avoid nested oversubscription. A worker need not own a fixed numeric interval for the entire execution.
 
 ## 8. Output and buffer ownership
