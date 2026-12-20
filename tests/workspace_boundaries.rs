@@ -46,6 +46,26 @@ fn core_has_no_dependencies() {
     );
 }
 
+/// A new external package must be reviewed before it is added here (AGENTS.md).
+#[test]
+fn external_packages_are_the_reviewed_ones() {
+    let external: BTreeSet<String> = selected_packages(&["--workspace", "--all-features"])
+        .into_iter()
+        .filter(|name| !name.starts_with("ralps"))
+        .collect();
+    let reviewed = [
+        "crossbeam-deque",
+        "crossbeam-epoch",
+        "crossbeam-utils",
+        "either",
+        "rayon",
+        "rayon-core",
+    ];
+    assert_eq!(external, workspace_names(&reviewed));
+    let gpu = dependencies("ralps-gpu", &["--all-features"]);
+    assert_eq!(gpu, workspace_names(&["ralps-core"]));
+}
+
 #[test]
 fn backends_depend_on_core_but_not_on_each_other() {
     for backend in ["ralps-cpu", "ralps-gpu"] {
@@ -75,6 +95,10 @@ fn production_crates_do_not_depend_on_the_benchmarks() {
 #[test]
 fn default_root_commands_select_every_crate_except_the_gpu_backend() {
     let expected = ["ralps", "ralps-bench", "ralps-core", "ralps-cpu"];
-    assert_eq!(selected_packages(&[]), workspace_names(&expected));
+    let selected: BTreeSet<String> = selected_packages(&[])
+        .into_iter()
+        .filter(|name| name.starts_with("ralps"))
+        .collect();
+    assert_eq!(selected, workspace_names(&expected));
     assert!(selected_packages(&["--workspace"]).contains("ralps-gpu"));
 }
