@@ -725,13 +725,13 @@ Dependencies: P05; target crates/ralps-core.
   [PR #43](https://github.com/guillaumeboileaupro/RALPS/pull/43) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P06.5 Bound depth and scratch
+- [x] P06.5 Bound depth and scratch
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for bound depth and scratch.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `768be82` plus the P06.5 changes: the R08, R14 and Lemma 5 cases passed in
   `crates/ralps-core/tests/memory_bounds.rs` (4 tests). The metadata and plan sizes were computed by
@@ -750,15 +750,34 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed and memory use were not measured.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #44](https://github.com/guillaumeboileaupro/RALPS/pull/44) is merged. The source-layout, tests and
+  phase-order checks passed. The Codex review found that the plan was not tied to its key type and that
+  the metadata was undercounted. Both were fixed, and the next review had no findings. CUDA was not run.
 
 - [ ] P06.6 Test adversarial skew
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for test adversarial skew.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for test adversarial skew.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `8e4a5d0` plus the P06.6 changes: the R07, R08 and R14 cases passed in
+  `crates/ralps-bench/tests/recursion_skew.rs` (7 tests). This file is in `ralps-bench` because the core
+  must not depend on the generators. The contract is in METHOD.md Section 7, and the core code did not
+  change. A complete test recursion sorts every input of 40,000 keys with and without the quantile and
+  radix grids, and its output has the bits of the reference sort. Smooth distributions leave no
+  overloaded leaf to sort. With hot keys, every such leaf holds two adjacent keys or mostly copies of
+  one key. One outlier among identical keys, a cluster hidden from the sample and nested clusters at the
+  depth limit also leave an overloaded leaf. These are limits of balance, not of correctness. The tests
+  detected 13 of 13 deliberate errors in a copy of the core.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (230 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed was not measured. The recursion is a sequential test driver. No crate
+  has a production recursion yet.
+  Applied architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P07 - CPU
 
