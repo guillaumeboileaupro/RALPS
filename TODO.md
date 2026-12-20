@@ -780,13 +780,13 @@ Dependencies: P05; target crates/ralps-core.
   [PR #45](https://github.com/guillaumeboileaupro/RALPS/pull/45) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P06.7 Assemble the sequential recursion
+- [x] P06.7 Assemble the sequential recursion
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for assemble the sequential recursion.
   - [x] Implement or document the contract in crates/ralps-core.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   This task was added after P06.6, because the recursion existed only in tests and no P07 task covers it.
   Local evidence on baseline `d76be18` plus the P06.7 changes: the R07, R08 and R14 cases passed in
@@ -803,7 +803,8 @@ Dependencies: P05; target crates/ralps-core.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Speed and memory use were not measured, and the score is not calibrated.
   Applied architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #46](https://github.com/guillaumeboileaupro/RALPS/pull/46) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 ## P07 - CPU
 
