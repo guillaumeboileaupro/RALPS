@@ -944,13 +944,13 @@ Dependencies: P06; target crates/ralps-cpu.
   [PR #52](https://github.com/guillaumeboileaupro/RALPS/pull/52) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P07.6 Measure worker scaling
+- [x] P07.6 Measure worker scaling
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for measure worker scaling.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `16207e3` plus the P07.6 changes: the program `worker_scaling` and the module
   `scaling.rs` are in `crates/ralps-bench`, because no production crate may depend on the generators. The code
@@ -971,7 +971,8 @@ Dependencies: P06; target crates/ralps-cpu.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. Parallel baselines, cache misses, bandwidth and peak memory were not measured.
   Applied benchmark protocol, architecture review, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #53](https://github.com/guillaumeboileaupro/RALPS/pull/53) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 ## P08 - SIMD
 
