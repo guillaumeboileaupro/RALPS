@@ -23,6 +23,32 @@ pub fn scatter<K: Copy>(
     bin_of: impl Fn(K) -> Result<usize, ContractViolation>,
     output: &mut [K],
 ) -> Result<(), ContractViolation> {
+    check_scatter(chunks, offsets, output)?;
+    for (worker, chunk) in chunks.iter().enumerate() {
+        let mut cursors = offsets.worker_ranges(worker).to_vec();
+        for &key in chunk.iter() {
+            let bin = bin_of(key)?;
+            let position = cursors
+                .get_mut(bin)
+                .and_then(Iterator::next)
+                .ok_or(ContractViolation::RangeExhausted { worker, bin })?;
+            output[position] = key;
+        }
+        // Each chunk has as many keys as its ranges hold, and no cursor passed the end of its range.
+        // Every cursor is therefore at the end of its range.
+    }
+    Ok(())
+}
+
+/// The checks of [`scatter`] before any write, for a backend that has its own scatter.
+///
+/// The result is [`ContractViolation::CountMismatch`] when the chunks do not have the lengths counted for
+/// `offsets`, and then [`ContractViolation::OutputTooSmall`] when the output is shorter than the keys.
+pub fn check_scatter<K>(
+    chunks: &[&[K]],
+    offsets: &WorkerOffsets,
+    output: &[K],
+) -> Result<(), ContractViolation> {
     if chunks.len() != offsets.worker_count() {
         return Err(ContractViolation::CountMismatch);
     }
@@ -40,19 +66,6 @@ pub fn scatter<K: Copy>(
     let key_count = offsets.bins().positions().last().copied().unwrap_or(0);
     if output.len() < key_count {
         return Err(ContractViolation::OutputTooSmall);
-    }
-    for (worker, chunk) in chunks.iter().enumerate() {
-        let mut cursors = offsets.worker_ranges(worker).to_vec();
-        for &key in chunk.iter() {
-            let bin = bin_of(key)?;
-            let position = cursors
-                .get_mut(bin)
-                .and_then(Iterator::next)
-                .ok_or(ContractViolation::RangeExhausted { worker, bin })?;
-            output[position] = key;
-        }
-        // Each chunk has as many keys as its ranges hold, and no cursor passed the end of its range.
-        // Every cursor is therefore at the end of its range.
     }
     Ok(())
 }
