@@ -8,6 +8,8 @@
 //! SHA-256 and the line that records them in a manifest.
 //!
 //! [`measure`] times the sorts of one input. The program `worker_scaling` uses it and writes the raw times.
+//! [`time_recursion`] and [`time_kernels`] time the parts of the recursion on one thread, for the program
+//! `scalar_profile`.
 
 mod error;
 mod input;
@@ -16,6 +18,7 @@ mod math;
 mod mixture;
 mod normal;
 mod order;
+mod profile;
 mod random;
 mod scaling;
 mod sha256;
@@ -28,6 +31,7 @@ pub use key::GeneratedKey;
 pub use mixture::{clusters, constant, duplicates, multimodal, Mode};
 pub use normal::{log_normal, normal};
 pub use order::{ascending, descending};
+pub use profile::{time_kernels, time_recursion, Kernels, RecursionProfile};
 pub use scaling::{
     measure, quartiles, time_root_split, Measurement, RootSplit, ScalingError, Sorter,
 };

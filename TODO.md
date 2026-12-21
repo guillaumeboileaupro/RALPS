@@ -979,12 +979,30 @@ Dependencies: P06; target crates/ralps-cpu.
 Dependencies: P07; target crates/ralps-cpu.
 
 - [ ] P08.1 Profile scalar path
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for profile scalar path.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for profile scalar path.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `70a8f96` plus the P08.1 changes: the program `scalar_profile` and the module
+  `profile.rs` are in `crates/ralps-bench`, like the scaling measurements. The code of the sort did not change.
+  `crates/ralps-bench/tests/recursion_profile.rs` (2 tests) checks that the profiled recursion has the splits
+  and leaves of `sort_block`, that its parts do not overlap, and the parts of one split.
+  The raw times are in `docs/validation/p08-1-profile-1m.jsonl` and `p08-1-profile-10m.jsonl`, and the
+  report is `docs/research/15-scalar-profile.md`. The count and the scatter take 76% to 86% of the time.
+  Finding the bin of a known cell costs as much as finding the cell, and the second level of the recursion
+  costs more than it saves. The score divides the cost of small nodes by workers that do not process them.
+  The tests detected 10 of 10 deliberate errors in a copy of the crates.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (284 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Branch and cache misses were not measured, because the system
+  does not allow `perf`.
+  P08.6 was added to the plan, because no task covered the correction of the score for small nodes.
+  Applied benchmark protocol, architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P08.2 Detect ISA at runtime
   - [ ] Review prerequisite evidence and current implementation.
@@ -1014,6 +1032,14 @@ Dependencies: P07; target crates/ralps-cpu.
   - [ ] Review prerequisite evidence and current implementation.
   - [ ] Specify input/output contract and failure behavior for measure cache numa and bandwidth.
   - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P08.6 Score small nodes with their real workers (before P08.5)
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the workers of each node in the score.
+  - [ ] Implement or document the contract in crates/ralps-core and crates/ralps-cpu.
   - [ ] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.

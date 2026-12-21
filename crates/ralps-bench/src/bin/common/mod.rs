@@ -1,0 +1,180 @@
+//! Inputs, settings and description of the machine that the measurement programs share.
+
+use std::error::Error;
+use std::fs;
+use std::num::NonZeroUsize;
+use std::process::Command;
+
+use ralps_bench::{Distribution, Order};
+use ralps_core::{BlockSettings, CostModel, Fallback, MemoryBudget, SortParameters};
+
+pub const WARMUPS: usize = 3;
+pub const REPETITIONS: usize = 10;
+pub const SEED: u64 = 42;
+/// Paths of the code that is measured.
+const SORT_CODE: [&str; 4] = [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/ralps-core",
+    "crates/ralps-cpu",
+];
+
+pub fn inputs() -> [(&'static str, Distribution<u64>, Order); 6] {
+    let uniform = || Distribution::Uniform {
+        low: 0,
+        high: u64::MAX,
+    };
+    let cluster = 1 << 40;
+    [
+        ("uniform", uniform(), Order::Generated),
+        (
+            "log-uniform",
+            Distribution::LogUniform {
+                low: 1,
+                high: u64::MAX,
+            },
+            Order::Generated,
+        ),
+        (
+            "zipf",
+            Distribution::Zipf {
+                ranks: 1_000_000,
+                exponent: 1.0,
+            },
+            Order::Generated,
+        ),
+        // Three narrow ranges, far from each other.
+        (
+            "clusters",
+            Distribution::Clusters {
+                ranges: vec![
+                    (0, 1_000),
+                    (cluster, cluster + 1_000_000),
+                    (u64::MAX - 1_000, u64::MAX),
+                ],
+            },
+            Order::Generated,
+        ),
+        (
+            "constant",
+            Distribution::Constant { key: 7 },
+            Order::Generated,
+        ),
+        ("sorted", uniform(), Order::Ascending),
+    ]
+}
+
+/// The same settings for every number of workers, so that every sorter does the same recursion.
+pub fn settings(processors: NonZeroUsize) -> Result<BlockSettings, Box<dyn Error>> {
+    Ok(BlockSettings {
+        config: SortParameters::default().validate()?,
+        model: CostModel {
+            workers: processors,
+            ..CostModel::default()
+        },
+        overdecomposition: NonZeroUsize::new(4).unwrap_or(NonZeroUsize::MIN),
+        tolerance_percent: 10,
+        fallback: Some(Fallback {
+            sample_keys: 4_096,
+            quantile_bins: 256,
+            digit_bits: 8,
+        }),
+        budget: MemoryBudget::Unlimited,
+    })
+}
+
+/// Output of a command in one line, or "unknown".
+fn command(program: &str, arguments: &[&str]) -> String {
+    let output = Command::new(program).args(arguments).output();
+    match output {
+        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .replace('\n', "; "),
+        _ => "unknown".to_string(),
+    }
+}
+
+/// First line of a file that contains `key`, without the part before ':', or "unknown".
+fn file_value(path: &str, key: &str) -> String {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    let line = text.lines().find(|line| line.contains(key));
+    let value = line.map(|line| line.rsplit(':').next().unwrap_or(line).trim());
+    value.unwrap_or("unknown").to_string()
+}
+
+/// Processor time since the start of the system, in clock ticks.
+#[derive(Clone, Copy)]
+pub struct ProcessorTime {
+    /// Every processor, idle or not.
+    all: u64,
+    idle: u64,
+    /// This program, with all its threads.
+    own: u64,
+}
+
+impl ProcessorTime {
+    /// `None` when the system does not have the Linux files.
+    pub fn now() -> Option<Self> {
+        let number = |text: &str| text.parse::<u64>().ok();
+        let stat = fs::read_to_string("/proc/stat").ok()?;
+        // user, nice, system, idle, iowait, irq, softirq and steal. The guest times are part of user.
+        let fields = stat.lines().next()?.split_whitespace().skip(1).take(8);
+        let system: Vec<u64> = fields.map(number).collect::<Option<_>>()?;
+        let process = fs::read_to_string("/proc/self/stat").ok()?;
+        // The name of the program is in parentheses. The user and system times are fields 14 and 15.
+        let process: Vec<&str> = process.rsplit(')').next()?.split_whitespace().collect();
+        Some(Self {
+            all: system.iter().sum(),
+            idle: system.get(3)? + system.get(4)?,
+            own: number(process.get(11)?)? + number(process.get(12)?)?,
+        })
+    }
+
+    /// Part of the machine used by other programs since `start`, in percent of all the processors, as a
+    /// JSON value. It is null when it is unknown.
+    pub fn others_since(start: Option<Self>) -> String {
+        let Some((start, end)) = start.zip(Self::now()) else {
+            return "null".to_string();
+        };
+        let all = end.all.saturating_sub(start.all).max(1);
+        let used = all.saturating_sub(end.idle.saturating_sub(start.idle));
+        let others = used.saturating_sub(end.own.saturating_sub(start.own));
+        format!("{:.1}", others as f64 * 100.0 / all as f64)
+    }
+}
+
+pub fn environment(settings: &BlockSettings, processors: NonZeroUsize) -> String {
+    let changes = command(
+        "git",
+        &[&["status", "--porcelain", "--"], &SORT_CODE[..]].concat(),
+    );
+    let governor = "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor";
+    let fields = [
+        ("commit", command("git", &["rev-parse", "HEAD"])),
+        ("changes_in_sort_code", changes),
+        ("compiler", command("rustc", &["--version"])),
+        (
+            "profile",
+            if cfg!(debug_assertions) {
+                "debug"
+            } else {
+                "release"
+            }
+            .to_string(),
+        ),
+        ("os", command("uname", &["-sr"])),
+        ("cpu", file_value("/proc/cpuinfo", "model name")),
+        ("cores_per_socket", file_value("/proc/cpuinfo", "cpu cores")),
+        ("logical_processors", processors.to_string()),
+        ("memory", file_value("/proc/meminfo", "MemTotal")),
+        ("governor", file_value(governor, "")),
+        ("load_before", file_value("/proc/loadavg", "")),
+        ("warmups", WARMUPS.to_string()),
+        ("repetitions", REPETITIONS.to_string()),
+        ("order_seed", SEED.to_string()),
+        ("settings", format!("{settings:?}")),
+    ];
+    // The Debug format of these ASCII strings is also a JSON string.
+    let fields = fields.map(|(name, value)| format!("\"{name}\":{value:?}"));
+    format!("{{{}}}", fields.join(","))
+}
