@@ -16,7 +16,7 @@ flowchart TD
     P05["P05 - Scatter<br/>done"]:::done
     P06["P06 - Recursion<br/>done"]:::done
     P07["P07 - CPU<br/>done"]:::done
-    P08["P08 - SIMD<br/>not started"]:::open
+    P08["P08 - SIMD<br/>in progress"]:::active
     P09["P09 - GPU<br/>not started"]:::open
     P10["P10 - Hybrid<br/>not started"]:::open
     P11["P11 - Benchmarks<br/>not started"]:::open
@@ -526,9 +526,19 @@ Dependencies: P07. Target: crates/ralps-cpu. Estimate: 6 hours.
 ### P08.5 Measure cache NUMA and bandwidth
 
 - Scope: Measure cache NUMA and bandwidth within crates/ralps-cpu.
-- Prerequisite: P08.4 evidence reviewed.
+- Prerequisite: P08.4 and P08.6 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P08.6 Score small nodes with their real workers
+
+- Scope: Score each node with the number of workers that will process it, within crates/ralps-core and crates/ralps-cpu.
+- Prerequisite: P08.3 evidence reviewed. Do this task before P08.5, so that P08.5 measures the corrected score.
+- Reason: added after P08.1, which found that the score divides the cost of a small node by workers that do not process it.
+- Implementation: isolate the smallest testable contract; the output must stay the same, and the splits must not depend on scheduling.
+- Verification: test a node processed by one worker and a node split by all workers; compare numeric outputs with the oracle; measure again the inputs of P08.1.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 

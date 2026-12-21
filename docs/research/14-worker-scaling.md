@@ -77,7 +77,7 @@ Median times of the passes of the first split, on one thread and for 10,000,000 
 - The first split alone costs more than the whole standard sort, for every input that is split.
 - Counting and scattering take most of the split. Both search the cell of each key by bisection, and the scatter then
   also searches the bin of the cell. This repeated search is a likely cause, but the search and the memory accesses
-  were not timed separately.
+  were not timed separately here. The [profile on one thread](15-scalar-profile.md) does it.
 - The fallback grids of zipf and clusters add two counting passes.
 - The recursion splits too far. With 10,000,000 uniform keys, it makes 1,686 splits and 78,771 leaves of 127 keys on
   average, although nodes of up to 4,096 keys need no split. The uncalibrated score is a likely cause.

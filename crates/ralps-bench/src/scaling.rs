@@ -59,6 +59,8 @@ pub enum ScalingError {
     WrongOutput(Sorter),
     /// The output of the reference sort is wrong, so nothing can be compared with it.
     WrongReference(OracleMismatch),
+    /// The output of a profiled recursion is wrong.
+    WrongProfile(OracleMismatch),
 }
 
 impl fmt::Display for ScalingError {
@@ -68,6 +70,7 @@ impl fmt::Display for ScalingError {
             Self::Internal(_) => f.write_str("a sort broke an internal contract"),
             Self::WrongOutput(sorter) => write!(f, "the output of {sorter} is wrong"),
             Self::WrongReference(_) => f.write_str("the output of the reference sort is wrong"),
+            Self::WrongProfile(_) => f.write_str("the output of a profiled recursion is wrong"),
         }
     }
 }
@@ -78,7 +81,7 @@ impl Error for ScalingError {
             Self::Pool(error) => Some(error),
             Self::Internal(error) => Some(error),
             Self::WrongOutput(_) => None,
-            Self::WrongReference(error) => Some(error),
+            Self::WrongReference(error) | Self::WrongProfile(error) => Some(error),
         }
     }
 }
@@ -248,14 +251,14 @@ pub fn time_root_split<K: SortKey>(
 
 /// The sequential steps, with the time spent in each one.
 #[derive(Default)]
-struct TimedSteps {
-    bounds: Cell<Duration>,
-    count: Cell<Duration>,
-    count_passes: Cell<u64>,
-    scatter: Cell<Duration>,
+pub struct TimedSteps {
+    pub bounds: Cell<Duration>,
+    pub count: Cell<Duration>,
+    pub count_passes: Cell<u64>,
+    pub scatter: Cell<Duration>,
 }
 
-fn timed<R>(time: &Cell<Duration>, step: impl FnOnce() -> R) -> R {
+pub fn timed<R>(time: &Cell<Duration>, step: impl FnOnce() -> R) -> R {
     let start = Instant::now();
     let result = step();
     time.set(time.get() + start.elapsed());
