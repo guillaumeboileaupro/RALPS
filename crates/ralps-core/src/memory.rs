@@ -81,6 +81,16 @@ impl<K: SortKey> MemoryPlan<K> {
         })
     }
 
+    /// The same plan with `bytes` more bytes of metadata, for example for several depth-first paths.
+    /// `None` on overflow.
+    pub fn with_more_metadata(self, bytes: usize) -> Option<Self> {
+        Some(Self {
+            metadata_bytes: self.metadata_bytes.checked_add(bytes)?,
+            total_bytes: self.total_bytes.checked_add(bytes)?,
+            ..self
+        })
+    }
+
     /// Number of keys of the block.
     pub fn keys(&self) -> usize {
         self.keys

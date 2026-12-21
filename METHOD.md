@@ -218,11 +218,11 @@ output, and a scratch array of the same length.
 - At the end, the leaves must be in position order and cover the block exactly once. Otherwise nothing
   is copied and the result is an internal error. Each leaf in the scratch array is copied once to the
   same positions of the primary array. The number of copied keys is R in Lemma 8.
-- The sequential recursion finishes its leaves in position order, so it copies each scratch leaf as soon
-  as it is sorted and keeps only the end of the finished part. A leaf that does not start there, or a
-  finished part that does not reach the end of the block, is an internal error. A list of leaves could
-  need memory proportional to n, which the plan does not count. After an internal error, the contents
-  of the primary array are not specified.
+- The recursion copies each scratch leaf as soon as it is sorted. It keeps no list of leaves, which could
+  need memory proportional to n that the plan does not count. Instead, both arrays of a node are cut at
+  the same positions into its children, and the children must cover the node exactly. By induction, the
+  leaves cover the block once, in any order of execution. Otherwise the result is an internal error, and
+  the contents of the primary array are not specified.
 
 `crates/ralps-core/tests/buffer_ownership.rs` checks this contract with a test recursion that leaves
 sorted leaves in both arrays.
@@ -247,8 +247,8 @@ more cells, so its caller must pass its own c.
 `MemoryBudget`. The plan has the key type of the scratch, because its sizes depend on it. Otherwise, or
 when the memory is not available, the reason is `MemoryBudget` and the block is one leaf, sorted without
 scratch. A block with at most one key or constant keys needs no scratch, so it is checked first. These
-bounds hold for one depth-first path with a sequential scatter. Parallel children hold several paths at
-once and parallel chunks hold several sets of cursors, which P07 must count.
+bounds hold for one depth-first path with a sequential scatter. Section 12 adds the paths of parallel
+tasks. Parallel chunks would hold several sets of cursors, which a parallel scatter must count.
 `crates/ralps-core/tests/memory_bounds.rs` checks the sizes by hand and the budget limit. Its test
 recursion measures the structures of each split node, compares them with the model, and stays within the
 depth and metadata of its plan.
@@ -525,6 +525,45 @@ a cell does not fit in 64 bits. A task adds k rows one after the other, so the s
 O(k) for a fixed range, and not the O(log n) that Lemma 10 assumes for the reduction. The lemma therefore
 does not apply to this step as it is written. `crates/ralps-cpu/tests/reduced_counts.rs` checks the sums
 in 128 bits and the errors for every order of the rows.
+
+**Scheduling (R07, R10, R14).** Let L be the overload limit of the block (Section 5). A node with more
+than L keys is large.
+
+- Large nodes are split one after the other. The bounds and the counts of each one use all the workers.
+  The scatter is still sequential.
+- Consecutive small children of a large node are grouped into tasks of at most L keys. A task processes
+  its nodes and all their descendants on one worker. A large leaf is also one task.
+- A task owns its positions in both arrays and never waits for another task. Work stealing can
+  therefore run the tasks in any order.
+- A block with at most L keys is one task.
+
+Every node gets the same decision as in the sequential recursion, because the counts are exact and the
+target load does not depend on the workers of the pool. The output, the leaves and the totals are
+therefore the same for every schedule. Only the order in which the leaves finish changes.
+
+Lemma 12 (scheduling memory): let q = floor(n/(L+1)), D the depth bound and c the largest number of
+cells. If n > L, there are at most 3q(D+1) waiting tasks and large nodes, and their lists hold at most
+Dqc positions, plus one for each task.
+
+Proof. Nodes of one depth are disjoint, so at most q of them are large. Only large nodes with depth less
+than D are split, so there are at most Dq of them, each with at most c bins. Within one run of small
+children, two adjacent groups have more than L keys together. A run of r keys then gives at most
+2 floor(r/(L+1)) + 1 groups. A split node with l large children has at most l+1 runs. The runs and the
+large children of all the nodes of one depth are disjoint, so the sum of 2 floor(r/(L+1)) + l is at most
+2q. The remaining 1 for each split node adds at most q. Each depth therefore gives at most 3q groups, or
+3qD in total. At most q large leaves are tasks, and at most q large nodes wait, because each of
+these two sets is disjoint. The sum 3qD + 2q is at most 3q(D+1). A group of b bins stores b+1 positions.
+QED.
+
+`block_plan` adds to the plan of Section 8 one depth-first path of a node of L keys per worker, and the
+positions and records of Lemma 12. The records that Rayon allocates are not counted. The plan is an upper
+bound, not a measurement. If it exceeds the budget, the block is one leaf.
+
+The limits are the sequential scatter of each large node, which costs O(m log B) span for m keys, and a
+large leaf, which is one sequential sort. Large nodes are also split one after the other. Lemma 10
+therefore does not describe this implementation yet. `crates/ralps-cpu/tests/parallel_recursion.rs`
+compares the output, the leaves and the totals with the sequential recursion for 1, 2, 3 and 8 workers,
+and checks the budget at its exact limit.
 
 CPU: Rust, Rayon, private histograms, deterministic reduction, checked offsets, SIMD only after scalar equivalence. Measure cache and NUMA effects.
 

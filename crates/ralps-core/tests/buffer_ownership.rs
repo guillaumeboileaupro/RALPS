@@ -68,6 +68,25 @@ fn ranges_are_read_in_one_buffer_and_written_in_the_other() {
 }
 
 #[test]
+fn both_arrays_are_cut_at_the_same_position() {
+    for keys in 0..=3 {
+        let (mut primary, mut scratch) = ([1_u32, 2, 3], [4, 5, 6]);
+        let buffers = Buffers::new(&mut primary, &mut scratch).unwrap();
+        let (first, second) = buffers.split_at(keys).unwrap();
+        for (mut part, range) in [(first, 0..keys), (second, keys..3)] {
+            assert_eq!(part.len(), range.len());
+            let all = 0..part.len();
+            let (source, target) = part.scatter_pair(Buffer::Primary, all).unwrap();
+            assert_eq!(source, &[1, 2, 3][range.clone()]);
+            assert_eq!(target, &[4, 5, 6][range]);
+        }
+    }
+    let (mut primary, mut scratch) = ([1_u32, 2, 3], [4, 5, 6]);
+    let buffers = Buffers::new(&mut primary, &mut scratch).unwrap();
+    assert!(buffers.split_at(4).is_none());
+}
+
+#[test]
 fn reconcile_copies_only_the_scratch_leaves() {
     let mut primary = [1_u32, 2, 3, 4, 5, 6];
     let mut scratch = [10, 20, 30, 40, 50, 60];

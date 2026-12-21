@@ -100,6 +100,22 @@ fn metadata_and_plan_sizes_are_checked() {
 }
 
 #[test]
+fn more_metadata_is_added_to_the_total() {
+    let base = plan::<u32>(1_000, &config(3));
+    let larger = base.with_more_metadata(10).unwrap();
+    assert_eq!(larger.metadata_bytes(), base.metadata_bytes() + 10);
+    assert_eq!(larger.total_bytes(), base.total_bytes() + 10);
+    assert_eq!(larger.scratch_bytes(), base.scratch_bytes());
+    assert_eq!(larger.keys(), base.keys());
+    assert_eq!(larger.depth_bound(), base.depth_bound());
+    assert_eq!(base.with_more_metadata(0), Some(base));
+    // The total overflows before the metadata, because it also has the scratch.
+    let room = usize::MAX - base.total_bytes();
+    assert!(base.with_more_metadata(room).is_some());
+    assert!(base.with_more_metadata(room + 1).is_none());
+}
+
+#[test]
 fn the_budget_admits_scratch_up_to_its_limit() {
     let plan = plan::<u32>(100, &config(8));
     let total = plan.total_bytes();

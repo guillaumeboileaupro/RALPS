@@ -35,20 +35,26 @@ pub struct BlockSettings {
 }
 
 impl BlockSettings {
-    /// Memory plan of a block of `keys` keys, for the largest grid that these settings can build.
-    /// `None` when a size does not fit in `usize`.
-    pub fn memory_plan<K: SortKey>(&self, keys: usize) -> Option<MemoryPlan<K>> {
-        let mut cells = max_union_cells(&self.config)?;
-        if let Some(fallback) = self.fallback {
-            // A grid has at most one cell per candidate, and one more per region.
-            let digits = 1_usize << fallback.digit_bits.clamp(1, MAX_DIGIT_BITS);
-            let candidates = fallback.quantile_bins.max(digits);
-            cells = cells.max(candidates.checked_add(Region::ALL.len())?);
-        }
-        MemoryPlan::new(keys, &self.config, cells)
+    /// Largest number of cells of a grid that these settings can build, or `None` on overflow.
+    pub fn max_cells(&self) -> Option<usize> {
+        let cells = max_union_cells(&self.config)?;
+        let Some(fallback) = self.fallback else {
+            return Some(cells);
+        };
+        // A grid has at most one cell per candidate, and one more per region.
+        let digits = 1_usize << fallback.digit_bits.clamp(1, MAX_DIGIT_BITS);
+        let candidates = fallback.quantile_bins.max(digits);
+        Some(cells.max(candidates.checked_add(Region::ALL.len())?))
     }
 
-    fn target(&self, keys: usize) -> TargetLoad {
+    /// Memory plan of a block of `keys` keys sorted on one thread, for the largest grid that these
+    /// settings can build. `None` when a size does not fit in `usize`.
+    pub fn memory_plan<K: SortKey>(&self, keys: usize) -> Option<MemoryPlan<K>> {
+        MemoryPlan::new(keys, &self.config, self.max_cells()?)
+    }
+
+    /// Target load of a block of `keys` keys.
+    pub fn target(&self, keys: usize) -> TargetLoad {
         TargetLoad::new(
             keys as u64,
             self.model.workers,
@@ -58,7 +64,7 @@ impl BlockSettings {
     }
 }
 
-/// A finished leaf of [`sort_block`].
+/// A finished leaf of a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockLeaf {
     /// Final positions of the keys of the leaf.
@@ -67,13 +73,235 @@ pub struct BlockLeaf {
     pub reason: LeafReason,
 }
 
-/// Totals of one call of [`sort_block`].
+/// Totals of the recursion of a block or of a part of it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BlockStats {
     /// Number of nodes that were split.
     pub splits: usize,
     /// Keys copied from the scratch to the primary array. This is R in Lemma 8.
     pub copied_keys: usize,
+}
+
+/// The passes over the keys of one node that a backend can run in its own way.
+///
+/// The default methods run on the calling thread. Another implementation must return the same values,
+/// so that the recursion does not depend on the backend.
+pub trait NodeSteps {
+    /// Bounds of the keys.
+    fn bounds<K: SortKey>(&self, keys: &[K]) -> Bounds<K> {
+        Bounds::of(keys)
+    }
+
+    /// Histograms of the consecutive chunks of `config.chunk_keys()` keys, in chunk order, and the counts
+    /// of all the keys.
+    fn count<K: SortKey>(
+        &self,
+        grid: &BlockGrid<K>,
+        keys: &[K],
+        config: &SortConfig,
+    ) -> Result<(Vec<Histogram>, Vec<u64>), ContractViolation> {
+        let rows = keys
+            .chunks(config.chunk_keys())
+            .map(|chunk| Histogram::count(grid, chunk))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut total = Histogram::count(grid, &[])?;
+        for row in &rows {
+            total = total.merge(row)?;
+        }
+        Ok((rows, total.counts().to_vec()))
+    }
+}
+
+/// Every step of a node on the calling thread.
+#[derive(Debug, Clone, Copy)]
+pub struct Sequential;
+
+impl NodeSteps for Sequential {}
+
+/// Check the root of a block and allocate its scratch array.
+///
+/// The result is a [`LeafReason`] when the block must be one leaf: for the reasons of [`check_node`],
+/// when there is no `plan`, or when the plan does not fit in the budget.
+pub fn open_block<K: SortKey>(
+    keys: &[K],
+    bounds: &Bounds<K>,
+    settings: &BlockSettings,
+    plan: impl FnOnce() -> Option<MemoryPlan<K>>,
+) -> Result<Vec<K>, LeafReason> {
+    if let Some(reason) = check_node(bounds, keys.len(), 0, &settings.config) {
+        return Err(reason);
+    }
+    let plan = plan().ok_or(LeafReason::MemoryBudget)?;
+    reserve_scratch(&plan, settings.budget, keys[0])
+}
+
+/// Sort a block that is one leaf, without scratch.
+pub fn sort_single_leaf<K: SortKey>(keys: &mut [K], reason: LeafReason) -> BlockLeaf {
+    if reason.needs_sort() {
+        reference_sort(keys);
+    }
+    BlockLeaf {
+        range: 0..keys.len(),
+        depth: 0,
+        reason,
+    }
+}
+
+/// A node of a block, with exclusive access to its positions in both arrays (METHOD.md, Section 8).
+///
+/// Two nodes of the same depth never share a position, so they can be processed on different threads.
+#[derive(Debug)]
+pub struct BlockNode<'a, K> {
+    buffers: Buffers<'a, K>,
+    /// First position of the node in the block.
+    start: usize,
+    depth: usize,
+}
+
+impl<'a, K: SortKey> BlockNode<'a, K> {
+    /// The root of a block. Its keys are in the primary array.
+    pub fn root(buffers: Buffers<'a, K>) -> Self {
+        Self {
+            buffers,
+            start: 0,
+            depth: 0,
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.buffers.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.buffers.is_empty()
+    }
+
+    /// First position of the node in the block.
+    pub fn start(&self) -> usize {
+        self.start
+    }
+
+    /// Scatter the keys into the bins of the best split, or return why the node is a leaf.
+    ///
+    /// `bounds` must be the bounds of the keys when they are known. `block_target` is the target load of
+    /// the whole block. After a split, the keys of the children are in the other array, and
+    /// [`Self::for_each_child`] gives the children.
+    pub fn split(
+        &mut self,
+        bounds: Option<Bounds<K>>,
+        settings: &BlockSettings,
+        block_target: &TargetLoad,
+        steps: &impl NodeSteps,
+    ) -> Result<Result<BinOffsets, LeafReason>, ContractViolation> {
+        let range = 0..self.len();
+        let (source, output) = self
+            .buffers
+            .scatter_pair(Buffer::at_depth(self.depth), range)
+            .ok_or(ContractViolation::InvalidLeaves)?;
+        let bounds = bounds.unwrap_or_else(|| steps.bounds(source));
+        match check_node(&bounds, source.len(), self.depth, &settings.config) {
+            Some(reason) => Ok(Err(reason)),
+            None => scatter_best_split(source, output, &bounds, settings, block_target, steps),
+        }
+    }
+
+    /// The positions of the node, seen as a group of children. Use it after a split.
+    pub fn into_children(self) -> Self {
+        Self {
+            depth: self.depth + 1,
+            ..self
+        }
+    }
+
+    /// Cut a group of nodes after its first `keys` keys. `None` when it has fewer keys.
+    pub fn split_at(self, keys: usize) -> Option<(Self, Self)> {
+        let (first, second) = self.buffers.split_at(keys)?;
+        let node = |buffers, start| Self {
+            buffers,
+            start,
+            depth: self.depth,
+        };
+        Some((node(first, self.start), node(second, self.start + keys)))
+    }
+
+    /// Call `visit` with each nonempty node of a group, in position order.
+    ///
+    /// The nodes are between consecutive `positions`, such as [`BinOffsets::positions`]. They must
+    /// increase and cover the group exactly. Otherwise the result is
+    /// [`ContractViolation::InvalidLeaves`].
+    pub fn for_each_child(
+        self,
+        positions: &[usize],
+        mut visit: impl FnMut(Self) -> Result<(), ContractViolation>,
+    ) -> Result<(), ContractViolation> {
+        let mut rest = self;
+        for pair in positions.windows(2) {
+            let keys = pair[1]
+                .checked_sub(pair[0])
+                .ok_or(ContractViolation::InvalidLeaves)?;
+            let (child, others) = rest
+                .split_at(keys)
+                .ok_or(ContractViolation::InvalidLeaves)?;
+            rest = others;
+            if !child.is_empty() {
+                visit(child)?;
+            }
+        }
+        if rest.is_empty() {
+            Ok(())
+        } else {
+            Err(ContractViolation::InvalidLeaves)
+        }
+    }
+
+    /// Sort the node as a leaf if needed and put its keys in the primary array.
+    pub fn finish(
+        mut self,
+        reason: LeafReason,
+        stats: &mut BlockStats,
+        on_leaf: &mut dyn FnMut(BlockLeaf),
+    ) -> Result<(), ContractViolation> {
+        let buffer = Buffer::at_depth(self.depth);
+        let keys = self
+            .buffers
+            .keys_mut(buffer, 0..self.buffers.len())
+            .ok_or(ContractViolation::InvalidLeaves)?;
+        if reason.needs_sort() {
+            reference_sort(keys);
+        }
+        stats.copied_keys += self
+            .buffers
+            .publish(buffer, 0..self.buffers.len())
+            .ok_or(ContractViolation::InvalidLeaves)?;
+        on_leaf(BlockLeaf {
+            range: self.start..self.start + self.buffers.len(),
+            depth: self.depth,
+            reason,
+        });
+        Ok(())
+    }
+
+    /// Process the node and its descendants on the calling thread. `on_leaf` receives the leaves in
+    /// position order.
+    pub fn sort(
+        mut self,
+        bounds: Option<Bounds<K>>,
+        settings: &BlockSettings,
+        block_target: &TargetLoad,
+        stats: &mut BlockStats,
+        on_leaf: &mut dyn FnMut(BlockLeaf),
+    ) -> Result<(), ContractViolation> {
+        match self.split(bounds, settings, block_target, &Sequential)? {
+            Err(reason) => self.finish(reason, stats, on_leaf),
+            Ok(bins) => {
+                stats.splits += 1;
+                self.into_children()
+                    .for_each_child(bins.positions(), |child| {
+                        child.sort(None, settings, block_target, stats, on_leaf)
+                    })
+            }
+        }
+    }
 }
 
 /// Sort a block on the calling thread with the recursion of METHOD.md, Section 7.
@@ -90,165 +318,50 @@ pub fn sort_block<K: SortKey>(
     settings: &BlockSettings,
     mut on_leaf: impl FnMut(BlockLeaf),
 ) -> Result<BlockStats, ContractViolation> {
-    let range = 0..keys.len();
+    let mut stats = BlockStats::default();
     let bounds = Bounds::of(keys);
-    let scratch = match check_node(&bounds, keys.len(), 0, &settings.config) {
-        Some(reason) => Err(reason),
-        None => settings
-            .memory_plan(keys.len())
-            .ok_or(LeafReason::MemoryBudget)
-            .and_then(|plan| reserve_scratch(&plan, settings.budget, keys[0])),
-    };
-    let mut scratch = match scratch {
+    let mut scratch = match open_block(keys, &bounds, settings, || settings.memory_plan(keys.len()))
+    {
         Ok(scratch) => scratch,
         Err(reason) => {
-            if reason.needs_sort() {
-                reference_sort(keys);
-            }
-            on_leaf(BlockLeaf {
-                range,
-                depth: 0,
-                reason,
-            });
-            return Ok(BlockStats::default());
+            on_leaf(sort_single_leaf(keys, reason));
+            return Ok(stats);
         }
     };
-    let mut recursion = Recursion {
-        target: settings.target(keys.len()),
-        buffers: Buffers::new(keys, &mut scratch)?,
+    let target = settings.target(keys.len());
+    BlockNode::root(Buffers::new(keys, &mut scratch)?).sort(
+        Some(bounds),
         settings,
-        finished: 0,
-        stats: BlockStats::default(),
-        on_leaf: &mut on_leaf,
-    };
-    recursion.expand(&bounds, range.clone(), 0)?;
-    if recursion.finished != range.end {
-        return Err(ContractViolation::InvalidLeaves);
-    }
-    Ok(recursion.stats)
-}
-
-struct Recursion<'a, K> {
-    buffers: Buffers<'a, K>,
-    settings: &'a BlockSettings,
-    /// Target load of the whole block.
-    target: TargetLoad,
-    /// The keys before this position are sorted and in the primary array.
-    finished: usize,
-    stats: BlockStats,
-    on_leaf: &'a mut dyn FnMut(BlockLeaf),
-}
-
-impl<K: SortKey> Recursion<'_, K> {
-    /// Process the node of `range`, whose keys are in the buffer of `depth`.
-    fn visit(&mut self, range: Range<usize>, depth: usize) -> Result<(), ContractViolation> {
-        let keys = self
-            .buffers
-            .keys_mut(Buffer::at_depth(depth), range.clone())
-            .ok_or(ContractViolation::InvalidLeaves)?;
-        let bounds = Bounds::of(keys);
-        match check_node(&bounds, keys.len(), depth, &self.settings.config) {
-            Some(reason) => self.finish(range, depth, reason),
-            None => self.expand(&bounds, range, depth),
-        }
-    }
-
-    /// Split a node and process its children in position order, or finish it as a leaf.
-    fn expand(
-        &mut self,
-        bounds: &Bounds<K>,
-        range: Range<usize>,
-        depth: usize,
-    ) -> Result<(), ContractViolation> {
-        let (source, output) = self
-            .buffers
-            .scatter_pair(Buffer::at_depth(depth), range.clone())
-            .ok_or(ContractViolation::InvalidLeaves)?;
-        let bins = match split_node(source, output, bounds, self.settings, &self.target)? {
-            Ok(bins) => bins,
-            Err(reason) => return self.finish(range, depth, reason),
-        };
-        self.stats.splits += 1;
-        for pair in bins.positions().windows(2) {
-            if pair[0] < pair[1] {
-                self.visit(range.start + pair[0]..range.start + pair[1], depth + 1)?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Sort a leaf if needed and put its keys in the primary array.
-    fn finish(
-        &mut self,
-        range: Range<usize>,
-        depth: usize,
-        reason: LeafReason,
-    ) -> Result<(), ContractViolation> {
-        let buffer = Buffer::at_depth(depth);
-        let keys = self
-            .buffers
-            .keys_mut(buffer, range.clone())
-            .filter(|_| range.start == self.finished)
-            .ok_or(ContractViolation::InvalidLeaves)?;
-        if reason.needs_sort() {
-            reference_sort(keys);
-        }
-        self.stats.copied_keys += self
-            .buffers
-            .publish(buffer, range.clone())
-            .ok_or(ContractViolation::InvalidLeaves)?;
-        self.finished = range.end;
-        (self.on_leaf)(BlockLeaf {
-            range,
-            depth,
-            reason,
-        });
-        Ok(())
-    }
-}
-
-/// A grid with its exact counts in each chunk.
-struct Profile<K> {
-    grid: BlockGrid<K>,
-    rows: Vec<Histogram>,
-}
-
-impl<K: SortKey> Profile<K> {
-    /// Count every chunk. Return the profile and the counts of the whole node.
-    fn count(grid: BlockGrid<K>, chunks: &[&[K]]) -> Result<(Self, Histogram), ContractViolation> {
-        let rows = chunks
-            .iter()
-            .map(|chunk| Histogram::count(&grid, chunk))
-            .collect::<Result<Vec<_>, _>>()?;
-        let mut total = Histogram::count(&grid, &[])?;
-        for row in &rows {
-            total = total.merge(row)?;
-        }
-        Ok((Self { grid, rows }, total))
-    }
+        &target,
+        &mut stats,
+        &mut on_leaf,
+    )?;
+    Ok(stats)
 }
 
 /// Choose a split of the node and scatter its keys from `source` to `output`, or return why the node is
 /// a leaf. Only the offsets of the bins are kept for the children.
-fn split_node<K: SortKey>(
+fn scatter_best_split<K: SortKey>(
     source: &[K],
     output: &mut [K],
     bounds: &Bounds<K>,
     settings: &BlockSettings,
     block_target: &TargetLoad,
+    steps: &impl NodeSteps,
 ) -> Result<Result<BinOffsets, LeafReason>, ContractViolation> {
     let config = &settings.config;
-    let chunks: Vec<&[K]> = source.chunks(config.chunk_keys()).collect();
-    let (union, total) = Profile::count(BlockGrid::union(bounds, config), &chunks)?;
-    let counts = total.counts();
+    let union = BlockGrid::union(bounds, config);
+    let (rows, total) = steps.count(&union, source, config)?;
+    let counts = &total[..];
     let mut partitions = vec![
         Partition::cells(counts),
-        Partition::nested(counts, &union.grid, &BlockGrid::linear(bounds, config))?,
-        Partition::nested(counts, &union.grid, &BlockGrid::geometric(bounds, config))?,
+        Partition::nested(counts, &union, &BlockGrid::linear(bounds, config))?,
+        Partition::nested(counts, &union, &BlockGrid::geometric(bounds, config))?,
         Partition::coalesce(counts, &settings.target(source.len()))?,
     ];
     let grid_partitions = partitions.len();
-    let mut profiles = vec![union];
+    // Each grid with its exact counts in each chunk.
+    let mut profiles = vec![(union, rows)];
     let mut choice = choose_split(&settings.model, &partitions);
 
     if let Some(fallback) = settings.fallback {
@@ -264,9 +377,9 @@ fn split_node<K: SortKey>(
                 radix_candidates(bounds, fallback.digit_bits),
             ] {
                 let grid = BlockGrid::from_candidates(bounds, &candidates);
-                let (profile, total) = Profile::count(grid, &chunks)?;
-                partitions.push(Partition::cells(total.counts()));
-                profiles.push(profile);
+                let (rows, total) = steps.count(&grid, source, config)?;
+                partitions.push(Partition::cells(&total));
+                profiles.push((grid, rows));
             }
             choice = choose_split(&settings.model, &partitions);
         }
@@ -277,7 +390,7 @@ fn split_node<K: SortKey>(
     };
     // The first partitions all group the cells of the union grid. Each fallback grid has its own. The
     // candidates that are not chosen are released before the offsets are allocated.
-    let Profile { grid, rows } = profiles.swap_remove((index + 1).saturating_sub(grid_partitions));
+    let (grid, rows) = profiles.swap_remove((index + 1).saturating_sub(grid_partitions));
     let partition = partitions.swap_remove(index);
     drop((profiles, partitions, total));
 
@@ -285,6 +398,7 @@ fn split_node<K: SortKey>(
         .iter()
         .map(|row| partition.group(row.counts()))
         .collect::<Result<Vec<_>, _>>()?;
+    let chunks: Vec<&[K]> = source.chunks(config.chunk_keys()).collect();
     let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
     let offsets = WorkerOffsets::new(partition.bin_count(), &rows, &lengths)?;
     let bin_of = |key: K| partition.bin_of_cell(grid.cell_of(key)?);
@@ -318,27 +432,24 @@ mod tests {
     }
 
     #[test]
-    fn a_leaf_out_of_position_order_is_an_error() {
-        let settings = settings();
-        let (mut keys, mut scratch) = ([4_u32, 3, 2, 1], [0; 4]);
-        let mut finished = Vec::new();
-        let mut on_leaf = |leaf: BlockLeaf| finished.push(leaf.range);
-        let mut recursion = Recursion {
-            target: settings.target(4),
-            buffers: Buffers::new(&mut keys, &mut scratch).unwrap(),
-            settings: &settings,
-            finished: 0,
-            stats: BlockStats::default(),
-            on_leaf: &mut on_leaf,
+    fn children_that_do_not_cover_their_parent_are_an_error() {
+        let visit = |positions: &[usize]| {
+            let (mut keys, mut scratch) = ([4_u32, 3, 2, 1], [0; 4]);
+            let buffers = Buffers::new(&mut keys, &mut scratch).unwrap();
+            let mut starts = Vec::new();
+            let node = BlockNode::root(buffers).into_children();
+            let result = node.for_each_child(positions, |child| {
+                starts.push(child.start()..child.start() + child.len());
+                Ok(())
+            });
+            result.map(|()| starts)
         };
-        assert_eq!(recursion.finish(0..2, 0, LeafReason::Small), Ok(()));
-        for range in [0..2, 1..4, 3..4, 2..5] {
-            let result = recursion.finish(range, 0, LeafReason::Small);
-            assert_eq!(result, Err(ContractViolation::InvalidLeaves));
+        // Only the differences matter, so a group can use a part of the positions of its parent.
+        assert_eq!(visit(&[0, 1, 1, 4]), Ok(vec![0..1, 1..4]));
+        assert_eq!(visit(&[7, 9, 11]), Ok(vec![0..2, 2..4]));
+        for positions in [&[][..], &[0], &[0, 3], &[0, 5], &[0, 3, 2, 4]] {
+            assert_eq!(visit(positions), Err(ContractViolation::InvalidLeaves));
         }
-        assert_eq!(recursion.finish(2..4, 0, LeafReason::Small), Ok(()));
-        assert_eq!(finished, [0..2, 2..4]);
-        assert_eq!(keys, [3, 4, 1, 2]);
     }
 
     #[test]
@@ -349,7 +460,14 @@ mod tests {
         // This node is a small part of its block, so the block target would merge all its cells.
         let block_target = settings.target(1_000_000);
         let bounds = Bounds::of(&keys);
-        let bins = split_node(&keys, &mut output, &bounds, &settings, &block_target);
+        let bins = scatter_best_split(
+            &keys,
+            &mut output,
+            &bounds,
+            &settings,
+            &block_target,
+            &Sequential,
+        );
         let bins = bins.unwrap().unwrap();
         // Two workers get one bin each, plus the cells that do not fit in the limit of 550 keys.
         let sizes: Vec<usize> = bins

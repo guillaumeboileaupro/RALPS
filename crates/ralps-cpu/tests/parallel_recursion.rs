@@ -1,0 +1,319 @@
+//! Checks the parallel recursion of a block (METHOD.md, Section 12, R07, R10, R14).
+
+use std::collections::HashSet;
+use std::mem::size_of;
+use std::num::NonZeroUsize;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use ralps_core::{
+    check_sorted, BlockLeaf, BlockSettings, BlockStats, CostModel, Fallback, LeafReason,
+    MemoryBudget, SortKey, SortParameters,
+};
+use ralps_cpu::{block_plan, sort_block, CpuPool};
+
+const FALLBACK: Fallback = Fallback {
+    sample_keys: 64,
+    quantile_bins: 16,
+    digit_bits: 4,
+};
+
+fn count(value: usize) -> NonZeroUsize {
+    NonZeroUsize::new(value).unwrap()
+}
+
+fn pool(workers: usize) -> CpuPool {
+    CpuPool::new(count(workers)).unwrap()
+}
+
+/// Settings with `parts` as the number of parts of the target load.
+fn settings(parts: usize, max_depth: usize, fallback: Option<Fallback>) -> BlockSettings {
+    let parameters = SortParameters {
+        grid_intervals: 4,
+        small_node_keys: 32,
+        chunk_keys: 500,
+        max_depth,
+    };
+    BlockSettings {
+        config: parameters.validate().unwrap(),
+        model: CostModel {
+            workers: count(parts),
+            ..CostModel::default()
+        },
+        overdecomposition: NonZeroUsize::MIN,
+        tolerance_percent: 10,
+        fallback,
+        budget: MemoryBudget::Unlimited,
+    }
+}
+
+fn random_values(seed: u64, count: usize) -> Vec<u64> {
+    let mut state = seed;
+    (0..count)
+        .map(|_| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            state ^ (state >> 29)
+        })
+        .collect()
+}
+
+/// Sort on the pool. The leaves are returned in position order.
+fn sort<K: SortKey>(
+    pool: &CpuPool,
+    keys: &[K],
+    settings: &BlockSettings,
+) -> (BlockStats, Vec<BlockLeaf>) {
+    let mut sorted = keys.to_vec();
+    let leaves = Mutex::new(Vec::new());
+    let on_leaf = |leaf| leaves.lock().unwrap().push(leaf);
+    let stats = sort_block(pool, &mut sorted, settings, on_leaf).unwrap();
+    assert_eq!(check_sorted(keys, &sorted), Ok(()));
+    let mut leaves = leaves.into_inner().unwrap();
+    leaves.sort_by_key(|leaf| leaf.range.start);
+    (stats, leaves)
+}
+
+fn sequential<K: SortKey>(keys: &[K], settings: &BlockSettings) -> (BlockStats, Vec<BlockLeaf>) {
+    let mut leaves = Vec::new();
+    let mut sorted = keys.to_vec();
+    let on_leaf = |leaf| leaves.push(leaf);
+    let stats = ralps_core::sort_block(&mut sorted, settings, on_leaf).unwrap();
+    (stats, leaves)
+}
+
+#[test]
+fn the_recursion_is_the_sequential_one_for_every_number_of_workers() {
+    fn check<K: SortKey>(pools: &[CpuPool], keys: &[K]) -> usize {
+        let mut splits = 0;
+        for fallback in [None, Some(FALLBACK)] {
+            // One part makes the whole block one task. With 100 parts, large nodes have large children.
+            for parts in [1, 8, 100] {
+                let settings = settings(parts, 8, fallback);
+                let expected = sequential(keys, &settings);
+                splits += expected.0.splits;
+                for pool in pools {
+                    assert_eq!(sort(pool, keys, &settings), expected, "{parts} parts");
+                }
+            }
+        }
+        splits
+    }
+    let pools = [1, 2, 3, 8].map(pool);
+    let bits = random_values(1, 8_000);
+    let map = |key: fn(u64) -> u64| -> Vec<u64> { bits.iter().copied().map(key).collect() };
+    let cast = |bits: &[u64]| -> Vec<u32> { bits.iter().map(|&bits| bits as u32).collect() };
+    let mut splits = vec![
+        check(&pools, &bits),
+        check(&pools, &cast(&bits)),
+        check(
+            &pools,
+            &bits.iter().map(|&bits| bits as i32).collect::<Vec<_>>(),
+        ),
+        check(
+            &pools,
+            &bits.iter().map(|&bits| bits as i64).collect::<Vec<_>>(),
+        ),
+        // Any bits are a valid float: these include NaNs, both signs and every exponent.
+        check(
+            &pools,
+            &bits
+                .iter()
+                .map(|&bits| f32::from_bits(bits as u32))
+                .collect::<Vec<_>>(),
+        ),
+        check(
+            &pools,
+            &bits.iter().copied().map(f64::from_bits).collect::<Vec<_>>(),
+        ),
+        // Every order of magnitude.
+        check(&pools, &map(|bits| bits >> (bits % 64))),
+        // A dense cluster with a few keys far from it.
+        check(
+            &pools,
+            &map(|bits| {
+                if bits % 1_000 == 0 {
+                    bits
+                } else {
+                    bits % 5_000
+                }
+            }),
+        ),
+        // One key has half of the copies, so a large child is constant.
+        check(
+            &pools,
+            &map(|bits| if bits % 2 == 0 { 1 << 40 } else { bits >> 8 }),
+        ),
+    ];
+    let mut ordered = bits.clone();
+    ordered.sort_unstable();
+    splits.push(check(&pools, &ordered));
+    ordered.reverse();
+    splits.push(check(&pools, &ordered));
+    assert!(splits.iter().all(|&splits| splits > 6), "{splits:?}");
+}
+
+#[test]
+fn large_leaves_are_finished_in_both_arrays() {
+    let bits = random_values(2, 20_000);
+    // Half of the keys are equal. The second input has no other key near them, so their bin is constant.
+    let mixed = |bits: &u64| if bits & 1 == 0 { 1 << 40 } else { bits >> 8 };
+    let isolated = |bits: &u64| if bits & 1 == 0 { 1 << 40 } else { bits >> 34 };
+    let inputs: [Vec<u64>; 2] = [
+        bits.iter().map(mixed).collect(),
+        bits.iter().map(isolated).collect(),
+    ];
+    let pool = pool(3);
+    let mut seen = HashSet::new();
+    for keys in &inputs {
+        for max_depth in [1, 2, 3] {
+            let settings = settings(100, max_depth, None);
+            let limit = settings.target(keys.len()).limit() as usize;
+            let result = sort(&pool, keys, &settings);
+            assert_eq!(result, sequential(keys, &settings));
+            let large = result.1.iter().filter(|leaf| leaf.range.len() > limit);
+            seen.extend(large.map(|leaf| (leaf.depth % 2, leaf.reason)));
+        }
+    }
+    for expected in [
+        (0, LeafReason::DepthLimit),
+        (1, LeafReason::DepthLimit),
+        (1, LeafReason::Constant),
+    ] {
+        assert!(seen.contains(&expected), "{seen:?}");
+    }
+}
+
+#[test]
+fn blocks_that_cannot_be_split_are_one_leaf() {
+    let pool = pool(2);
+    let many = random_values(3, 2_000);
+    let shallow = settings(8, 0, None);
+    let deep = settings(8, 8, None);
+    let cases: [(&[u64], &BlockSettings, LeafReason); 5] = [
+        (&[], &deep, LeafReason::AtMostOneKey),
+        (&[3], &deep, LeafReason::AtMostOneKey),
+        (&[3; 2_000], &deep, LeafReason::Constant),
+        (&many[..32], &deep, LeafReason::Small),
+        (&many, &shallow, LeafReason::DepthLimit),
+    ];
+    for (keys, settings, reason) in cases {
+        let (stats, leaves) = sort(&pool, keys, settings);
+        assert_eq!(stats, BlockStats::default());
+        let range = 0..keys.len();
+        let depth = 0;
+        assert_eq!(
+            leaves,
+            [BlockLeaf {
+                range,
+                depth,
+                reason
+            }]
+        );
+    }
+}
+
+#[test]
+fn the_plan_counts_every_worker_and_decides_at_its_limit() {
+    let keys = random_values(4, 19_800);
+    let mut settings = settings(100, 8, None);
+    let sequential_plan = settings.memory_plan::<u64>(19_800).unwrap();
+    // C = 198 keys and L = 217, so at most 90 nodes of one depth are large: 91 nodes of 218 keys do not
+    // fit. B = 4 gives 49 cells.
+    let path = settings.memory_plan::<u64>(217).unwrap().metadata_bytes();
+    let plan = |workers| block_plan::<u64>(count(workers), &settings, 19_800).unwrap();
+    let extra = plan(1).total_bytes() - sequential_plan.total_bytes();
+    let positions = 8 * 90 * 49 * size_of::<usize>();
+    let records = extra - path - positions;
+    // A record holds at least the two slices of its nodes, and one more position.
+    assert_eq!(records % (3 * 90 * 9), 0);
+    assert!(records / (3 * 90 * 9) >= 5 * size_of::<usize>());
+    assert_eq!(plan(5).total_bytes(), plan(1).total_bytes() + 4 * path);
+    assert_eq!(plan(5).scratch_bytes(), sequential_plan.scratch_bytes());
+    // A block that is not large is one task, so the workers do not change its plan.
+    let small = BlockSettings {
+        tolerance_percent: 10_000,
+        ..settings
+    };
+    assert_eq!(block_plan(count(5), &small, 19_800), Some(sequential_plan));
+    let exact = BlockSettings {
+        tolerance_percent: 0,
+        ..self::settings(1, 8, None)
+    };
+    assert_eq!(exact.target(19_800).limit(), 19_800);
+    assert_eq!(
+        block_plan(count(5), &exact, 19_800),
+        exact.memory_plan::<u64>(19_800)
+    );
+    assert!(block_plan::<u64>(count(2), &settings, usize::MAX).is_none());
+    let huge = NonZeroUsize::MAX;
+    assert!(block_plan::<u64>(huge, &settings, 19_800).is_none());
+
+    let total = plan(3).total_bytes();
+    let pool = pool(3);
+    settings.budget = MemoryBudget::Bytes(total);
+    assert!(sort(&pool, &keys, &settings).0.splits > 1);
+    settings.budget = MemoryBudget::Bytes(total - 1);
+    let (stats, leaves) = sort(&pool, &keys, &settings);
+    assert_eq!(stats, BlockStats::default());
+    assert_eq!(leaves.len(), 1);
+    assert_eq!(leaves[0].reason, LeafReason::MemoryBudget);
+}
+
+#[test]
+fn leaves_run_at_the_same_time_on_the_given_pool() {
+    let pool = pool(4);
+    let mut keys = random_values(5, 20_000);
+    let started = AtomicUsize::new(0);
+    let workers = Mutex::new(HashSet::new());
+    // The first leaves wait for each other. A sequential execution fails after the deadline.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    sort_block(&pool, &mut keys, &settings(16, 8, None), |_| {
+        let first = workers.lock().unwrap().insert(thread::current().id());
+        if first {
+            started.fetch_add(1, Ordering::SeqCst);
+        }
+        while started.load(Ordering::SeqCst) < 4 && Instant::now() < deadline {
+            thread::yield_now();
+        }
+    })
+    .unwrap();
+    assert_eq!(started.load(Ordering::SeqCst), 4);
+    assert!(Instant::now() < deadline);
+    let own = pool.run(|| rayon::broadcast(|_| thread::current().id()));
+    assert_eq!(workers.into_inner().unwrap(), own.into_iter().collect());
+}
+
+#[test]
+fn a_panic_in_the_callback_reaches_the_caller_and_keeps_the_pool() {
+    let pool = pool(3);
+    let keys = random_values(6, 20_000);
+    let settings = settings(16, 8, None);
+    let leaves = AtomicUsize::new(0);
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        sort_block(&pool, &mut keys.clone(), &settings, |_| {
+            assert!(leaves.fetch_add(1, Ordering::SeqCst) != 10, "leaf 10");
+        })
+    }));
+    assert_eq!(result.unwrap_err().downcast_ref(), Some(&"leaf 10"));
+    assert_eq!(sort(&pool, &keys, &settings), sequential(&keys, &settings));
+}
+
+#[test]
+fn concurrent_blocks_share_one_pool() {
+    let pool = pool(3);
+    let settings = settings(16, 8, Some(FALLBACK));
+    thread::scope(|scope| {
+        for seed in 0..6 {
+            let (pool, settings) = (&pool, &settings);
+            scope.spawn(move || {
+                let keys = random_values(seed, 10_000);
+                assert_eq!(sort(pool, &keys, settings), sequential(&keys, settings));
+            });
+        }
+    });
+}
