@@ -13,7 +13,7 @@
 `ralps-core` contains the validated configuration, the error types, the key order, the reference oracle,
 the region bounds, the union of both grids, its exact histogram, both marginals and the output offsets of the bins and of each worker in each bin, the scalar scatter, the primary and scratch buffers, the target load, the uncalibrated cost score of a split, the partitions of contiguous cells, the quantile and radix fallback boundaries, the leaf reasons of a node, the depth and memory bounds of a block and the sequential recursion of a block. `ralps-bench` contains the seeded uniform,
 log-uniform, normal, lognormal, exponential, Pareto, Zipf, multimodal, duplicates, constant and cluster
-generators. Keys can be arranged in ascending or descending order, hashed and recorded in a manifest. `ralps-cpu` contains its pool of worker threads, the private histograms of the chunks of a node, their sum, the parallel scatter and the parallel recursion of a block, and `ralps-gpu` has no implementation yet. `ralps` exposes only the reference sort.
+generators. Keys can be arranged in ascending or descending order, hashed and recorded in a manifest. `ralps-cpu` contains its pool of worker threads, the private histograms of the chunks of a node, their sum, the parallel scatter, the parallel recursion of a block and the detection of the instruction sets, and `ralps-gpu` has no implementation yet. `ralps` exposes only the reference sort.
 
 Dependency rules, checked by `tests/workspace_boundaries.rs`:
 
@@ -25,6 +25,9 @@ Dependency rules, checked by `tests/workspace_boundaries.rs`:
 - No production crate depends on `ralps-bench`.
 
 All crates of the workspace forbid unsafe code, which the same test checks. Rayon and the packages it uses contain unsafe code. A crate that later needs it must change this rule in a reviewed task.
+
+This rule also blocks code for one instruction set. Rust 1.98.0 needs an `unsafe` block to call an AVX2 function
+from a function without AVX2, even after a check at run time. The detection itself is safe code.
 
 ```mermaid
 flowchart TD
@@ -87,6 +90,9 @@ Reject invalid configuration and overflow. Fall back on no progress, small block
 
 ## Concurrency
 One shared Rayon pool; avoid nested oversubscription. `CpuPool` owns the workers of the CPU backend. `CpuPool::new` starts exactly the requested number of workers, and `CpuPool::shared` starts one pool per process on its first call. `CpuPool::run` runs a task on the workers, and nested or concurrent calls add no thread. A number of workers above the limit of Rayon, or threads that cannot start, return a `PoolError`. The pool is separate from the global pool of Rayon, so a program that uses both can have more busy threads than processors. Private histograms and prefix offsets reserve disjoint write regions. Work stealing schedules independent children. GPU kernels synchronize before host reads. No unsafe optimization before scalar oracle and ownership review.
+
+## Instruction sets
+The program detects the instruction sets at run time, so one build runs on processors with and without AVX2. `SupportedIsa::detect` of `ralps-cpu` returns the fastest supported set, and the scalar code is always supported. `SupportedIsa::new` requests one set for a test or a comparison. An unsupported set returns `UnsupportedIsa` and is never replaced silently. Only these two functions create a `SupportedIsa`, so a function that receives one can use the instructions. No code uses the detected set yet, and the sort is still scalar.
 
 ## Memory
 Account for input, scratch, histograms, boundaries, offsets, recursion metadata and device staging. Check all size arithmetic. Bound depth and total scratch. Ping-pong ownership must reconcile into final output.

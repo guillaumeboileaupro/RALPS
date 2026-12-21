@@ -595,6 +595,10 @@ sequential steps, large nodes are split one after the other, and a large leaf is
 compares the output, the leaves and the totals with the sequential recursion for 1, 2, 3 and 8 workers,
 and checks the budget at its exact limit.
 
+**Instruction sets (R10).** The scalar code is the reference and runs everywhere. Another instruction set
+is used only after a check of the processor and of the operating system at run time, and it must not change
+the output. `crates/ralps-cpu/tests/isa_detection.rs` compares this check with `/proc/cpuinfo` on Linux.
+
 CPU: Rust, Rayon, private histograms, deterministic reduction, checked offsets, SIMD only after scalar equivalence. Measure cache and NUMA effects.
 
 GPU: CUDA, block-private histograms, scans, coalesced scatter, device-resident recursion or host metadata scheduling. Compare both approaches. Hybrid routing includes launch, synchronization, PCIe, residency and scratch capacity. Never assume GPU is faster solely from nominal bandwidth.
