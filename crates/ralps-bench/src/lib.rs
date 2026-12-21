@@ -6,6 +6,8 @@
 //!
 //! [`InputSpec`] describes an input completely. It builds an [`Input`], which has the keys, their
 //! SHA-256 and the line that records them in a manifest.
+//!
+//! [`measure`] times the sorts of one input. The program `worker_scaling` uses it and writes the raw times.
 
 mod error;
 mod input;
@@ -15,6 +17,7 @@ mod mixture;
 mod normal;
 mod order;
 mod random;
+mod scaling;
 mod sha256;
 mod skewed;
 mod uniform;
@@ -25,5 +28,8 @@ pub use key::GeneratedKey;
 pub use mixture::{clusters, constant, duplicates, multimodal, Mode};
 pub use normal::{log_normal, normal};
 pub use order::{ascending, descending};
+pub use scaling::{
+    measure, quartiles, time_root_split, Measurement, RootSplit, ScalingError, Sorter,
+};
 pub use skewed::{exponential, pareto, zipf};
 pub use uniform::{log_uniform, uniform};
