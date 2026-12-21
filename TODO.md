@@ -978,13 +978,13 @@ Dependencies: P06; target crates/ralps-cpu.
 
 Dependencies: P07; target crates/ralps-cpu.
 
-- [ ] P08.1 Profile scalar path
+- [x] P08.1 Profile scalar path
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for profile scalar path.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `70a8f96` plus the P08.1 changes: the program `scalar_profile` and the module
   `profile.rs` are in `crates/ralps-bench`, like the scaling measurements. The code of the sort did not change.
@@ -1002,15 +1002,34 @@ Dependencies: P07; target crates/ralps-cpu.
   does not allow `perf`.
   P08.6 was added to the plan, because no task covered the correction of the score for small nodes.
   Applied benchmark protocol, architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #55](https://github.com/guillaumeboileaupro/RALPS/pull/55) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P08.2 Detect ISA at runtime
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for detect isa at runtime.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for detect isa at runtime.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `88ff2a2` plus the P08.2 changes: `Isa`, `SupportedIsa` and `UnsupportedIsa` are in
+  `crates/ralps-cpu/src/isa.rs`. `SupportedIsa::detect` returns the fastest supported set, AVX2 or scalar. An
+  unsupported request is an error and is never replaced silently. Three unit tests check the choice and the requests
+  with simulated processors, and `crates/ralps-cpu/tests/isa_detection.rs` (3 tests) compares the detection with
+  `/proc/cpuinfo`. The sort does not use the detected set yet.
+  The machine has AVX2, so the real detection was not run on a processor without it. `cargo check` of
+  `ralps-cpu` passed for `aarch64-linux-android` and `i686-linux-android`. AVX-512 and NEON have no value,
+  because no machine here can test them.
+  The tests detected 9 of 9 deliberate errors in a copy of the crates.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (290 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Blocker for the vector code of P08.3: every crate forbids unsafe code, and Rust 1.98.0 needs an `unsafe` block to call an
+  AVX2 function after the detection. The table and the faster scalar search of P08.3 do not need it.
+  Applied architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P08.3 Implement optimized membership
   - [ ] Review prerequisite evidence and current implementation.
