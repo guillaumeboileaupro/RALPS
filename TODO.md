@@ -915,13 +915,13 @@ Dependencies: P06; target crates/ralps-cpu.
   [PR #51](https://github.com/guillaumeboileaupro/RALPS/pull/51) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P07.5 Audit disjoint writes
+- [x] P07.5 Audit disjoint writes
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for audit disjoint writes.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   This task also adds the parallel scatter, because the scatter was sequential and no P07 task covers it.
   Local evidence on baseline `68647bd` plus the P07.5 changes: the R06 and R10 cases passed in
@@ -941,15 +941,37 @@ Dependencies: P06; target crates/ralps-cpu.
   with Rust and Cargo 1.98.0. Speed and real memory were not measured. The offsets and the cuts of the output
   are sequential, and large nodes are split one after the other.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #52](https://github.com/guillaumeboileaupro/RALPS/pull/52) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P07.6 Measure worker scaling
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for measure worker scaling.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for measure worker scaling.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `16207e3` plus the P07.6 changes: the program `worker_scaling` and the module
+  `scaling.rs` are in `crates/ralps-bench`, because no production crate may depend on the generators. The code
+  of the sort did not change. `crates/ralps-bench/tests/scaling_measurements.rs` (4 tests) and one unit test check the sorters,
+  the input, the repetitions, the recursion, the passes and the quartiles, but no time.
+  The raw times are in `docs/validation/p07-6-scaling-1m.jsonl` and `p07-6-scaling-10m.jsonl`, and the
+  report is `docs/research/14-worker-scaling.md`. Six inputs of u64 keys were measured 10 times on a
+  6-core laptop in use. The result is unfavorable: 12 workers are 4.9 to 5.9 times faster than one, except on
+  constant keys, but one thread is 4 to 7 times slower than the standard sort on random inputs. 12 workers
+  only reach about the time of the standard sort on one thread. The first split alone costs more than this
+  sort, mostly in the count and the scatter. One earlier run was rejected, because another project used
+  the machine.
+  The tests detected 12 of 12 deliberate errors in a copy of the crates, after a test of the input that each
+  sort receives was added. This test needed a function of its own, which was extracted after the kept runs
+  without a change of the timed code.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (282 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Parallel baselines, cache misses, bandwidth and peak memory were not measured.
+  Applied benchmark protocol, architecture review, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P08 - SIMD
 

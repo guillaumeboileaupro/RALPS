@@ -45,7 +45,7 @@ Test whether adaptive profiling reduces imbalance sufficiently to compensate for
 - [Analytical experiments](experiments/README.md)
 
 ## Current status
-The method is specified and its lemmas have reference tests. `ralps-core` contains a sequential recursion of the method. Its score is not calibrated and its speed is not measured. `ralps-cpu` contains a parallel recursion, whose scaling is not measured. The GPU engine is not implemented. The public API only offers the Rust reference sort.
+The method is specified and its lemmas have reference tests. `ralps-core` contains a sequential recursion of the method. Its score is not calibrated. `ralps-cpu` contains a parallel recursion. In the [first measurements](docs/research/14-worker-scaling.md), 12 workers on 6 cores are about 5 times faster than one, but only about as fast as the Rust standard sort on one thread. The GPU engine is not implemented. The public API only offers the Rust reference sort.
 
 ```text
 cargo test --all
