@@ -6,12 +6,12 @@ use std::sync::{Mutex, PoisonError};
 use ralps_core::{
     open_block, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode, BlockSettings, BlockStats,
     Bounds, Buffers, ContractViolation, Histogram, LeafReason, MemoryPlan, NodeSteps, SortConfig,
-    SortKey, TargetLoad,
+    SortKey, TargetLoad, WorkerOffsets,
 };
 use rayon::prelude::*;
 use rayon::Scope;
 
-use crate::{count_chunks, reduce_counts, CpuPool};
+use crate::{count_chunks, reduce_counts, scatter_chunks, CpuPool};
 
 /// Sort a block on the workers of `pool` (METHOD.md, Section 12, R07, R10, R14).
 ///
@@ -19,10 +19,10 @@ use crate::{count_chunks, reduce_counts, CpuPool};
 /// settings, for every number of workers. The target load uses `settings.model.workers`, which can differ
 /// from the workers of the pool.
 ///
-/// A node above the overload limit of the block is large. Large nodes are split one after the other, and
-/// their bounds and counts use all the workers. Their scatter is still sequential. The other nodes are
-/// grouped in independent tasks of at most this limit, and each task runs on one worker. A block that is
-/// not large is one task.
+/// A node above the overload limit of the block is large. Large nodes are split one after the other,
+/// and their bounds, counts and scatter use all the workers. The other nodes are grouped in
+/// independent tasks of at most this limit, and each task runs on one worker. A block that is not
+/// large is one task.
 ///
 /// `on_leaf` receives every leaf once, when its keys are at their final positions. It is called on the
 /// workers, possibly at the same time and in any order. It must not call Rayon, because a worker that
@@ -78,6 +78,8 @@ pub fn sort_block<K: SortKey>(
 /// nodes at each depth, and the plan adds to the sequential one:
 ///
 /// - the metadata of one depth-first path of a node of L keys for each worker;
+/// - one output slice per chunk and cell for the parallel scatter of one large node, instead of the
+///   cursors of one chunk;
 /// - the positions of the children of every large node: at most D q c;
 /// - at most 3 q (D + 1) waiting tasks or large nodes, with one more position each.
 ///
@@ -96,6 +98,11 @@ pub fn block_plan<K: SortKey>(
         .memory_plan::<K>(limit)?
         .metadata_bytes()
         .checked_mul(workers.get())?;
+    // Only one large node is scattered at a time, and the root has the most chunks.
+    let chunks = keys.div_ceil(settings.config.chunk_keys());
+    let slices = (chunks - 1)
+        .checked_mul(settings.max_cells()?)?
+        .checked_mul(size_of::<&mut [K]>())?;
     // The limit is smaller than `keys` here, and the depth bound is at most 64.
     let large = keys / (limit + 1);
     let positions = large
@@ -105,7 +112,11 @@ pub fn block_plan<K: SortKey>(
     let records = large
         .checked_mul(3 * (plan.depth_bound() + 1))?
         .checked_mul(size_of::<Task<'_, K>>() + size_of::<usize>())?;
-    plan.with_more_metadata(paths.checked_add(positions)?.checked_add(records)?)
+    let more = paths
+        .checked_add(slices)?
+        .checked_add(positions)?
+        .checked_add(records)?;
+    plan.with_more_metadata(more)
 }
 
 /// Largest number of keys of a task that has several nodes.
@@ -133,7 +144,7 @@ fn group_bins(positions: &[usize], limit: usize) -> Vec<Range<usize>> {
     groups
 }
 
-/// The bounds and counts of a node on the workers of a pool.
+/// The passes over a node on the workers of a pool.
 struct PoolSteps<'a> {
     pool: &'a CpuPool,
     chunk_keys: usize,
@@ -158,6 +169,16 @@ impl NodeSteps for PoolSteps<'_> {
         let counts: Vec<&[u64]> = rows.iter().map(Histogram::counts).collect();
         let total = reduce_counts(self.pool, grid.cell_count(), &counts)?;
         Ok((rows, total))
+    }
+
+    fn scatter<K: SortKey>(
+        &self,
+        chunks: &[&[K]],
+        offsets: &WorkerOffsets,
+        bin_of: impl Fn(K) -> Result<usize, ContractViolation> + Sync,
+        output: &mut [K],
+    ) -> Result<(), ContractViolation> {
+        scatter_chunks(self.pool, chunks, offsets, bin_of, output)
     }
 }
 
@@ -390,6 +411,25 @@ mod tests {
             };
             assert_eq!(rows_of(&counts.0), rows_of(&rows));
         }
+        let chunks: Vec<&[f64]> = keys.chunks(100).collect();
+        let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
+        let grid = BlockGrid::union(&Bounds::of(&keys), &config);
+        let (rows, _) = Sequential.count(&grid, &keys, &config).unwrap();
+        let offsets = WorkerOffsets::new(grid.cell_count(), &rows, &lengths).unwrap();
+        // The test thread is not a worker, so the scatter must not run on it.
+        let caller = std::thread::current().id();
+        let on_workers = |key| {
+            assert_ne!(std::thread::current().id(), caller);
+            grid.cell_of(key)
+        };
+        let (mut output, mut expected) = (vec![0.0; 5_050], vec![0.0; 5_050]);
+        let result = steps.scatter(&chunks, &offsets, on_workers, &mut output);
+        result.unwrap();
+        let cell_of = |key| grid.cell_of(key);
+        let result = Sequential.scatter(&chunks, &offsets, cell_of, &mut expected);
+        result.unwrap();
+        let bits = |keys: &[f64]| -> Vec<u64> { keys.iter().map(|key| key.to_bits()).collect() };
+        assert_eq!(bits(&output), bits(&expected));
     }
 
     #[test]

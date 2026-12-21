@@ -1,6 +1,8 @@
 //! Checks the crate boundaries of ARCHITECTURE.md against the resolved dependency graph.
 
 use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
 use std::process::Command;
 
 /// Every package in the resolved graph for the given selection, without development dependencies.
@@ -101,4 +103,24 @@ fn default_root_commands_select_every_crate_except_the_gpu_backend() {
         .collect();
     assert_eq!(selected, workspace_names(&expected));
     assert!(selected_packages(&["--workspace"]).contains("ralps-gpu"));
+}
+
+#[test]
+fn every_crate_forbids_unsafe_code() {
+    // The disjoint writes of the parallel steps are proved by the compiler only without unsafe code.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |path: &Path| fs::read_to_string(path).unwrap();
+    let workspace = read(&root.join("Cargo.toml"));
+    assert!(workspace.contains("[workspace.lints.rust]\nunsafe_code = \"forbid\"\n"));
+    let crates = fs::read_dir(root.join("crates")).unwrap();
+    let manifests = crates.map(|entry| read(&entry.unwrap().path().join("Cargo.toml")));
+    let manifests: Vec<String> = manifests.chain([workspace]).collect();
+    assert_eq!(manifests.len(), 5);
+    for manifest in manifests {
+        // Cargo does not let a crate that inherits these lints change them.
+        assert!(
+            manifest.contains("[lints]\nworkspace = true\n"),
+            "{manifest}"
+        );
+    }
 }

@@ -110,6 +110,17 @@ pub trait NodeSteps {
         }
         Ok((rows, total.counts().to_vec()))
     }
+
+    /// Copy the keys of the chunks to their bins in `output`, with the contract of [`scatter`].
+    fn scatter<K: SortKey>(
+        &self,
+        chunks: &[&[K]],
+        offsets: &WorkerOffsets,
+        bin_of: impl Fn(K) -> Result<usize, ContractViolation> + Sync,
+        output: &mut [K],
+    ) -> Result<(), ContractViolation> {
+        scatter(chunks, offsets, bin_of, output)
+    }
 }
 
 /// Every step of a node on the calling thread.
@@ -402,7 +413,7 @@ fn scatter_best_split<K: SortKey>(
     let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
     let offsets = WorkerOffsets::new(partition.bin_count(), &rows, &lengths)?;
     let bin_of = |key: K| partition.bin_of_cell(grid.cell_of(key)?);
-    scatter(&chunks, &offsets, bin_of, output)?;
+    steps.scatter(&chunks, &offsets, bin_of, output)?;
     Ok(Ok(offsets.bins().clone()))
 }
 

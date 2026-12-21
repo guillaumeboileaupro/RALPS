@@ -149,7 +149,7 @@ input has n keys, split into one fixed chunk per worker. Chunks are disjoint and
 
 Row sums do not detect a key counted in one bin and scattered to another. The cursor check does. Any
 violation is an internal error. The output is then incomplete and must not be published, and the
-input remains intact.
+input remains intact. The parallel scatter is in Section 12.
 
 The scatter creates ordered but internally unsorted blocks. Adjacent blocks cannot contain inverted keys because their intervals are disjoint and ordered.
 
@@ -248,7 +248,7 @@ more cells, so its caller must pass its own c.
 when the memory is not available, the reason is `MemoryBudget` and the block is one leaf, sorted without
 scratch. A block with at most one key or constant keys needs no scratch, so it is checked first. These
 bounds hold for one depth-first path with a sequential scatter. Section 12 adds the paths of parallel
-tasks. Parallel chunks would hold several sets of cursors, which a parallel scatter must count.
+tasks and the output slices of a parallel scatter.
 `crates/ralps-core/tests/memory_bounds.rs` checks the sizes by hand and the budget limit. Its test
 recursion measures the structures of each split node, compares them with the model, and stays within the
 depth and metadata of its plan.
@@ -526,11 +526,41 @@ O(k) for a fixed range, and not the O(log n) that Lemma 10 assumes for the reduc
 does not apply to this step as it is written. `crates/ralps-cpu/tests/reduced_counts.rs` checks the sums
 in 128 bits and the errors for every order of the rows.
 
+**Scatter (R06, R10).** `scatter_chunks` runs one task per chunk. Before any write, it makes the checks of
+the sequential scatter. It then cuts the output into one exclusive slice for each range R(t,j) of
+Section 6. The slices are adjacent in the order bin, then chunk, so they are obtained by successive cuts
+of the array. A task owns the slices of its chunk, one per bin, and copies its keys to the front of them.
+A key that finds an empty slice is the cursor error of Section 6. The output is therefore the output of
+the sequential scatter, and the error is the one of the first chunk that has one.
+
+The slices use k b pointers and lengths for k chunks and b bins, instead of the b cursors of the sequential
+scatter. Cutting the output takes O(k b) sequential steps, like the computation of the offsets.
+`crates/ralps-cpu/tests/disjoint_scatter.rs` gives each key its position in the input. It checks that every
+output position is written once in stable order for 1, 2, 3 and 8 workers, with empty and hot bins, that an
+error never writes in the range of another chunk, and that the positions after the keys do not change.
+
+**Disjoint writes (R06, R10).** Each parallel step writes only in memory that one task owns:
+
+| Step | Memory written by a task | Why no other task can write it |
+|---|---|---|
+| Bounds | Its own partial bounds | Local value, returned to be merged |
+| Private counts | The histogram of its chunk | Local value, returned in chunk order |
+| Reduction | A range of 128 total counters | Exclusive part of the array |
+| Scatter | The slices of its chunk | Exclusive cuts of the output |
+| Tasks of the recursion | The positions of its nodes in both arrays | Exclusive cuts of both arrays |
+| Totals | The shared totals, after the sort of the task | Mutex |
+
+All crates of the workspace forbid unsafe code, which `tests/workspace_boundaries.rs` checks. The
+compiler then rejects a program in which two tasks could write the same position, or one could read what
+another writes. This proves the absence of data races in RALPS, but not that a key goes to the right
+position, which the tests check. It relies on the unsafe code of the standard library and of Rayon, which
+was not audited here.
+
 **Scheduling (R07, R10, R14).** Let L be the overload limit of the block (Section 5). A node with more
 than L keys is large.
 
-- Large nodes are split one after the other. The bounds and the counts of each one use all the workers.
-  The scatter is still sequential.
+- Large nodes are split one after the other. The bounds, the counts and the scatter of each one use all
+  the workers.
 - Consecutive small children of a large node are grouped into tasks of at most L keys. A task processes
   its nodes and all their descendants on one worker. A large leaf is also one task.
 - A task owns its positions in both arrays and never waits for another task. Work stealing can
@@ -555,13 +585,13 @@ large children of all the nodes of one depth are disjoint, so the sum of 2 floor
 these two sets is disjoint. The sum 3qD + 2q is at most 3q(D+1). A group of b bins stores b+1 positions.
 QED.
 
-`block_plan` adds to the plan of Section 8 one depth-first path of a node of L keys per worker, and the
-positions and records of Lemma 12. The records that Rayon allocates are not counted. The plan is an upper
+`block_plan` adds to the plan of Section 8 one depth-first path of a node of L keys per worker, the
+positions and records of Lemma 12, and (k-1)c output slices for the k chunks of the root. Only one large
+node is scattered at a time, so these slices are counted once. The records that Rayon allocates are not counted. The plan is an upper
 bound, not a measurement. If it exceeds the budget, the block is one leaf.
 
-The limits are the sequential scatter of each large node, which costs O(m log B) span for m keys, and a
-large leaf, which is one sequential sort. Large nodes are also split one after the other. Lemma 10
-therefore does not describe this implementation yet. `crates/ralps-cpu/tests/parallel_recursion.rs`
+Lemma 10 does not describe this implementation. The offsets and the cuts of a large node take O(k c)
+sequential steps, large nodes are split one after the other, and a large leaf is one sequential sort. `crates/ralps-cpu/tests/parallel_recursion.rs`
 compares the output, the leaves and the totals with the sequential recursion for 1, 2, 3 and 8 workers,
 and checks the budget at its exact limit.
 

@@ -228,7 +228,9 @@ fn the_plan_counts_every_worker_and_decides_at_its_limit() {
     let plan = |workers| block_plan::<u64>(count(workers), &settings, 19_800).unwrap();
     let extra = plan(1).total_bytes() - sequential_plan.total_bytes();
     let positions = 8 * 90 * 49 * size_of::<usize>();
-    let records = extra - path - positions;
+    // The 40 chunks of the root each have one slice per cell. The plan already has one set of cursors.
+    let slices = 39 * 49 * 2 * size_of::<usize>();
+    let records = extra - path - positions - slices;
     // A record holds at least the two slices of its nodes, and one more position.
     assert_eq!(records % (3 * 90 * 9), 0);
     assert!(records / (3 * 90 * 9) >= 5 * size_of::<usize>());

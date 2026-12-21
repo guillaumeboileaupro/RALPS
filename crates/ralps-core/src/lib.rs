@@ -44,4 +44,4 @@ pub use recursion::{
     open_block, sort_block, sort_single_leaf, BlockLeaf, BlockNode, BlockSettings, BlockStats,
     Fallback, NodeSteps, Sequential,
 };
-pub use scatter::scatter;
+pub use scatter::{check_scatter, scatter};

@@ -888,13 +888,13 @@ Dependencies: P06; target crates/ralps-cpu.
   [PR #50](https://github.com/guillaumeboileaupro/RALPS/pull/50) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P07.4 Schedule independent leaves
+- [x] P07.4 Schedule independent leaves
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for schedule independent leaves.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `a897e83` plus the P07.4 changes: the R07, R10 and R14 cases passed in
   `crates/ralps-cpu/tests/parallel_recursion.rs` (7 tests), in four unit tests of `schedule.rs` and in two
@@ -912,15 +912,36 @@ Dependencies: P06; target crates/ralps-cpu.
   with Rust and Cargo 1.98.0. Speed and real memory were not measured. Large nodes are split one after the
   other and their scatter is sequential, so Lemma 10 does not describe this recursion yet.
   Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #51](https://github.com/guillaumeboileaupro/RALPS/pull/51) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P07.5 Audit disjoint writes
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for audit disjoint writes.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for audit disjoint writes.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  This task also adds the parallel scatter, because the scatter was sequential and no P07 task covers it.
+  Local evidence on baseline `68647bd` plus the P07.5 changes: the R06 and R10 cases passed in
+  `crates/ralps-cpu/tests/disjoint_scatter.rs` (5 tests), in the extended unit test of the steps in
+  `schedule.rs`, and in a new test of `tests/workspace_boundaries.rs`. METHOD.md Section 12 lists the memory
+  that each parallel step writes and why no other task can write it. The writes are exclusive borrows and
+  every crate forbids unsafe code, so the compiler proves that they are disjoint. The unsafe code of Rayon
+  and of the standard library was not audited, and no race detector was run.
+  Each key carries its input position, and every output position is written once in stable order for 60
+  random shapes and 1, 2, 3 and 8 workers. An error never writes in the range of another chunk, and the
+  error of the first chunk is returned. Four chunks run at the same time on the given pool. The memory plan
+  counts the output slices, and the parallel recursion still equals the sequential one.
+  The tests detected 17 of 17 deliberate errors in a copy of the crates.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (277 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. Speed and real memory were not measured. The offsets and the cuts of the output
+  are sequential, and large nodes are split one after the other.
+  Applied architecture review, parallel scatter, numeric correctness and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P07.6 Measure worker scaling
   - [ ] Review prerequisite evidence and current implementation.
