@@ -1005,13 +1005,13 @@ Dependencies: P07; target crates/ralps-cpu.
   [PR #55](https://github.com/guillaumeboileaupro/RALPS/pull/55) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P08.2 Detect ISA at runtime
+- [x] P08.2 Detect ISA at runtime
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for detect isa at runtime.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `88ff2a2` plus the P08.2 changes: `Isa`, `SupportedIsa` and `UnsupportedIsa` are in
   `crates/ralps-cpu/src/isa.rs`. `SupportedIsa::detect` returns the fastest supported set, AVX2 or scalar. An
@@ -1029,15 +1029,36 @@ Dependencies: P07; target crates/ralps-cpu.
   Blocker for the vector code of P08.3: every crate forbids unsafe code, and Rust 1.98.0 needs an `unsafe` block to call an
   AVX2 function after the detection. The table and the faster scalar search of P08.3 do not need it.
   Applied architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #56](https://github.com/guillaumeboileaupro/RALPS/pull/56) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P08.3 Implement optimized membership
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement optimized membership.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement optimized membership.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `9c9baa9` plus the P08.3 changes: the membership is in `crates/ralps-core`, because the
+  grid and the sequential recursion use it, and `ralps-cpu` uses it unchanged. `Partition::bin_of_cell` reads a table
+  of one bin per cell. A region grid with enough cells has an index of buckets on the distance of a key to the region
+  minimum, and the search counts the few boundaries of the bucket without branches. `MemoryPlan` counts both tables.
+  `crates/ralps-core/tests/cell_index.rs` (3 tests) compares the cells with a direct count for integers and floats,
+  with boundaries and their neighbours, and a unit test checks the order of the buckets. `memory_bounds.rs` measures
+  the new tables against the model.
+  The report is `docs/research/16-cell-search.md`. In the kept run on 1,000,000 keys, the scatter takes about half as
+  long and the recursion is 12% to 41% faster, but still 3.6 to 6.9 times slower than the standard sort on random
+  inputs. No run on 10,000,000 keys met the rule on other programs, and the rejected run is reported as an indication.
+  The tests detected 12 of 13 deliberate errors in a copy of the crates. The other one changes only the speed.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (294 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Not done: keeping the cells of the count for the scatter, which needs 2 to 4 bytes per key, and vector code, which
+  needs `unsafe` code.
+  Applied benchmark protocol, numeric correctness, architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P08.4 Test scalar equivalence
   - [ ] Review prerequisite evidence and current implementation.

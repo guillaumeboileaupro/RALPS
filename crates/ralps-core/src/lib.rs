@@ -32,7 +32,7 @@ pub use config::{SortConfig, SortParameters, MAX_DEPTH_LIMIT};
 pub use cost::{CostModel, SplitEstimate, TargetLoad};
 pub use error::{ConfigError, ContractViolation, SortError};
 pub use fallback::{quantile_candidates, radix_candidates, sample_keys, MAX_DIGIT_BITS};
-pub use grid::{geometric_candidates, linear_candidates, RegionGrid};
+pub use grid::{geometric_candidates, linear_candidates, RegionGrid, INDEX_ENTRIES_PER_CELL};
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
 pub use memory::{max_union_cells, node_metadata_bytes, reserve_scratch, MemoryBudget, MemoryPlan};
