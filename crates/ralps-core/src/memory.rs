@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 use std::mem::size_of;
 use std::ops::Range;
 
-use crate::{allocate_scratch, LeafReason, Region, SortConfig, SortKey};
+use crate::{allocate_scratch, LeafReason, Region, SortConfig, SortKey, INDEX_ENTRIES_PER_CELL};
 
 /// Bytes of one counter or position. A position is a `usize`, which is not larger than a `u64`.
 const WORD_BYTES: usize = size_of::<u64>();
@@ -18,10 +18,11 @@ pub fn max_union_cells(config: &SortConfig) -> Option<usize> {
 ///
 /// For `chunks` chunks, `cells` cells and `bins` bins, the model counts:
 ///
-/// - at most one boundary key per cell;
+/// - at most one boundary key per cell, and the index of the grid: at most
+///   [`INDEX_ENTRIES_PER_CELL`] `u32` values per cell;
 /// - one counter per cell for each chunk and for the whole node;
 /// - one counter per bin for each chunk;
-/// - the chosen [`crate::Partition`]: `bins + 1` first cells and `bins` counts;
+/// - the chosen [`crate::Partition`]: `bins + 1` first cells, `bins` counts and the bin of each cell;
 /// - the [`crate::WorkerOffsets`]: `bins + 1` positions and one `Range<usize>` per chunk and bin;
 /// - the cursors of one chunk, which are one `Range<usize>` per bin.
 ///
@@ -29,9 +30,10 @@ pub fn max_union_cells(config: &SortConfig) -> Option<usize> {
 /// candidates that are not chosen are not included.
 pub fn node_metadata_bytes<K: SortKey>(cells: usize, bins: usize, chunks: usize) -> Option<usize> {
     let rows = chunks.checked_add(1)?;
-    let boundaries = cells.checked_mul(size_of::<K>())?;
+    let index = INDEX_ENTRIES_PER_CELL * size_of::<u32>();
+    let boundaries = cells.checked_mul(size_of::<K>().checked_add(index)?)?;
     let words = cells
-        .checked_mul(rows)?
+        .checked_mul(rows.checked_add(1)?)?
         .checked_add(bins.checked_mul(chunks.checked_add(3)?)?)?
         .checked_add(2)?;
     let ranges = bins.checked_mul(rows)?;

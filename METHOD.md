@@ -233,8 +233,9 @@ more cells, so its caller must pass its own c.
 
 - The depth is at most D = min(max_depth, n-1), by Lemma 5.
 - The only scratch is one array of n keys, allocated once. Children reuse the positions of their parent.
-- During its scatter, a node with k chunks, c cells and b bins holds at most c boundary keys,
-  (k+1)c cell counters, k b bin counters, the 2b+1 values of its partition, b+1 bin positions, and
+- During its scatter, a node with k chunks, c cells and b bins holds at most c boundary keys, an index
+  of at most 8c values of 4 bytes, (k+1)c cell counters, k b bin counters, the 2b+1 values of its
+  partition and the bin of each of its c cells, b+1 bin positions, and
   (k+1)b ranges of two positions: one per chunk and bin, and the cursors of one chunk. Counters and
   positions take 8 bytes. Structures of constant size, spare capacity, allocator overhead and the
   candidates that are not chosen are not counted.
@@ -464,7 +465,7 @@ Lemma 9 (work): if s >= B and g >= B, then W = O(nD log B + sum_i m_i log m_i), 
 sizes and each leaf uses a comparison sort.
 
 Proof. A split or rejected node with m keys costs O(m) for bounds, O(m log B) for the count and scatter
-searches, O(B log B) for the grid and O(B ceil(m/g)) for private counters and offsets. Such a node has
+searches, O(B log B) for the grid and its index of at most 8 entries per cell and O(B ceil(m/g)) for private counters and offsets. Such a node has
 m > s >= B, so B log B <= m log B. Since g >= B, B ceil(m/g) <= m + B <= 2m. The node cost is
 therefore O(m log B). Summing over depths gives O(nD log B), plus O(n log B) for rejected nodes. A
 rejected node has m > B, so its leaf term covers this last cost. Constant nodes also have
@@ -594,6 +595,19 @@ Lemma 10 does not describe this implementation. The offsets and the cuts of a la
 sequential steps, large nodes are split one after the other, and a large leaf is one sequential sort. `crates/ralps-cpu/tests/parallel_recursion.rs`
 compares the output, the leaves and the totals with the sequential recursion for 1, 2, 3 and 8 workers,
 and checks the budget at its exact limit.
+
+**Cell search (R04).** The implementation does not do a full bisection for each key. Each region grid
+with enough cells has an index of buckets on the distance d of a key to the region minimum, in the
+encoding whose order is the total order: d itself below 2^p, and above the power of two of d and the
+p - 1 bits after its leading one. Buckets never decrease when d grows, so the boundaries of a bucket
+are consecutive, and every boundary of an earlier bucket is at or below the key. The precision p is the
+largest one, at most 7, whose index has at most 8 entries per cell. Within a bucket, the cell is found
+by counting the boundaries at or below the key among the next w boundaries, where w is the largest
+number of boundaries in one bucket, so the count has no branch that depends on the key. Above w = 8, a
+bisection of the bucket is used, which keeps the bound O(log B) of Lemma 9. The bin of a cell is then
+read from a table. `crates/ralps-core/tests/cell_index.rs` compares the cell of every key, boundary and
+neighbour of a boundary with a direct count, for integers and floats. The score of Section 4 still
+charges log2 b per search and is not recalibrated.
 
 **Instruction sets (R10).** The scalar code is the reference and runs everywhere. Another instruction set
 is used only after a check of the processor and of the operating system at run time, and it must not change

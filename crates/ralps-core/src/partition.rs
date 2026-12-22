@@ -12,6 +12,8 @@ pub struct Partition {
     /// First cell of each bin, then the number of cells.
     starts: Vec<usize>,
     counts: Vec<u64>,
+    /// Bin of each cell, so that the scatter finds a bin without a search.
+    cell_bins: Vec<usize>,
 }
 
 impl Partition {
@@ -33,6 +35,7 @@ impl Partition {
         }
         let mut starts = first_cells.to_vec();
         starts.push(cells);
+        let cell_bins = bins_of_cells(&starts);
         let counts = starts
             .windows(2)
             .map(|pair| {
@@ -42,15 +45,20 @@ impl Partition {
                     .ok_or(ContractViolation::ArithmeticOverflow)
             })
             .collect::<Result<_, _>>()?;
-        Ok(Self { starts, counts })
+        Ok(Self {
+            starts,
+            counts,
+            cell_bins,
+        })
     }
 
     /// One bin per cell: the whole union grid.
     pub fn cells(cell_counts: &[u64]) -> Self {
-        let first_cells: Vec<usize> = (0..cell_counts.len()).collect();
+        let cells = cell_counts.len();
         Self {
             counts: cell_counts.to_vec(),
-            starts: first_cells.into_iter().chain([cell_counts.len()]).collect(),
+            starts: (0..=cells).collect(),
+            cell_bins: (0..cells).collect(),
         }
     }
 
@@ -113,13 +121,13 @@ impl Partition {
         }
     }
 
-    /// Bin that contains a cell. A cell outside the grid returns
+    /// Bin that contains a cell, read from a table of one bin per cell. A cell outside the grid returns
     /// [`ContractViolation::KeyOutsideBounds`].
     pub fn bin_of_cell(&self, cell: usize) -> Result<usize, ContractViolation> {
-        if cell >= *self.starts.last().unwrap_or(&0) {
-            return Err(ContractViolation::KeyOutsideBounds);
-        }
-        Ok(self.starts.partition_point(|&start| start <= cell) - 1)
+        self.cell_bins
+            .get(cell)
+            .copied()
+            .ok_or(ContractViolation::KeyOutsideBounds)
     }
 
     /// Add the cell counts of one chunk into the bins of this partition.
@@ -129,6 +137,16 @@ impl Partition {
         }
         Ok(Self::from_first_cells(cell_counts, &self.starts[..self.bin_count()])?.counts)
     }
+}
+
+/// Bin of each cell for the first cells of the bins followed by the number of cells.
+fn bins_of_cells(starts: &[usize]) -> Vec<usize> {
+    let cells = starts.last().copied().unwrap_or(0);
+    let mut bins = Vec::with_capacity(cells);
+    for (bin, pair) in starts.windows(2).enumerate() {
+        bins.resize(pair[1], bin);
+    }
+    bins
 }
 
 /// Index of the accepted candidate with the smallest predicted time, with its estimate, or `None`
