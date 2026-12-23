@@ -1061,13 +1061,13 @@ Dependencies: P07; target crates/ralps-cpu.
   [PR #58](https://github.com/guillaumeboileaupro/RALPS/pull/58) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P08.4 Test scalar equivalence
+- [x] P08.4 Test scalar equivalence
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test scalar equivalence.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `0f2e0c1` plus the P08.4 changes: no vector code exists yet, so the optimized scalar
   searches of P08.3 are compared with the bisection they replaced. `crates/ralps-bench/tests/scalar_equivalence.rs`
@@ -1083,7 +1083,8 @@ Dependencies: P07; target crates/ralps-cpu.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0. The sort code did not change.
   Applied numeric correctness, architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #59](https://github.com/guillaumeboileaupro/RALPS/pull/59) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P08.5 Measure cache NUMA and bandwidth
   - [ ] Review prerequisite evidence and current implementation.
@@ -1094,12 +1095,30 @@ Dependencies: P07; target crates/ralps-cpu.
   - [ ] Review diff, update documentation and record blockers.
 
 - [ ] P08.6 Score small nodes with their real workers (before P08.5)
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for the workers of each node in the score.
-  - [ ] Implement or document the contract in crates/ralps-core and crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for the workers of each node in the score.
+  - [x] Implement or document the contract in crates/ralps-core and crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `de64331` plus the P08.6 changes: `CostModel::for_node` keeps every worker in the score
+  of a node above the overload limit of its block, and gives one worker to the other nodes, which are single tasks
+  in the parallel schedule. The recursion scores each node with it. Two tests in `cost_score.rs` and one unit test of
+  `recursion.rs` check a small node scored with one worker and a large node with all of them. Two earlier tests
+  assumed the old rule and were adapted. The output, the leaves and the totals of the sequential and parallel
+  recursions stay equal, which `scalar_equivalence.rs` and `parallel_recursion.rs` check.
+  The report is `docs/research/17-node-workers.md`. In the kept runs, only the root is split, and the sort is 5% to
+  56% faster on one thread, but still 2.4 to 6.5 times slower than the standard sort on random inputs. The children
+  are still counted before they are refused.
+  The tests detected 6 of 6 deliberate errors in a copy of the crates.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (300 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Blocker for a later task: no task covers refusing a node before its count when its score cannot pay.
+  Applied benchmark protocol, numeric correctness, architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P09 - GPU
 

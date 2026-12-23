@@ -13,7 +13,8 @@
 - [14-worker-scaling](docs/research/14-worker-scaling.md)
 - [15-scalar-profile](docs/research/15-scalar-profile.md)
 - [16-cell-search](docs/research/16-cell-search.md)
-Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. The only empirical results are the [CPU worker scaling](docs/research/14-worker-scaling.md) its [profile on one thread](docs/research/15-scalar-profile.md) and the [faster cell search](docs/research/16-cell-search.md) on one laptop. They are not favorable yet.
+- [17-node-workers](docs/research/17-node-workers.md)
+Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. The only empirical results are the [CPU worker scaling](docs/research/14-worker-scaling.md) its [profile on one thread](docs/research/15-scalar-profile.md) the [faster cell search](docs/research/16-cell-search.md) and the [score of each node](docs/research/17-node-workers.md) on one laptop. They are not favorable yet.
 
 ## Scientific method and design rationale
 - [Normative method and integrated diagrams](METHOD.md)

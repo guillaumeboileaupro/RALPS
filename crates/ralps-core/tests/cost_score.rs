@@ -216,3 +216,42 @@ fn one_worker_never_splits_with_the_default_coefficients() {
         }
     }
 }
+
+#[test]
+fn only_nodes_above_the_overload_limit_keep_every_worker() {
+    // Example B: the limit of the block is 137,500 keys.
+    let block = TargetLoad::new(1_000_000, nonzero(8), nonzero(1), 10);
+    let model = CostModel {
+        comparison: 2.0,
+        ..workers(8)
+    };
+    // The root and an overloaded bin are split by all the workers.
+    assert_eq!(model.for_node(1_000_000, &block), model);
+    assert_eq!(model.for_node(137_501, &block), model);
+    // A node within the limit is one task on one worker. The other coefficients do not change.
+    for keys in [137_500, 85_000, 2, 0] {
+        let node = model.for_node(keys, &block);
+        assert_eq!(
+            node,
+            CostModel {
+                workers: nonzero(1),
+                ..model
+            }
+        );
+    }
+}
+
+#[test]
+fn a_small_node_is_not_split_as_if_every_worker_helped() {
+    let block = TargetLoad::new(1_000_000, nonzero(8), nonzero(1), 10);
+    let model = workers(8);
+    // Eight even bins of a node within the limit: the split pays only if 8 workers share its cost.
+    let counts = [10_000; 8];
+    assert!(model.estimate(&counts).accepts());
+    assert!(!model.for_node(80_000, &block).estimate(&counts).accepts());
+    // The same bins in an overloaded node keep the 8 workers.
+    let counts = [20_000; 8];
+    let node = model.for_node(160_000, &block);
+    assert_eq!(node.estimate(&counts), model.estimate(&counts));
+    assert!(node.estimate(&counts).accepts());
+}

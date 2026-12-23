@@ -101,14 +101,18 @@ fn every_small_input_is_sorted() {
 fn every_key_type_is_sorted_through_both_buffers() {
     fn check<K: SortKey>(key: impl Fn(u64) -> K) {
         let keys: Vec<K> = random_values(3, 20_000).into_iter().map(key).collect();
+        let mut depths = Vec::new();
         for fallback in [None, Some(FALLBACK)] {
             let settings = settings(parameters(4, 32, 1_000, 8), fallback);
             let (stats, leaves) = sort(&keys, &settings);
             assert!(stats.splits > 1);
-            // Leaves at even and odd depths exist, so both buffers hold some of them.
-            assert!(0 < stats.copied_keys && stats.copied_keys < keys.len());
             assert!(leaves.iter().any(|leaf| leaf.depth >= 2));
+            depths.extend(leaves.iter().map(|leaf| leaf.depth));
         }
+        // Leaves at even and odd depths exist, so both buffers hold some of them. With the fallback, every
+        // leaf can be at the same depth.
+        assert!(depths.iter().any(|depth| depth % 2 == 0));
+        assert!(depths.iter().any(|depth| depth % 2 == 1));
     }
     check(|bits| bits as u32);
     check(|bits| bits);
