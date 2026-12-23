@@ -21,7 +21,7 @@ Implement and scientifically evaluate the algorithm in METHOD.md. Do not substit
 
 ## Required checks
 cargo fmt --all -- --check; cargo clippy --all-targets -- -D warnings; cargo test --all; python3 -m unittest discover -s experiments.
-GPU checks require actual CUDA hardware. Report unavailable checks as NOT RUN.
+GPU checks require an actual GPU adapter: the Intel UHD Graphics through Vulkan, or an NVIDIA device for CUDA. A result on a software adapter such as llvmpipe is simulated or CI evidence, never a hardware result. Report unavailable checks as NOT RUN.
 Review dependency provenance, unsafe blocks, checked arithmetic, scratch ownership, secrets and lockfiles.
 
 ## Skills

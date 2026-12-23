@@ -1176,8 +1176,19 @@ Dependencies: P05; target crates/ralps-gpu.
   [PR #62](https://github.com/guillaumeboileaupro/RALPS/pull/62) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review of `b6eab34` had no findings after the roadmap fix.
   CUDA was not run.
+  Decision after the merge, on 2026-12-23: the owner chose wgpu over Vulkan on the Intel UHD Graphics for the GPU
+  tasks, which lifts the blocker above. The former P09.2 to P09.6 are now P09.3 to P09.7, after the new task P09.2,
+  and the comparison with CUB became a comparison with the CPU baselines. See DEV_PLAN.md.
 
-- [ ] P09.2 Implement device bounds and histograms
+- [ ] P09.2 Verify wgpu adapter
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for verify wgpu adapter.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+
+- [ ] P09.3 Implement device bounds and histograms
   - [ ] Review prerequisite evidence and current implementation.
   - [ ] Specify input/output contract and failure behavior for implement device bounds and histograms.
   - [ ] Implement or document the contract in crates/ralps-gpu.
@@ -1185,7 +1196,7 @@ Dependencies: P05; target crates/ralps-gpu.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
 
-- [ ] P09.3 Implement scans and scatter
+- [ ] P09.4 Implement scans and scatter
   - [ ] Review prerequisite evidence and current implementation.
   - [ ] Specify input/output contract and failure behavior for implement scans and scatter.
   - [ ] Implement or document the contract in crates/ralps-gpu.
@@ -1193,7 +1204,7 @@ Dependencies: P05; target crates/ralps-gpu.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
 
-- [ ] P09.4 Implement leaf sorting
+- [ ] P09.5 Implement leaf sorting
   - [ ] Review prerequisite evidence and current implementation.
   - [ ] Specify input/output contract and failure behavior for implement leaf sorting.
   - [ ] Implement or document the contract in crates/ralps-gpu.
@@ -1201,7 +1212,7 @@ Dependencies: P05; target crates/ralps-gpu.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
 
-- [ ] P09.5 Test device bitwise equivalence
+- [ ] P09.6 Test device bitwise equivalence
   - [ ] Review prerequisite evidence and current implementation.
   - [ ] Specify input/output contract and failure behavior for test device bitwise equivalence.
   - [ ] Implement or document the contract in crates/ralps-gpu.
@@ -1209,9 +1220,9 @@ Dependencies: P05; target crates/ralps-gpu.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
 
-- [ ] P09.6 Compare CUB
+- [ ] P09.7 Compare CPU baselines
   - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for compare cub.
+  - [ ] Specify input/output contract and failure behavior for compare cpu baselines.
   - [ ] Implement or document the contract in crates/ralps-gpu.
   - [ ] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
