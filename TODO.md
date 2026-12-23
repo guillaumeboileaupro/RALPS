@@ -1146,12 +1146,32 @@ Dependencies: P07; target crates/ralps-cpu.
 Dependencies: P05; target crates/ralps-gpu.
 
 - [ ] P09.1 Verify CUDA toolchain
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for verify cuda toolchain.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for verify cuda toolchain.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `50e8c25` plus the P09.1 changes: `probe` in `crates/ralps-gpu` runs `nvcc --version`
+  and `nvidia-smi --query-gpu=driver_version,compute_cap --format=csv,noheader`, and reports the compiler and the
+  devices separately. A missing program, a program that fails, an unexpected output and a driver without a device
+  are distinct errors. It reads versions only and starts no kernel. No minimum version is required, because the
+  bindings are chosen in P09.2. The program `cuda_check` prints the result and exits with status 2 when a part is
+  missing. `crates/ralps-gpu/tests/toolchain_contract.rs` (5 tests) checks recorded outputs of a complete toolchain,
+  of missing parts, of a driver without a device and of malformed versions, and runs real missing and failing
+  programs. No test needs CUDA. The tests detected 3 of 4 deliberate errors in a copy of the crate; the fourth
+  removed a check that `parse` already made, which was then removed.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (305 tests total), `python3 -m unittest discover -s experiments`
+  (5 tests), `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with Rust
+  and Cargo 1.98.0.
+  Hardware result: NOT RUN. On the development laptop `cuda_check` exits with status 2: `nvcc` and `nvidia-smi` are
+  not found, and the only display device is an Intel UHD Graphics, with no `/dev/nvidia*` and no `/usr/local/cuda`.
+  Raw output: `docs/validation/p09-1-cuda-toolchain.txt`.
+  Blocker: P09.2 to P09.6, and P10 to P12 through their dependencies, need a machine with an NVIDIA device and the
+  CUDA toolchain, where `cuda_check` exits with status 0. DEV_PLAN.md stops P09 while the hardware is unavailable.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.2 Implement device bounds and histograms
   - [ ] Review prerequisite evidence and current implementation.

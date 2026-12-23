@@ -17,7 +17,7 @@ flowchart TD
     P06["P06 - Recursion<br/>done"]:::done
     P07["P07 - CPU<br/>done"]:::done
     P08["P08 - SIMD<br/>in progress"]:::active
-    P09["P09 - GPU<br/>not started"]:::open
+    P09["P09 - GPU<br/>in progress"]:::active
     P10["P10 - Hybrid<br/>not started"]:::open
     P11["P11 - Benchmarks<br/>not started"]:::open
     P12["P12 - Report<br/>not started"]:::open
