@@ -609,6 +609,13 @@ read from a table. `crates/ralps-core/tests/cell_index.rs` compares the cell of 
 neighbour of a boundary with a direct count, for integers and floats. The score of Section 4 still
 charges log2 b per search and is not recalibrated.
 
+**Scalar equivalence (R04, R10).** `crates/ralps-bench/tests/scalar_equivalence.rs` runs the recursion with steps
+that compare the cell of every counted key with a bisection of the stored boundaries of its region, which is the search
+before the index. The output, the leaves and the totals must then equal those of the sequential and parallel
+recursions and the bits of the reference sort. It covers u32, u64, i32, i64, f32 and f64 keys, the eleven generated
+distributions in generated and descending order, and grids of 16 and 256 intervals with the fallback grids. Any later
+search, such as a vector one, must pass the same test.
+
 **Instruction sets (R10).** The scalar code is the reference and runs everywhere. Another instruction set
 is used only after a check of the processor and of the operating system at run time, and it must not change
 the output. `crates/ralps-cpu/tests/isa_detection.rs` compares this check with `/proc/cpuinfo` on Linux.
