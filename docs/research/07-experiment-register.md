@@ -6,7 +6,7 @@
 | E02 | Log-uniform balance | Exact bin masses |
 | E03 | Recursive overload | Depth and occupancy |
 | E04 | Union correctness | Boundary oracle |
-| E05 | CPU overhead | Phase timing. Partial: [first split](14-worker-scaling.md), [profile on one thread](15-scalar-profile.md), [faster cell search](16-cell-search.md) and [score of each node](17-node-workers.md) |
+| E05 | CPU overhead | Phase timing. Partial: [first split](14-worker-scaling.md), [profile on one thread](15-scalar-profile.md), [faster cell search](16-cell-search.md) and [score of each node](17-node-workers.md). Memory bandwidth on one CPU: [cache and bandwidth](18-cache-bandwidth.md) |
 | E06 | GPU bandwidth | Resident and transfer-inclusive times |
 | E07 | Correctness | Differential results |
 | E08 | Distribution robustness | Full matrix |
