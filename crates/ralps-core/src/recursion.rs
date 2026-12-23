@@ -373,7 +373,9 @@ fn scatter_best_split<K: SortKey>(
     let grid_partitions = partitions.len();
     // Each grid with its exact counts in each chunk.
     let mut profiles = vec![(union, rows)];
-    let mut choice = choose_split(&settings.model, &partitions);
+    // The workers that will really process this node.
+    let model = settings.model.for_node(source.len() as u64, block_target);
+    let mut choice = choose_split(&model, &partitions);
 
     if let Some(fallback) = settings.fallback {
         // A refused split leaves the whole node as one task.
@@ -392,7 +394,7 @@ fn scatter_best_split<K: SortKey>(
                 partitions.push(Partition::cells(&total));
                 profiles.push((grid, rows));
             }
-            choice = choose_split(&settings.model, &partitions);
+            choice = choose_split(&model, &partitions);
         }
     }
     let index = match choice {
@@ -468,8 +470,9 @@ mod tests {
         let settings = settings();
         let keys: Vec<u32> = (0..1_000).map(|index| index * 7_919 % 1_009).collect();
         let mut output = keys.clone();
-        // This node is a small part of its block, so the block target would merge all its cells.
-        let block_target = settings.target(1_000_000);
+        // This node is large in its block of 1,500 keys, whose limit of 825 keys would make larger bins
+        // than the limit of 550 keys of the node.
+        let block_target = settings.target(1_500);
         let bounds = Bounds::of(&keys);
         let bins = scatter_best_split(
             &keys,
@@ -488,5 +491,25 @@ mod tests {
             .collect();
         assert!((2..=3).contains(&sizes.len()), "{sizes:?}");
         assert!(sizes.iter().all(|&size| size <= 550), "{sizes:?}");
+    }
+
+    #[test]
+    fn a_small_node_is_scored_with_one_worker() {
+        let settings = settings();
+        let keys: Vec<u32> = (0..1_000).map(|index| index * 7_919 % 1_009).collect();
+        let mut output = keys.clone();
+        let bounds = Bounds::of(&keys);
+        // In a block of 1,000,000 keys, this node is one task. With two workers in its score, an even
+        // split would pay. With one, it does not.
+        let block_target = settings.target(1_000_000);
+        let split = |block_target, output: &mut [u32]| {
+            scatter_best_split(&keys, output, &bounds, &settings, block_target, &Sequential)
+        };
+        assert_eq!(
+            split(&block_target, &mut output),
+            Ok(Err(LeafReason::NotProfitable))
+        );
+        let large = settings.target(1_000);
+        assert!(split(&large, &mut output).unwrap().is_ok());
     }
 }

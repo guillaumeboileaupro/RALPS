@@ -83,9 +83,13 @@ makes no performance claim.
   floor(C(100+t)/100) keys, for a tolerance of t percent. The arithmetic is exact.
 - A leaf of m keys costs c_cmp m log2 m on one worker, and 0 when m < 2.
 - A split of m keys into b bins costs c_search 2m log2 b for the two searches, c_move 4m for the four
-  passes of Lemma 8, and c_cell b for the metadata. The work is divided by p.
+  passes of Lemma 8, and c_cell b for the metadata. The work is divided by the workers of the node.
+- The workers of a node are p when it has more keys than the overload limit of its block, and 1
+  otherwise. A large node is split by all the workers, while a smaller node is one task on one worker,
+  which also sorts all its children. The rule depends only on the sizes, so the splits do not depend on
+  the schedule.
 - Before the split, the node is one leaf. After it, the time is the larger of the total leaf work of
-  the children divided by p and the largest child leaf. The savings are the difference.
+  the children divided by the workers of the node and the largest child leaf. The savings are the difference.
 - The predicted time of a candidate is its cost plus its time after the split. A split is accepted
   only if it has at least two nonempty bins and savings > cost.
 - Coefficients must be finite and not negative, and the estimates must be finite. Otherwise the split is

@@ -90,6 +90,24 @@ impl CostModel {
         self.search * searches + self.movement * 4.0 * keys + self.cell * cells as f64
     }
 
+    /// The score of one node of `keys` keys in a block whose target load is `block_target`.
+    ///
+    /// A node above the overload limit of the block is large: all the workers split it, and its children
+    /// are spread over them, so the score keeps every worker. Any other node is one task, which one worker
+    /// splits and whose children it sorts, so the score has one worker. Without this, the split of a small
+    /// node looks `workers` times cheaper than it is. The choice depends only on the sizes, not on the
+    /// schedule.
+    pub fn for_node(&self, keys: u64, block_target: &TargetLoad) -> Self {
+        if block_target.is_overloaded(keys) {
+            *self
+        } else {
+            Self {
+                workers: NonZeroUsize::MIN,
+                ..*self
+            }
+        }
+    }
+
     /// True when every coefficient is finite and not negative.
     pub fn is_valid(&self) -> bool {
         [self.comparison, self.search, self.movement, self.cell]
