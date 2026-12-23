@@ -1032,13 +1032,13 @@ Dependencies: P07; target crates/ralps-cpu.
   [PR #56](https://github.com/guillaumeboileaupro/RALPS/pull/56) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P08.3 Implement optimized membership
+- [x] P08.3 Implement optimized membership
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement optimized membership.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `9c9baa9` plus the P08.3 changes: the membership is in `crates/ralps-core`, because the
   grid and the sequential recursion use it, and `ralps-cpu` uses it unchanged. `Partition::bin_of_cell` reads a table
@@ -1058,15 +1058,32 @@ Dependencies: P07; target crates/ralps-cpu.
   Not done: keeping the cells of the count for the scatter, which needs 2 to 4 bytes per key, and vector code, which
   needs `unsafe` code.
   Applied benchmark protocol, numeric correctness, architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #58](https://github.com/guillaumeboileaupro/RALPS/pull/58) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P08.4 Test scalar equivalence
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for test scalar equivalence.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for test scalar equivalence.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `0f2e0c1` plus the P08.4 changes: no vector code exists yet, so the optimized scalar
+  searches of P08.3 are compared with the bisection they replaced. `crates/ralps-bench/tests/scalar_equivalence.rs`
+  (3 tests) checks the cell of every key counted by the recursion against a bisection, then compares the output, the
+  leaves and the totals with the sequential and parallel recursions and the reference sort. It covers u32, u64,
+  i32, i64, f32 and f64 keys, 11 distributions in 2 orders of 20,000 keys, and grids of 16 and 256 intervals with
+  the fallback grids. For u32, i32 and f32 keys, 2.4 to 2.5 million searches with an index and 66,000 to 93,000
+  without one were compared. The test requires more than 2,000,000 and 20,000 for each key type.
+  The test detected 7 of 9 deliberate errors in the searches and the bin table. The other 2 keep the buckets in
+  order, so they change only the size of the index, and the unit test of the buckets detects one of them.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (297 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0. The sort code did not change.
+  Applied numeric correctness, architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P08.5 Measure cache NUMA and bandwidth
   - [ ] Review prerequisite evidence and current implementation.
