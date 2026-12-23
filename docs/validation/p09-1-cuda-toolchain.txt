@@ -1,0 +1,13 @@
+$ cargo run -q -p ralps-gpu --bin cuda_check
+nvcc: unavailable: nvcc not found
+nvidia-smi: unavailable: nvidia-smi not found
+CUDA toolchain: unavailable (nvcc not found); GPU checks NOT RUN
+exit status: 2
+$ lspci | grep -iE "vga|3d|nvidia"
+VGA compatible controller: Intel Corporation CometLake-H GT2 [UHD Graphics] (rev 05)
+$ ls /dev/nvidia* /usr/local/cuda
+cannot access '/dev/nvidia*': No such file or directory
+cannot access '/usr/local/cuda': No such file or directory
+$ rustc --version
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+baseline: 50e8c25 plus the P09.1 changes
