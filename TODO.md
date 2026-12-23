@@ -1087,20 +1087,40 @@ Dependencies: P07; target crates/ralps-cpu.
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 - [ ] P08.5 Measure cache NUMA and bandwidth
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for measure cache numa and bandwidth.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for measure cache numa and bandwidth.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
 
-- [ ] P08.6 Score small nodes with their real workers (before P08.5)
+  Local evidence on baseline `50e8c25` plus the P08.5 changes: the program `cache_profile` and the module `cache.rs`
+  are in `crates/ralps-bench`, like the other measurements. The code of the sort did not change.
+  `crates/ralps-bench/tests/memory_passes.rs` (2 tests) runs the passes with 1 to 8 threads, several chunk sizes,
+  fewer keys than threads, constant keys and no key. Each measurement compares the copy and the parallel scatter
+  with their expected outputs. The raw times are in `docs/validation/p08-5-cache-bandwidth.jsonl`, and the report is
+  `docs/research/18-cache-bandwidth.md`. On one thread, the count and the scatter take 9 to 12.5 ns per key from
+  32 KiB to 128 MiB, so the search limits them, not the memory. A copy reaches about 16 GB/s. With 12 threads, the
+  scatter takes 2.25 ns per key, about half the speed of a copy. NUMA was not measured, because this laptop has one
+  memory node. Cache misses were not measured, because the system does not allow `perf`.
+  The tests detected 3 of 4 deliberate errors in a copy of the crates. The other one cuts the keys into one part more
+  than the threads, which changes only the number of threads of the read and the copy. After the kept run, the target
+  of the copy starts with the keys in reverse order, so that a copy that writes nothing is detected. The timed code did
+  not change.
+  `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` with and
+  without `--all-features`, `cargo test --workspace` (302 tests total),
+  `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Applied benchmark protocol, architecture review and definition-of-done procedures.
+  PR review and CI evidence are pending. CUDA was not run.
+
+- [x] P08.6 Score small nodes with their real workers (before P08.5)
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for the workers of each node in the score.
   - [x] Implement or document the contract in crates/ralps-core and crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `de64331` plus the P08.6 changes: `CostModel::for_node` keeps every worker in the score
   of a node above the overload limit of its block, and gives one worker to the other nodes, which are single tasks
@@ -1118,7 +1138,8 @@ Dependencies: P07; target crates/ralps-cpu.
   with Rust and Cargo 1.98.0.
   Blocker for a later task: no task covers refusing a node before its count when its score cannot pay.
   Applied benchmark protocol, numeric correctness, architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #60](https://github.com/guillaumeboileaupro/RALPS/pull/60) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
 ## P09 - GPU
 

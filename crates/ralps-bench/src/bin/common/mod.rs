@@ -1,5 +1,8 @@
 //! Inputs, settings and description of the machine that the measurement programs share.
 
+// Each program compiles its own copy and can leave a function unused.
+#![allow(dead_code)]
+
 use std::error::Error;
 use std::fs;
 use std::num::NonZeroUsize;

@@ -11,6 +11,7 @@
 //! [`time_recursion`] and [`time_kernels`] time the parts of the recursion on one thread, for the program
 //! `scalar_profile`.
 
+mod cache;
 mod error;
 mod input;
 mod key;
@@ -25,6 +26,7 @@ mod sha256;
 mod skewed;
 mod uniform;
 
+pub use cache::{time_memory_passes, MemoryPasses};
 pub use error::GeneratorError;
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
 pub use key::GeneratedKey;
