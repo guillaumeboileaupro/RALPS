@@ -1086,13 +1086,13 @@ Dependencies: P07; target crates/ralps-cpu.
   [PR #59](https://github.com/guillaumeboileaupro/RALPS/pull/59) is merged. The source-layout, tests and
   phase-order checks passed, and the Codex review had no findings. CUDA was not run.
 
-- [ ] P08.5 Measure cache NUMA and bandwidth
+- [x] P08.5 Measure cache NUMA and bandwidth
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for measure cache numa and bandwidth.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `50e8c25` plus the P08.5 changes: the program `cache_profile` and the module `cache.rs`
   are in `crates/ralps-bench`, like the other measurements. The code of the sort did not change.
@@ -1112,7 +1112,9 @@ Dependencies: P07; target crates/ralps-cpu.
   `python3 -m unittest discover -s experiments` (5 tests) and `python3 scripts/phase_guard.py` each exited 0
   with Rust and Cargo 1.98.0.
   Applied benchmark protocol, architecture review and definition-of-done procedures.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #61](https://github.com/guillaumeboileaupro/RALPS/pull/61) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review of `0e6cd90` had no findings. The later commit `d049dec` only
+  corrected the documentation after a self-review. CUDA was not run.
 
 - [x] P08.6 Score small nodes with their real workers (before P08.5)
   - [x] Review prerequisite evidence and current implementation.
@@ -1145,13 +1147,13 @@ Dependencies: P07; target crates/ralps-cpu.
 
 Dependencies: P05; target crates/ralps-gpu.
 
-- [ ] P09.1 Verify CUDA toolchain
+- [x] P09.1 Verify CUDA toolchain
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for verify cuda toolchain.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `50e8c25` plus the P09.1 changes: `probe` in `crates/ralps-gpu` runs `nvcc --version`
   and `nvidia-smi --query-gpu=driver_version,compute_cap --format=csv,noheader`, and reports the compiler and the
@@ -1171,7 +1173,9 @@ Dependencies: P05; target crates/ralps-gpu.
   Raw output: `docs/validation/p09-1-cuda-toolchain.txt`.
   Blocker: P09.2 to P09.6, and P10 to P12 through their dependencies, need a machine with an NVIDIA device and the
   CUDA toolchain, where `cuda_check` exits with status 0. DEV_PLAN.md stops P09 while the hardware is unavailable.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #62](https://github.com/guillaumeboileaupro/RALPS/pull/62) is merged. The source-layout, tests and
+  phase-order checks passed, and the Codex review of `b6eab34` had no findings after the roadmap fix.
+  CUDA was not run.
 
 - [ ] P09.2 Implement device bounds and histograms
   - [ ] Review prerequisite evidence and current implementation.
