@@ -31,8 +31,9 @@ const SIZES: [usize; 8] = [
     1 << 22,
     1 << 24,
 ];
-/// Each measured repetition processes at least this many keys, so that the time of a small block is not too short to
-/// measure.
+/// Each measured repetition processes at least this many keys, so that its median depends less on noise. Each call is
+/// still timed on its own, so the time of starting and stopping a timer is in every call: about 20 ns on the laptop of
+/// the report, which makes the read and the copy of the smallest block 16 % to 24 % too long.
 const KEYS_PER_REPETITION: usize = 1 << 22;
 /// Numbers of threads for the largest block.
 const THREADS: [usize; 5] = [1, 2, 4, 6, 12];

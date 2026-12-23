@@ -7,7 +7,7 @@ with 1 to 12 threads. The sort code did not change.
 ## Result
 
 1. **On one thread, the count and the scatter do not depend on the caches.** They take 9 to 11 ns and 10 to 12.5 ns per
-   key from 16 KiB to 128 MiB, while a copy goes from 0.2 to 1.0 ns per key. They are limited by the search of the cells,
+   key from 32 KiB to 128 MiB, while a copy goes from 0.14 to 1.0 ns per key. They are limited by the search of the cells,
    not by the memory.
 2. **The memory bandwidth limits a copy at about 16 GB/s.** A copy of keys beyond the last cache moves 16 bytes per key
    in 1.0 ns on one thread, and is not faster with more threads. A read reaches 17 to 18 GB/s with 4 or more threads.
@@ -35,6 +35,11 @@ The caches of one core are 32 KiB of data and 256 KiB, and the last cache of 12 
 and the copy slow down when the keys leave these caches. The count and the scatter stay between 9 and 12.5 ns per key
 above 1,024 keys. At 1,024 keys, the fixed cost of a pass on the pool adds about 5 ns per key. The standard sort grows
 with log n, as expected.
+
+Each pass of each call is timed on its own, and the times of the calls are added. A timed region that does nothing
+takes about 20 ns on this laptop, measured apart from the program. This adds about 0.02 ns per key at 1,024 keys and
+less than 0.005 ns per key from 4,096 keys. The read and the copy of 1,024 keys, about 120 ns and 80 ns, are therefore
+16 % to 24 % too long. The other times and the results above do not change.
 
 ## Threads
 

@@ -1100,7 +1100,7 @@ Dependencies: P07; target crates/ralps-cpu.
   fewer keys than threads, constant keys and no key. Each measurement compares the copy and the parallel scatter
   with their expected outputs. The raw times are in `docs/validation/p08-5-cache-bandwidth.jsonl`, and the report is
   `docs/research/18-cache-bandwidth.md`. On one thread, the count and the scatter take 9 to 12.5 ns per key from
-  16 KiB to 128 MiB, so the search limits them, not the memory. A copy reaches about 16 GB/s. With 12 threads, the
+  32 KiB to 128 MiB, so the search limits them, not the memory. A copy reaches about 16 GB/s. With 12 threads, the
   scatter takes 2.25 ns per key, about half the speed of a copy. NUMA was not measured, because this laptop has one
   memory node. Cache misses were not measured, because the system does not allow `perf`.
   The tests detected 3 of 4 deliberate errors in a copy of the crates. The other one cuts the keys into one part more
