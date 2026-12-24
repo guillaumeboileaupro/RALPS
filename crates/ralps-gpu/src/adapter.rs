@@ -7,6 +7,7 @@
 use std::fmt;
 use std::future::Future;
 use std::pin::pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::task::{Context, Poll, Waker};
 use std::time::{Duration, Instant};
 
@@ -241,6 +242,93 @@ pub struct GpuDevice {
     pub summary: AdapterSummary,
     pub device: Device,
     pub queue: Queue,
+    counters: Counters,
+}
+
+/// What the passes of the crate asked of the device since it was opened (P10.2).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DeviceCounters {
+    /// Command buffers submitted by the passes, one per pass.
+    pub submissions: u64,
+    /// Shaders compiled into pipelines.
+    pub pipelines: u64,
+    /// Bytes written to the device.
+    pub uploaded_bytes: u64,
+    /// Bytes read back from the device.
+    pub downloaded_bytes: u64,
+    /// Nanoseconds the host spent building and submitting the passes.
+    pub record_ns: u64,
+    /// Nanoseconds the host waited for the device to finish the passes and map the results.
+    pub wait_ns: u64,
+}
+
+#[derive(Default)]
+struct Counters {
+    submissions: AtomicU64,
+    pipelines: AtomicU64,
+    uploaded_bytes: AtomicU64,
+    downloaded_bytes: AtomicU64,
+    record_ns: AtomicU64,
+    wait_ns: AtomicU64,
+}
+
+impl GpuDevice {
+    /// The counters of the passes. The `time_*` functions of P10.2 are not counted.
+    pub fn counters(&self) -> DeviceCounters {
+        let read = |counter: &AtomicU64| counter.load(Ordering::Relaxed);
+        DeviceCounters {
+            submissions: read(&self.counters.submissions),
+            pipelines: read(&self.counters.pipelines),
+            uploaded_bytes: read(&self.counters.uploaded_bytes),
+            downloaded_bytes: read(&self.counters.downloaded_bytes),
+            record_ns: read(&self.counters.record_ns),
+            wait_ns: read(&self.counters.wait_ns),
+        }
+    }
+
+    pub(crate) fn count_submission(&self) {
+        self.counters.submissions.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_pipeline(&self) {
+        self.counters.pipelines.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_upload(&self, bytes: u64) {
+        self.counters
+            .uploaded_bytes
+            .fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_download(&self, bytes: u64) {
+        self.counters
+            .downloaded_bytes
+            .fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_record(&self, elapsed: Duration) {
+        let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
+        self.counters.record_ns.fetch_add(nanos, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_wait(&self, elapsed: Duration) {
+        let nanos = u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX);
+        self.counters.wait_ns.fetch_add(nanos, Ordering::Relaxed);
+    }
+}
+
+impl DeviceCounters {
+    /// The counts from `earlier` to `self`.
+    pub fn since(self, earlier: Self) -> Self {
+        Self {
+            submissions: self.submissions - earlier.submissions,
+            pipelines: self.pipelines - earlier.pipelines,
+            uploaded_bytes: self.uploaded_bytes - earlier.uploaded_bytes,
+            downloaded_bytes: self.downloaded_bytes - earlier.downloaded_bytes,
+            record_ns: self.record_ns - earlier.record_ns,
+            wait_ns: self.wait_ns - earlier.wait_ns,
+        }
+    }
 }
 
 /// Open the device of the adapter that [`choose`] picks among `adapters`.
@@ -260,6 +348,7 @@ pub fn open(adapters: &[Adapter], requirement: Requirement) -> Result<GpuDevice,
         summary: summaries[index].clone(),
         device,
         queue,
+        counters: Counters::default(),
     })
 }
 

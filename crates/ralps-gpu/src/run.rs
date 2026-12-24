@@ -3,6 +3,7 @@
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc;
+use std::time::Instant;
 
 use wgpu::{
     BindGroupDescriptor, BindGroupEntry, Buffer, BufferDescriptor, BufferUsages, CommandEncoder,
@@ -89,6 +90,7 @@ pub(crate) fn storage(gpu: &GpuDevice, label: &str, bytes: &[u8]) -> Buffer {
         mapped_at_creation: false,
     });
     gpu.queue.write_buffer(&buffer, 0, bytes);
+    gpu.count_upload(bytes.len() as u64);
     buffer
 }
 
@@ -101,10 +103,34 @@ pub(crate) fn uniform(gpu: &GpuDevice, label: &str, bytes: &[u8]) -> Buffer {
         mapped_at_creation: false,
     });
     gpu.queue.write_buffer(&buffer, 0, bytes);
+    gpu.count_upload(bytes.len() as u64);
     buffer
 }
 
+/// A shader of one invocation that does nothing, to time a launch alone.
+pub(crate) const PIPELINE_CHECK: &str = "@compute @workgroup_size(1) fn main() {}";
+
+/// The compute pipeline of the entry point `main` of `source`. The shader is compiled each time.
+pub(crate) fn pipeline(gpu: &GpuDevice, source: &str) -> ComputePipeline {
+    gpu.count_pipeline();
+    let device = &gpu.device;
+    let module = device.create_shader_module(ShaderModuleDescriptor {
+        label: None,
+        source: ShaderSource::Wgsl(source.into()),
+    });
+    device.create_compute_pipeline(&ComputePipelineDescriptor {
+        label: None,
+        layout: None,
+        module: &module,
+        entry_point: Some("main"),
+        compilation_options: Default::default(),
+        cache: None,
+    })
+}
+
 /// Record one dispatch of the entry point `main` of `source` over `shape`, with `buffers` at bindings 0, 1, ...
+///
+/// The shader is compiled and the pipeline made again for each dispatch; P10.2 measures what this costs.
 pub(crate) fn dispatch(
     gpu: &GpuDevice,
     encoder: &mut CommandEncoder,
@@ -112,36 +138,45 @@ pub(crate) fn dispatch(
     buffers: &[&Buffer],
     shape: (u32, u32),
 ) {
-    let device = &gpu.device;
-    let module = device.create_shader_module(ShaderModuleDescriptor {
-        label: None,
-        source: ShaderSource::Wgsl(source.into()),
-    });
-    let pipeline: ComputePipeline = device.create_compute_pipeline(&ComputePipelineDescriptor {
-        label: None,
-        layout: None,
-        module: &module,
-        entry_point: Some("main"),
-        compilation_options: Default::default(),
-        cache: None,
-    });
-    let entries: Vec<BindGroupEntry> = buffers
-        .iter()
-        .enumerate()
-        .map(|(binding, buffer)| BindGroupEntry {
-            binding: binding as u32,
-            resource: buffer.as_entire_binding(),
+    let pipeline = pipeline(gpu, source);
+    let bind_group = (!buffers.is_empty()).then(|| {
+        let entries: Vec<BindGroupEntry> = buffers
+            .iter()
+            .enumerate()
+            .map(|(binding, buffer)| BindGroupEntry {
+                binding: binding as u32,
+                resource: buffer.as_entire_binding(),
+            })
+            .collect();
+        gpu.device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &entries,
         })
-        .collect();
-    let bind_group = device.create_bind_group(&BindGroupDescriptor {
-        label: None,
-        layout: &pipeline.get_bind_group_layout(0),
-        entries: &entries,
     });
     let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor::default());
     pass.set_pipeline(&pipeline);
-    pass.set_bind_group(0, &bind_group, &[]);
+    if let Some(bind_group) = &bind_group {
+        pass.set_bind_group(0, bind_group, &[]);
+    }
     pass.dispatch_workgroups(shape.0, shape.1, 1);
+}
+
+/// Wait until the device has finished the work submitted so far.
+///
+/// wgpu panics in `poll` when the device is lost, for example after the driver reset a context that ran too long;
+/// that panic becomes [`GpuError::Check`].
+pub(crate) fn wait_idle(gpu: &GpuDevice) -> Result<(), GpuError> {
+    let polled = panic::catch_unwind(AssertUnwindSafe(|| {
+        gpu.device.poll(PollType::Wait {
+            submission_index: None,
+            timeout: Some(TIMEOUT),
+        })
+    }))
+    .map_err(|_| GpuError::Check("the device was lost while the GPU ran".to_string()))?;
+    polled
+        .map(|_| ())
+        .map_err(|error| GpuError::Check(error.to_string()))
 }
 
 /// Run `record` on a new command encoder, submit it, wait for the GPU and return the bytes of `outputs`.
@@ -152,6 +187,7 @@ pub(crate) fn run(
     gpu: &GpuDevice,
     record: impl FnOnce(&mut CommandEncoder) -> Vec<Buffer>,
 ) -> Result<Vec<Vec<u8>>, GpuError> {
+    let started = Instant::now();
     let device = &gpu.device;
     let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
     let validation = device.push_error_scope(ErrorFilter::Validation);
@@ -171,6 +207,10 @@ pub(crate) fn run(
         })
         .collect();
     gpu.queue.submit([encoder.finish()]);
+    let submitted = Instant::now();
+    gpu.count_submission();
+    gpu.count_record(submitted - started);
+    gpu.count_download(readbacks.iter().map(Buffer::size).sum());
     // The scopes are popped in the reverse order of their push.
     for scope in [validation, memory] {
         if let Some(error) = wait(scope.pop())? {
@@ -185,22 +225,14 @@ pub(crate) fn run(
             let _ = sender.send((index, result));
         });
     }
-    // wgpu panics in `poll` when the device is lost, for example after the driver reset a context that ran too long.
-    let polled = panic::catch_unwind(AssertUnwindSafe(|| {
-        device.poll(PollType::Wait {
-            submission_index: None,
-            timeout: Some(TIMEOUT),
-        })
-    }))
-    .map_err(|_| GpuError::Check("the device was lost while the GPU ran".to_string()))?;
-    polled.map_err(|error| GpuError::Check(error.to_string()))?;
+    wait_idle(gpu)?;
     for _ in &readbacks {
         let (_, result) = receiver
             .recv_timeout(TIMEOUT)
             .map_err(|_| GpuError::Timeout)?;
         result.map_err(|error| GpuError::Check(error.to_string()))?;
     }
-    readbacks
+    let bytes = readbacks
         .iter()
         .map(|readback| {
             let view = readback
@@ -211,5 +243,7 @@ pub(crate) fn run(
             readback.unmap();
             Ok(bytes)
         })
-        .collect()
+        .collect();
+    gpu.count_wait(submitted.elapsed());
+    bytes
 }

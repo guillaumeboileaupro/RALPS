@@ -1424,13 +1424,13 @@ Dependencies: P05; target crates/ralps-gpu.
 
 Dependencies: P07 P09; target crates/ralps-gpu.
 
-- [ ] P10.1 Track device residency
+- [x] P10.1 Track device residency
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for track device residency.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `4bffb73` plus the P10.1 changes: `Residency` in `crates/ralps-gpu` records, as
   disjoint ranges (`RangeSet`), which keys of a block are current on the host and which on the device. `stale` gives
@@ -1460,7 +1460,8 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   and no OOM in the kernel log. Raw output: `docs/validation/p10-1-device-residency.txt`.
   Limitations: only the leaf sort runs on resident keys; the bounds, histogram and scatter passes still upload and
   read back their keys. Transfers are counted, not timed (P10.2). CI runs only the tests without GPU.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #73 at `8fdcce7` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
+  and it was merged as `1f994e3`. CUDA was not run.
 
 - [ ] P10.2 Estimate transfer and launch costs
   - [ ] Review prerequisite evidence and current implementation.
