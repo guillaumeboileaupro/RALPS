@@ -10,9 +10,13 @@
 //! [`measure`] times the sorts of one input. The program `worker_scaling` uses it and writes the raw times.
 //! [`time_recursion`] and [`time_kernels`] time the parts of the recursion on one thread, for the program
 //! `scalar_profile`.
+//!
+//! With the `gpu` feature, the program `gpu_baselines` compares the GPU sort with the CPU sorts (P09.7). It runs only
+//! when [`gpu_run_fits`] says the system keeps enough memory.
 
 mod cache;
 mod error;
+mod host_memory;
 mod input;
 mod key;
 mod math;
@@ -28,6 +32,7 @@ mod uniform;
 
 pub use cache::{time_memory_passes, MemoryPasses};
 pub use error::GeneratorError;
+pub use host_memory::{available_bytes, gpu_run_fits, GPU_BYTES_PER_KEY, GPU_RESERVE_BYTES};
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
 pub use key::GeneratedKey;
 pub use mixture::{clusters, constant, duplicates, multimodal, Mode};
