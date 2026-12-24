@@ -98,3 +98,19 @@ SURVIVED MIN_BUFFER = 0 (at most about 40 buffers of 16 bytes and their staging 
 PR #75 showed that it is not: the boundaries of a grid of 20,000,000 intervals exceed a binding of 128 MiB even for
 5,000 keys. The check was restored in the fix commit after 409760d, with a regression test in memory_contract, and the
 mutant that disables it is killed.
+
+After the review fix, at 4d7432d (code of 8716c1b)
+MemAvailable before: 4712888 kB
+$ cargo test --release --locked -p ralps-gpu --test memory_contract --test gpu_memory -- --include-ignored --test-threads=1
+     Running tests/gpu_memory.rs (target/release/deps/gpu_memory-75c41a889d4d9784)
+test the_hardware_adapter_stays_within_the_plan ... ok
+test the_software_adapter_stays_within_the_plan ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+     Running tests/memory_contract.rs (target/release/deps/memory_contract-178a564542d85e89)
+test a_grid_of_few_cells_still_plans_for_the_radix_cells ... ok
+test an_empty_sort_still_counts_its_smallest_buffers ... ok
+test keys_or_counts_beyond_one_binding_are_too_large ... ok
+test the_check_refuses_fewer_bytes_than_the_plan ... ok
+test the_plan_counts_every_key_buffer_and_grows_with_the_keys ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0
