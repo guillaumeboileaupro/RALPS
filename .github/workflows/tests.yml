@@ -15,5 +15,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      # The boundary tests read the dependency graph of every target offline.
+      - run: cargo fetch --locked
       - run: cargo test --locked --workspace
       - run: python3 -m unittest discover -s experiments
