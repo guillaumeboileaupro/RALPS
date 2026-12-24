@@ -96,6 +96,7 @@ impl<'g, K: SortKey> DeviceKeys<'g, K> {
             self.gpu
                 .queue
                 .write_buffer(&self.buffer, part.start as u64 * WORD, &bytes);
+            self.gpu.count_upload(bytes.len() as u64);
             self.residency
                 .copied_to(Side::Device, part)
                 .map_err(Self::residency_error)?;

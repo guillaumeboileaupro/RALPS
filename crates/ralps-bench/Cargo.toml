@@ -18,5 +18,9 @@ gpu = ["dep:ralps-gpu"]
 name = "gpu_baselines"
 required-features = ["gpu"]
 
+[[bin]]
+name = "gpu_costs"
+required-features = ["gpu"]
+
 [lints]
 workspace = true

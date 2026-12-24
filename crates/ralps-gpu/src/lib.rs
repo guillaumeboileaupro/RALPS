@@ -8,10 +8,12 @@
 //! a partition in stable order (P09.4). [`device_sort_leaves`] sorts the leaves of a block (P09.5).
 //! [`device_sort`] chains them into the sort of a block, equal to `ralps_core::reference_sort` bit for bit (P09.6).
 //! [`Residency`] records where the keys of a block are current, and [`DeviceKeys`] keeps them on the device between
-//! passes and transfers only the stale keys (P10.1).
+//! passes and transfers only the stale keys (P10.1). [`LinearCost`] and the `time_*` functions estimate the cost of a
+//! transfer and of a submission (P10.2).
 
 mod adapter;
 mod bounds;
+mod costs;
 mod histogram;
 mod leaves;
 mod residency;
@@ -24,10 +26,14 @@ mod toolchain;
 
 pub use adapter::{
     add_one, check_int64, choose, dispatch_size, open, vulkan_adapters, AdapterKind,
-    AdapterSummary, GpuDevice, GpuError, Requirement, CHECK_KEYS, CHECK_WORKGROUP,
+    AdapterSummary, DeviceCounters, GpuDevice, GpuError, Requirement, CHECK_KEYS, CHECK_WORKGROUP,
 };
 
 pub use bounds::{device_bounds, OrderedRegions, BOUNDS_WORKGROUP};
+pub use costs::{
+    time_download, time_launch, time_pass_dispatch, time_upload, CostError, LaunchPipeline,
+    LinearCost,
+};
 pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
 pub use leaves::{
     check_leaves, device_sort_leaves, leaf_capacity, LEAF_WORKGROUP, LEAVES_PER_DISPATCH,
