@@ -48,6 +48,108 @@ fn core_has_no_dependencies() {
     );
 }
 
+/// The external packages of the CPU backend: Rayon.
+const CPU_PACKAGES: [&str; 6] = [
+    "crossbeam-deque",
+    "crossbeam-epoch",
+    "crossbeam-utils",
+    "either",
+    "rayon",
+    "rayon-core",
+];
+
+/// The external packages of the GPU backend: wgpu 31.0.1 with the features `std`, `vulkan` and `wgsl`, for every
+/// target. Reviewed for P09.2: all from crates.io, under MIT, Apache-2.0, Zlib, BSD-2-Clause, ISC or Unicode-3.0
+/// licenses, and `cargo audit` reported no advisory.
+const GPU_PACKAGES: [&str; 86] = [
+    "allocator-api2",
+    "android_system_properties",
+    "arrayvec",
+    "ash",
+    "autocfg",
+    "bitflags",
+    "bit-set",
+    "bit-vec",
+    "bytemuck",
+    "bytemuck_derive",
+    "cfg_aliases",
+    "cfg-if",
+    "codespan-reporting",
+    "concurrent-queue",
+    "crossbeam-utils",
+    "crunchy",
+    "document-features",
+    "equivalent",
+    "foldhash",
+    "gpu-allocator",
+    "half",
+    "hashbrown",
+    "indexmap",
+    "libc",
+    "libloading",
+    "libm",
+    "litrs",
+    "lock_api",
+    "log",
+    "macro_rules_attribute",
+    "macro_rules_attribute-proc_macro",
+    "naga",
+    "naga-types",
+    "num-traits",
+    "objc2",
+    "objc2-core-foundation",
+    "objc2-encode",
+    "objc2-foundation",
+    "objc2-metal",
+    "objc2-quartz-core",
+    "once_cell",
+    "ordered-float",
+    "parking_lot",
+    "parking_lot_core",
+    "pastey",
+    "portable-atomic",
+    "portable-atomic-util",
+    "presser",
+    "proc-macro2",
+    "profiling",
+    "quote",
+    "raw-window-handle",
+    "raw-window-metal",
+    "redox_syscall",
+    "renderdoc-sys",
+    "rustc-hash",
+    "scopeguard",
+    "smallvec",
+    "spirv",
+    "static_assertions",
+    "syn",
+    "thiserror",
+    "thiserror-impl",
+    "unicode-ident",
+    "unicode-width",
+    "wgpu",
+    "wgpu-core",
+    "wgpu-core-deps-linux-android-bsd",
+    "wgpu-core-deps-windows",
+    "wgpu-hal",
+    "wgpu-naga-bridge",
+    "wgpu-sync",
+    "wgpu-types",
+    "windows",
+    "windows-collections",
+    "windows-core",
+    "windows-future",
+    "windows-implement",
+    "windows-interface",
+    "windows-link",
+    "windows-numerics",
+    "windows-result",
+    "windows-strings",
+    "windows-threading",
+    "zerocopy",
+    "zerocopy-derive",
+];
+
 /// A new external package must be reviewed before it is added here (AGENTS.md).
 #[test]
 fn external_packages_are_the_reviewed_ones() {
@@ -55,17 +157,18 @@ fn external_packages_are_the_reviewed_ones() {
         .into_iter()
         .filter(|name| !name.starts_with("ralps"))
         .collect();
-    let reviewed = [
-        "crossbeam-deque",
-        "crossbeam-epoch",
-        "crossbeam-utils",
-        "either",
-        "rayon",
-        "rayon-core",
-    ];
-    assert_eq!(external, workspace_names(&reviewed));
+    let reviewed = workspace_names(&[&CPU_PACKAGES[..], &GPU_PACKAGES[..]].concat());
+    assert_eq!(external, reviewed);
+    let cpu: BTreeSet<String> = dependencies("ralps-cpu", &["--all-features"])
+        .into_iter()
+        .filter(|name| !name.starts_with("ralps"))
+        .collect();
+    assert_eq!(cpu, workspace_names(&CPU_PACKAGES));
     let gpu = dependencies("ralps-gpu", &["--all-features"]);
-    assert_eq!(gpu, workspace_names(&["ralps-core"]));
+    assert_eq!(
+        gpu,
+        workspace_names(&[&["ralps-core"][..], &GPU_PACKAGES[..]].concat())
+    );
 }
 
 #[test]

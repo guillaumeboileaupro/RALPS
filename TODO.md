@@ -1181,12 +1181,37 @@ Dependencies: P05; target crates/ralps-gpu.
   and the comparison with CUB became a comparison with the CPU baselines. See DEV_PLAN.md.
 
 - [ ] P09.2 Verify wgpu adapter
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for verify wgpu adapter.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for verify wgpu adapter.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `7c4e2d4` plus the P09.2 changes: `ralps-gpu` depends on wgpu 31.0.1 with the features
+  `std`, `vulkan` and `wgsl` only. `choose` picks an adapter with `SHADER_INT64`, discrete first, then integrated,
+  virtual, of unknown type and software, and the first listed among equals. `Requirement::Hardware` refuses software
+  adapters and adapters of unknown type, so a result on llvmpipe is never a hardware result. `open` requests a device
+  with `SHADER_INT64` and all the limits of the adapter, and `check_int64` adds 1 to u64 keys on the GPU, including a
+  carry out of the low 32 bits and the wrap of `u64::MAX`, and compares with the processor. A wait for the driver or
+  the GPU stops after 10 s with an error. The program `gpu_check` lists the adapters, runs the check and exits with
+  status 2 when no adapter can be used. It prints no bus address.
+  `crates/ralps-gpu/tests/adapter_contract.rs` (3 tests, no GPU) checks the choice on described adapters.
+  `crates/ralps-gpu/tests/gpu_device.rs` (2 tests, ignored by default) runs 0 to 100,003 keys on the hardware adapter
+  and on llvmpipe. The tests detected 5 of 5 deliberate errors in a copy of the crate.
+  `tests/workspace_boundaries.rs` now lists the 86 external packages of the GPU backend apart from the 6 of the CPU
+  backend. All come from crates.io under MIT, Apache-2.0, Zlib, BSD-2-Clause, ISC or Unicode-3.0 licenses, and
+  `cargo audit` (1,691 advisories, 114 packages) exited 0.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (310 passed, 2 ignored), `python3 -m unittest discover -s
+  experiments` (5 tests), `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Hardware result: PASS. `gpu_check` chose the Intel UHD Graphics (CML GT2), integrated, Mesa 23.2.1, with
+  `SHADER_INT64`, storage bindings and buffers of 2,047 MiB, 64 KiB of workgroup storage and 1,024 invocations per
+  workgroup, and the u64 check passed. llvmpipe has storage bindings of 128 MiB and 32 KiB of workgroup storage. The
+  two ignored tests passed on both adapters. Raw output: `docs/validation/p09-2-wgpu-adapter.txt`.
+  Limitation: CI runners have no Vulkan adapter, so CI runs only the 3 tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.3 Implement device bounds and histograms
   - [ ] Review prerequisite evidence and current implementation.

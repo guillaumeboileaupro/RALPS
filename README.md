@@ -52,7 +52,7 @@ cargo test --all
 python3 -m unittest discover -s experiments
 ```
 
-The `gpu` feature adds the GPU crate, which has no device code yet. The default build does not need CUDA. `cargo run -p ralps-gpu --bin cuda_check` reports whether the CUDA compiler, the driver and a device are present; the GPU checks are NOT RUN when it exits with status 2.
+The `gpu` feature adds the GPU crate, which has no device code yet. The default build does not need CUDA. `cargo run -p ralps-gpu --bin gpu_check` lists the Vulkan adapters and checks that the chosen one computes with u64; the GPU checks are NOT RUN when it exits with status 2. The GPU tests are ignored by default: `cargo test -p ralps-gpu --test gpu_device -- --ignored --test-threads=1`. `cargo run -p ralps-gpu --bin cuda_check` reports whether the CUDA compiler, the driver and an NVIDIA device are present.
 
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
