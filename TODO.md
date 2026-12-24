@@ -1338,13 +1338,13 @@ Dependencies: P05; target crates/ralps-gpu.
   Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
   that review. CUDA was not run.
 
-- [ ] P09.6 Test device bitwise equivalence
+- [x] P09.6 Test device bitwise equivalence
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for test device bitwise equivalence.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `0105036` plus the P09.6 changes: `device_sort` in `crates/ralps-gpu` sorts a block in
   the order of `SortKey::total_order` with the passes of P09.3 to P09.5. The processor drives the recursion: each
@@ -1378,15 +1378,46 @@ Dependencies: P05; target crates/ralps-gpu.
   cost model of the CPU sort. Leaves are limited by `leaf_capacity`. The hardware tests of P09.4 and P09.5 still use
   16,777,216 keys without the memory guard; they passed with about 4.5 GiB available. No time is measured yet (P09.7), and CI runs
   only the tests without GPU.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #70 at `322d92e` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
+  and it was merged as `862d435`. Correction from P09.7: the radix cells do not split a node of two adjacent
+  encodings, so the claim above that every child is shorter than its node was false; P09.7 fixes it. CUDA was not run.
 
 - [ ] P09.7 Compare CPU baselines
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for compare cpu baselines.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for compare cpu baselines.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `862d435` plus the P09.7 changes: the program `gpu_baselines` of `ralps-bench`, behind
+  the new `gpu` feature so that default builds do not need wgpu, times the standard sort, the sequential recursion,
+  the parallel recursion on every thread and `device_sort` on the six u64 inputs of `worker_scaling`. Each GPU output
+  is compared with the standard sort outside the timing. The program exits with status 2 and measures nothing when no
+  hardware adapter has `SHADER_INT64` or when a size does not leave 3 GiB of memory after 256 bytes per key
+  (`gpu_run_fits`); `crates/ralps-bench/tests/gpu_memory_guard.rs` (2 tests, no GPU) checks this guard. The
+  environment line now also records changes in `crates/ralps-gpu`.
+  Result on 1,000,000 keys, commit `763c4cc` with no change in the measured code: the GPU sort takes 21 to 487 ms,
+  9 to 33 times the standard sort (470 times on sorted keys), and is slower than the sequential recursion on every
+  input; the parallel recursion on 12 threads is 1.4 to 1.6 times faster than the standard sort on uniform and
+  log-uniform keys. Every pass converts, uploads and reads back the keys. Raw output:
+  `docs/validation/p09-7-gpu-baselines-1m.jsonl` and `.md`; analysis: `docs/research/19-gpu-baselines.md`.
+  Blocker found and fixed: the first run stopped on the log-uniform input with `the radix cells did not split a node
+  of distinct keys`. A node of two adjacent encodings has no boundary strictly between its bounds, so no grid splits
+  it. `device_sort` now fills such a node on the processor and takes the radix cells up to the encoding below the
+  largest key. `crates/ralps-gpu/tests/gpu_sort.rs` adds adjacent u64, f64 and i64 keys, an adjacent child and three
+  consecutive u32 values; 2 of 2 deliberate errors in the fix were detected on llvmpipe.
+  Memory: two runs were stopped as NOT RUN while other programs left 1.9 to 2.8 GiB available, until two Java
+  processes were stopped at the request of the user. During the measurement the lowest available memory was 4.1 GiB,
+  with no GPU reset and no OOM in the kernel log.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (318 passed, 10 ignored), `python3 -m unittest discover -s
+  experiments`, `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with
+  Rust and Cargo 1.98.0.
+  Hardware result: PASS. The 10 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode.
+  Raw output: `docs/validation/p09-7-gpu-tests.txt`.
+  Limitations: one size and u64 keys only; one laptop with an integrated GPU; no CUDA, CUB or Onesweep baseline.
+  PR review and CI evidence are pending. CUDA was not run.
 
 ## P10 - Hybrid
 

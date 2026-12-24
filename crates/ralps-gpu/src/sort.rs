@@ -1,11 +1,13 @@
 //! Sort of a block on the GPU, chaining the passes of P09.3 to P09.5 (P09.6).
 //!
 //! The processor drives the recursion and the GPU does every pass over the keys. A node longer than a leaf gets its
-//! bounds, then the counts of its union grid. When one cell holds every key, the union grid cannot split the node and
-//! the cells of the leading radix digit take its place: the smallest and the largest key then fall in different
-//! cells, so every child is shorter than its node and the recursion ends. The keys are scattered into one bin per
-//! cell, the bins longer than a leaf are split again, and all the leaves are sorted together at the end. A node whose
-//! keys are all equal is already sorted.
+//! bounds, then the counts of its union grid. When one cell holds every key, the union grid cannot split the node, and
+//! the cells of the leading radix digit of the range from the smallest key to the encoding below the largest take its
+//! place. A grid keeps only the boundaries strictly between the bounds of a node, so these cells, unlike those of the
+//! full range, always put the smallest and the largest key in different cells, and the recursion ends. Only a node of
+//! two adjacent encodings has no such boundary: the processor counts its smallest keys and fills it. The keys are
+//! scattered into one bin per cell, the bins longer than a leaf are split again, and all the leaves are sorted
+//! together at the end. A node whose keys are all equal is already sorted.
 
 use std::ops::Range;
 
@@ -28,36 +30,57 @@ pub struct DeviceSortStats {
     pub radix_nodes: usize,
     /// Nodes whose keys were all equal.
     pub equal_nodes: usize,
+    /// Nodes of two adjacent encodings, filled by the processor.
+    pub adjacent_nodes: usize,
     /// Leaves of two keys or more sorted in shared memory.
     pub leaves: usize,
     /// Deepest node, the block being at depth 0.
     pub max_depth: usize,
 }
 
-/// The grid of a node and its counts: the union grid, or the radix cells when the union grid has one cell with every
-/// key.
+/// A grid of a node and the number of its keys in each cell.
+type Split<K> = (BlockGrid<K>, Vec<u64>);
+
+/// The grid of a node of distinct keys and its counts: the union grid, or the radix cells when the union grid has one
+/// cell with every key. `None` for a node of two adjacent encodings, which no grid splits.
 fn split_grid<K: SortKey>(
     gpu: &GpuDevice,
     keys: &[K],
     bounds: &Bounds<K>,
     config: &SortConfig,
     stats: &mut DeviceSortStats,
-) -> Result<(BlockGrid<K>, Vec<u64>), GpuError> {
+) -> Result<Option<Split<K>>, GpuError> {
     let grid = BlockGrid::union(bounds, config);
     let counts = device_histogram(gpu, &grid, keys)?;
     if counts.iter().all(|&count| count < keys.len() as u64) {
-        return Ok((grid, counts));
+        return Ok(Some((grid, counts)));
+    }
+    // One cell holds every key, so the keys are in one region and the grid of that region spans `low..=high`.
+    let (low, high) = ordered_range(bounds);
+    if high - low == 1 {
+        return Ok(None);
     }
     stats.radix_nodes += 1;
-    let grid = BlockGrid::from_candidates(bounds, &radix_candidates(bounds, FALLBACK_DIGIT_BITS));
+    // The candidates of `low..=high - 1` are above `low` and below `high`, and there is at least one.
+    let below = Bounds::of(&[K::from_ordered(low), K::from_ordered(high - 1)]);
+    let candidates = radix_candidates(&below, FALLBACK_DIGIT_BITS);
+    let grid = BlockGrid::from_candidates(bounds, &candidates);
     let counts = device_histogram(gpu, &grid, keys)?;
     if counts.iter().any(|&count| count >= keys.len() as u64) {
-        // Two distinct keys differ in their leading digit, so this does not happen; it would otherwise loop forever.
+        // A boundary strictly between the bounds separates the smallest and the largest key, so this does not
+        // happen; it would otherwise loop forever.
         return Err(GpuError::Check(
             "the radix cells did not split a node of distinct keys".to_string(),
         ));
     }
-    Ok((grid, counts))
+    Ok(Some((grid, counts)))
+}
+
+/// The ordered encodings of the smallest and the largest key of a block that has keys.
+fn ordered_range<K: SortKey>(bounds: &Bounds<K>) -> (u64, u64) {
+    bounds.overall().map_or((0, 0), |range| {
+        (range.min().to_ordered(), range.max().to_ordered())
+    })
 }
 
 /// Sort `keys` in the order of `SortKey::total_order` on the GPU, with the grids of `config`.
@@ -86,14 +109,20 @@ pub fn device_sort<K: SortKey>(
         }
         let slice = &mut work[node.clone()];
         let bounds = device_bounds(gpu, slice)?;
-        let distinct = bounds
-            .overall()
-            .is_some_and(|range| range.min().to_ordered() != range.max().to_ordered());
-        if !distinct {
+        let (low, high) = ordered_range(&bounds);
+        if low == high {
             stats.equal_nodes += 1;
             continue;
         }
-        let (grid, counts) = split_grid(gpu, slice, &bounds, config, &mut stats)?;
+        let Some((grid, counts)) = split_grid(gpu, slice, &bounds, config, &mut stats)? else {
+            // Two adjacent encodings: the smallest keys first, then the largest.
+            let smallest = slice.iter().filter(|key| key.to_ordered() == low).count();
+            let (first, rest) = slice.split_at_mut(smallest);
+            first.fill(K::from_ordered(low));
+            rest.fill(K::from_ordered(high));
+            stats.adjacent_nodes += 1;
+            continue;
+        };
         let partition = Partition::cells(&counts);
         let scattered = device_scatter(gpu, &grid, &partition, slice)?;
         slice.copy_from_slice(&scattered);

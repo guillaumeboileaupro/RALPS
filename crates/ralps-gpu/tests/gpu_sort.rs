@@ -126,6 +126,43 @@ fn assert_hard_cases(gpu: &GpuDevice, large: usize) {
         .map(|bits| f32::from_bits((bits as u32) & 0x807f_ffff))
         .collect();
     assert_sorts(gpu, &subnormals, "f32 subnormals");
+    // Two adjacent encodings, which no grid splits, alone and as a child of a larger block; the log-uniform input of
+    // P09.7 has such children and stopped the sort before they were handled.
+    let adjacent: Vec<u64> = bits(large, 20)
+        .into_iter()
+        .map(|bits| 7 + (bits & 1))
+        .collect();
+    let stats = assert_sorts(gpu, &adjacent, "u64 adjacent");
+    assert_eq!(stats.adjacent_nodes, 1, "{stats:?}");
+    let mut mixed: Vec<u64> = bits(large, 21)
+        .into_iter()
+        .map(|bits| {
+            if bits % 3 == 0 {
+                bits
+            } else {
+                1_000 + (bits & 1)
+            }
+        })
+        .collect();
+    mixed.push(u64::MAX);
+    let stats = assert_sorts(gpu, &mixed, "u64 adjacent child");
+    assert!(stats.adjacent_nodes > 0, "{stats:?}");
+    let next = f64::from_bits(1.0_f64.to_bits() + 1);
+    let floats: Vec<f64> = bits(large, 22)
+        .into_iter()
+        .map(|bits| if bits & 1 == 0 { 1.0 } else { next })
+        .collect();
+    assert_sorts(gpu, &floats, "f64 adjacent");
+    let signed: Vec<i64> = bits(large, 23)
+        .into_iter()
+        .map(|bits| -5 + (bits & 1) as i64)
+        .collect();
+    assert_sorts(gpu, &signed, "i64 adjacent");
+    let three: Vec<u32> = bits(large, 24)
+        .into_iter()
+        .map(|bits| 7 + (bits % 3) as u32)
+        .collect();
+    assert_sorts(gpu, &three, "u32 three consecutive");
     // A few heavy keys among random keys.
     let heavy: Vec<i64> = bits(large, 17)
         .into_iter()

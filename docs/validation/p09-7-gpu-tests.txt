@@ -1,0 +1,24 @@
+$ cargo test --release --locked -p ralps-gpu --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort -- --ignored --test-threads=1
+MemAvailable before: 5083812 kB
+     Running tests/gpu_device.rs (target/release/deps/gpu_device-81aa62be09cd579f)
+test the_hardware_adapter_computes_with_u64 ... ok
+test the_software_adapter_computes_with_u64 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
+test the_hardware_adapter_counts_like_the_processor ... ok
+test the_software_adapter_counts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+     Running tests/gpu_leaves.rs (target/release/deps/gpu_leaves-baaeaba12af7dadb)
+test the_hardware_adapter_sorts_leaves_like_the_processor ... ok
+test the_software_adapter_sorts_leaves_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.87s
+     Running tests/gpu_scatter.rs (target/release/deps/gpu_scatter-e3a328e1b0e299c3)
+test the_hardware_adapter_scans_and_scatters_like_the_processor ... ok
+test the_software_adapter_scans_and_scatters_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.72s
+     Running tests/gpu_sort.rs (target/release/deps/gpu_sort-38993c6d444f71de)
+test the_hardware_adapter_sorts_like_the_processor ... ok
+test the_software_adapter_sorts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.58s
+exit status: 0
+kernel log since 15:59:07: 0 GPU resets, 0 OOM kills

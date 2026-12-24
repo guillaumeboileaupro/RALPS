@@ -552,6 +552,7 @@ dependencies = [
  "ralps",
  "ralps-core",
  "ralps-cpu",
+ "ralps-gpu",
 ]
 
 [[package]]

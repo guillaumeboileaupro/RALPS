@@ -15,11 +15,12 @@ pub const WARMUPS: usize = 3;
 pub const REPETITIONS: usize = 10;
 pub const SEED: u64 = 42;
 /// Paths of the code that is measured.
-const SORT_CODE: [&str; 4] = [
+const SORT_CODE: [&str; 5] = [
     "Cargo.toml",
     "Cargo.lock",
     "crates/ralps-core",
     "crates/ralps-cpu",
+    "crates/ralps-gpu",
 ];
 
 pub fn inputs() -> [(&'static str, Distribution<u64>, Order); 6] {

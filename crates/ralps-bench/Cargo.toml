@@ -8,6 +8,15 @@ publish.workspace = true
 ralps.workspace = true
 ralps-core.workspace = true
 ralps-cpu.workspace = true
+ralps-gpu = { workspace = true, optional = true }
+
+[features]
+# The GPU measurement needs wgpu and a Vulkan adapter, so default builds leave it out.
+gpu = ["dep:ralps-gpu"]
+
+[[bin]]
+name = "gpu_baselines"
+required-features = ["gpu"]
 
 [lints]
 workspace = true
