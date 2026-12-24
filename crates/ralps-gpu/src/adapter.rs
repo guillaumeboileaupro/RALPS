@@ -103,7 +103,7 @@ pub enum Requirement {
 
 /// Why no adapter can be used.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AdapterError {
+pub enum GpuError {
     /// Vulkan lists no adapter.
     NoAdapter,
     /// No adapter has `SHADER_INT64`. Holds the names of the adapters.
@@ -116,11 +116,13 @@ pub enum AdapterError {
     Timeout,
     /// The keys do not fit in one dispatch or one buffer of the device. Holds the largest number that fits.
     TooLarge { keys: usize, max_keys: usize },
-    /// The u64 check on the GPU gave a wrong value or failed.
+    /// A key is outside the bounds of the grid it is counted on, so no histogram is returned.
+    KeyOutsideBounds,
+    /// The u64 check on the GPU gave a wrong value, or wgpu reported an error.
     Check(String),
 }
 
-impl fmt::Display for AdapterError {
+impl fmt::Display for GpuError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoAdapter => write!(f, "Vulkan lists no adapter"),
@@ -142,21 +144,19 @@ impl fmt::Display for AdapterError {
                     "{keys} keys do not fit in one dispatch of the device, at most {max_keys}"
                 )
             }
-            Self::Check(message) => write!(f, "the u64 check failed: {message}"),
+            Self::KeyOutsideBounds => write!(f, "a key is outside the bounds of the grid"),
+            Self::Check(message) => write!(f, "the GPU failed: {message}"),
         }
     }
 }
 
-impl std::error::Error for AdapterError {}
+impl std::error::Error for GpuError {}
 
 /// The index of the adapter to use: one with `SHADER_INT64` that `requirement` allows, discrete first, then
 /// integrated, virtual, of unknown type and software, and the first listed among equals.
-pub fn choose(
-    adapters: &[AdapterSummary],
-    requirement: Requirement,
-) -> Result<usize, AdapterError> {
+pub fn choose(adapters: &[AdapterSummary], requirement: Requirement) -> Result<usize, GpuError> {
     if adapters.is_empty() {
-        return Err(AdapterError::NoAdapter);
+        return Err(GpuError::NoAdapter);
     }
     let names = |keep: &dyn Fn(&AdapterSummary) -> bool| {
         adapters
@@ -176,22 +176,20 @@ pub fn choose(
         .min_by_key(|(index, adapter)| (adapter.kind.rank(), *index));
     match best {
         Some((index, _)) => Ok(index),
-        None if adapters.iter().any(|adapter| adapter.shader_int64) => {
-            Err(AdapterError::NoHardware {
-                others: names(&|adapter| adapter.shader_int64),
-            })
-        }
-        None => Err(AdapterError::NoInt64 {
+        None if adapters.iter().any(|adapter| adapter.shader_int64) => Err(GpuError::NoHardware {
+            others: names(&|adapter| adapter.shader_int64),
+        }),
+        None => Err(GpuError::NoInt64 {
             adapters: names(&|_| true),
         }),
     }
 }
 
 /// The longest wait for the GPU or the driver.
-const TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Wait for a future of wgpu. On Vulkan they are ready at once, so the waker is never used.
-fn wait<T>(future: impl Future<Output = T>) -> Result<T, AdapterError> {
+pub(crate) fn wait<T>(future: impl Future<Output = T>) -> Result<T, GpuError> {
     let mut future = pin!(future);
     let mut context = Context::from_waker(Waker::noop());
     let start = Instant::now();
@@ -200,14 +198,14 @@ fn wait<T>(future: impl Future<Output = T>) -> Result<T, AdapterError> {
             return Ok(value);
         }
         if start.elapsed() > TIMEOUT {
-            return Err(AdapterError::Timeout);
+            return Err(GpuError::Timeout);
         }
         std::thread::yield_now();
     }
 }
 
 /// Every Vulkan adapter of the machine.
-pub fn vulkan_adapters() -> Result<(Instance, Vec<Adapter>), AdapterError> {
+pub fn vulkan_adapters() -> Result<(Instance, Vec<Adapter>), GpuError> {
     let instance = Instance::new(InstanceDescriptor {
         backends: Backends::VULKAN,
         ..InstanceDescriptor::new_without_display_handle()
@@ -224,7 +222,7 @@ pub struct GpuDevice {
 }
 
 /// Open the device of the adapter that [`choose`] picks among `adapters`.
-pub fn open(adapters: &[Adapter], requirement: Requirement) -> Result<GpuDevice, AdapterError> {
+pub fn open(adapters: &[Adapter], requirement: Requirement) -> Result<GpuDevice, GpuError> {
     let summaries: Vec<AdapterSummary> = adapters.iter().map(AdapterSummary::of_adapter).collect();
     let index = choose(&summaries, requirement)?;
     let adapter = &adapters[index];
@@ -235,7 +233,7 @@ pub fn open(adapters: &[Adapter], requirement: Requirement) -> Result<GpuDevice,
         ..Default::default()
     };
     let (device, queue) = wait(adapter.request_device(&descriptor))?
-        .map_err(|error| AdapterError::Device(error.to_string()))?;
+        .map_err(|error| GpuError::Device(error.to_string()))?;
     Ok(GpuDevice {
         summary: summaries[index].clone(),
         device,
@@ -269,7 +267,7 @@ pub const CHECK_WORKGROUP: usize = 64;
 
 /// The workgroups and the bytes of one dispatch of the check shader over `keys` keys on `adapter`. The keys must fit
 /// in the workgroups of one dimension, in one storage binding and in one buffer.
-pub fn dispatch_size(keys: usize, adapter: &AdapterSummary) -> Result<(u32, u64), AdapterError> {
+pub fn dispatch_size(keys: usize, adapter: &AdapterSummary) -> Result<(u32, u64), GpuError> {
     let by_groups =
         (adapter.max_compute_workgroups_per_dimension as usize).saturating_mul(CHECK_WORKGROUP);
     let by_binding =
@@ -277,7 +275,7 @@ pub fn dispatch_size(keys: usize, adapter: &AdapterSummary) -> Result<(u32, u64)
     let by_buffer = usize::try_from(adapter.max_buffer_size / 8).unwrap_or(usize::MAX);
     let max_keys = by_groups.min(by_binding).min(by_buffer);
     if keys > max_keys {
-        return Err(AdapterError::TooLarge { keys, max_keys });
+        return Err(GpuError::TooLarge { keys, max_keys });
     }
     // Both fit, since `keys` is at most the workgroups of a u32 times 64 and the bytes of a u64 buffer.
     let groups = keys.div_ceil(CHECK_WORKGROUP) as u32;
@@ -286,7 +284,7 @@ pub fn dispatch_size(keys: usize, adapter: &AdapterSummary) -> Result<(u32, u64)
 
 /// Add 1 to each key on the GPU, with u64 arithmetic, and read the keys back. Keys that do not fit in one dispatch
 /// are an error, and so is any validation or memory error of wgpu, instead of a panic.
-pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> {
+pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, GpuError> {
     if keys.is_empty() {
         return Ok(Vec::new());
     }
@@ -341,7 +339,7 @@ pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> 
     // The scopes are popped in the reverse order of their push.
     for scope in [validation, memory] {
         if let Some(error) = wait(scope.pop())? {
-            return Err(AdapterError::Check(error.to_string()));
+            return Err(GpuError::Check(error.to_string()));
         }
     }
 
@@ -355,14 +353,14 @@ pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> 
             submission_index: None,
             timeout: Some(TIMEOUT),
         })
-        .map_err(|error| AdapterError::Check(error.to_string()))?;
+        .map_err(|error| GpuError::Check(error.to_string()))?;
     receiver
         .recv_timeout(TIMEOUT)
-        .map_err(|_| AdapterError::Timeout)?
-        .map_err(|error| AdapterError::Check(error.to_string()))?;
+        .map_err(|_| GpuError::Timeout)?
+        .map_err(|error| GpuError::Check(error.to_string()))?;
     let view = readback
         .get_mapped_range(..)
-        .map_err(|error| AdapterError::Check(error.to_string()))?;
+        .map_err(|error| GpuError::Check(error.to_string()))?;
     // The buffer holds whole u64 values, so nothing remains after the chunks.
     let (words, _) = view.as_chunks::<8>();
     let values = words.iter().map(|word| u64::from_le_bytes(*word)).collect();
@@ -372,13 +370,13 @@ pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> 
 }
 
 /// Run [`add_one`] on [`CHECK_KEYS`] and compare with the same sums on the processor.
-pub fn check_int64(gpu: &GpuDevice) -> Result<(), AdapterError> {
+pub fn check_int64(gpu: &GpuDevice) -> Result<(), GpuError> {
     let values = add_one(gpu, &CHECK_KEYS)?;
     let expected: Vec<u64> = CHECK_KEYS.iter().map(|key| key.wrapping_add(1)).collect();
     if values == expected {
         Ok(())
     } else {
-        Err(AdapterError::Check(format!(
+        Err(GpuError::Check(format!(
             "expected {expected:x?}, got {values:x?}"
         )))
     }

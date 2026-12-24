@@ -1,0 +1,19 @@
+$ cargo test --release -p ralps-gpu --test gpu_histogram --test gpu_device -- --ignored --test-threads=1
+     Running tests/gpu_device.rs (target/release/deps/gpu_device-81aa62be09cd579f)
+test the_hardware_adapter_computes_with_u64 ... ok
+test the_software_adapter_computes_with_u64 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+     Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
+test the_hardware_adapter_counts_like_the_processor ... ok
+test the_software_adapter_counts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+exit status: 0
+
+$ cargo run -q -p ralps-gpu --bin gpu_check
+chosen: Intel(R) UHD Graphics (CML GT2)
+u64 check: PASS on a hardware adapter
+exit status: 0
+
+$ rustc --version
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+baseline: 1e8b977 plus the P09.3 changes
