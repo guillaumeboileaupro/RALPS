@@ -1302,13 +1302,13 @@ Dependencies: P05; target crates/ralps-gpu.
   Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
   that review. CUDA was not run.
 
-- [ ] P09.5 Implement leaf sorting
+- [x] P09.5 Implement leaf sorting
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement leaf sorting.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `f00dc66` plus the P09.5 changes: `device_sort_leaves` in `crates/ralps-gpu` sorts each
   leaf of a block in place in the order of `SortKey::total_order`, and leaves the other keys unchanged. One workgroup
@@ -1334,15 +1334,51 @@ Dependencies: P05; target crates/ralps-gpu.
   with `small_node_keys` above 4,096 or a leaf of `LeafReason::MemoryBudget`. A bitonic network does
   O(n log^2 n) comparisons. The keys are converted to their ordered encoding on the processor. No time is measured
   yet, and CI runs only the tests without GPU.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #69 at `e373f0c` passed phase-order, source-layout and tests, and was merged as `0105036`.
+  Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
+  that review. CUDA was not run.
 
 - [ ] P09.6 Test device bitwise equivalence
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for test device bitwise equivalence.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for test device bitwise equivalence.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `0105036` plus the P09.6 changes: `device_sort` in `crates/ralps-gpu` sorts a block in
+  the order of `SortKey::total_order` with the passes of P09.3 to P09.5. The processor drives the recursion: each
+  node longer than a leaf gets its bounds and the counts of its union grid on the GPU, is scattered into one bin per
+  cell, and its bins longer than a leaf are split again; all the leaves are then sorted in one call. A node whose
+  keys are all equal is already sorted. When one cell holds every key of a node, the cells of the leading 8-bit
+  radix digit (`radix_candidates`) take the place of the union grid, so every child is shorter than its node; if
+  they did not split it, the sort would return `GpuError::Check` instead of looping. Keys beyond one buffer of the
+  device are `GpuError::TooLarge` before any copy, and the keys are written back only after every pass succeeded.
+  `crates/ralps-gpu/tests/gpu_sort.rs` (2 tests, ignored by default) compares `device_sort` with `reference_sort`
+  bit for bit for the six key types: 0, 1, 2, capacity, capacity + 1 and 3 capacity + 7 random keys, then 200,003
+  keys on llvmpipe and 1,000,003 on the Intel UHD Graphics, random, sorted, reversed, all equal and two values, and
+  clustered integers, clustered floats with zeros, NaNs and infinities, NaNs that differ only in their payload
+  (which need the radix cells), subnormals and a few heavy keys. On llvmpipe it also checks that keys beyond one
+  binding are `TooLarge` and stay unchanged. Each test stops as NOT RUN with less than 3 GiB of memory available.
+  The tests detected 5 of 5 deliberate errors on llvmpipe, among them a sort without the radix cells, which
+  recursed until the timeout.
+  Blocker found: a first hardware run that also sorted 16,777,216 u64 and f64 keys, started with about 2 GiB of
+  memory available, ended at 15:06 with the OOM killer closing VS Code; no GPU reset was logged. The test process
+  held about 550 MB, and the buffers of the integrated GPU take main memory too. The 16,777,216-key cases were
+  removed, the memory guard was added, and the run was repeated: peak resident memory 147 MiB, lowest available
+  memory 4.0 GiB, no GPU reset and no OOM in the kernel log.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (316 passed, 10 ignored), `python3 -m unittest discover -s experiments`,
+  `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with Rust and Cargo
+  1.98.0.
+  Hardware result: PASS. The 10 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode.
+  Raw output: `docs/validation/p09-6-device-sort.txt`.
+  Limitations: every pass converts the keys, uploads them and reads them back, so a node costs several transfers
+  and copies; the encodings do not stay on the GPU between passes. The partition is one bin per cell, without the
+  cost model of the CPU sort. Leaves are limited by `leaf_capacity`. The hardware tests of P09.4 and P09.5 still use
+  16,777,216 keys without the memory guard; they passed with about 4.5 GiB available. No time is measured yet (P09.7), and CI runs
+  only the tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.7 Compare CPU baselines
   - [ ] Review prerequisite evidence and current implementation.
