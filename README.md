@@ -6,7 +6,7 @@
 
 **Recursive Adaptive Linear-Logarithmic Parallel Sort**
 
-Research into adaptive numeric sorting using simultaneous linear and logarithmic histograms, recursive load balancing and ordered parallel placement. Rust is the primary language. CPU and CUDA GPU backends are planned. No performance superiority has been established.
+Research into adaptive numeric sorting using simultaneous linear and logarithmic histograms, recursive load balancing and ordered parallel placement. Rust is the primary language. A CPU backend exists. A GPU backend on wgpu (Vulkan) is planned, and CUDA remains a prospect. No performance superiority has been established.
 
 ## What RALPS means
 - **R**ecursive: a range that holds too many keys is profiled and split again.

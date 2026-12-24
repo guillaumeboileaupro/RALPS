@@ -5,8 +5,8 @@
 |---|---|---|
 | ralps | Sort API and routing between backends | Backend implementation, benchmarks |
 | ralps-core | Numeric ordering, bounds, grids, exact histogram, candidate scoring | Threads or device runtime |
-| ralps-cpu | Rayon execution, private counts, offsets, scratch and leaf sorting | CUDA context |
-| ralps-gpu | CUDA buffers, kernels, scans, synchronization | CPU scheduling policy |
+| ralps-cpu | Rayon execution, private counts, offsets, scratch and leaf sorting | GPU device context |
+| ralps-gpu | wgpu (Vulkan) buffers, compute shaders, scans, synchronization; CUDA toolchain probe | CPU scheduling policy |
 | ralps-bench | Generators, manifests, baselines, raw results | Production sorting decisions |
 | experiments | Python analytical models and plots | Empirical claims without raw evidence |
 
@@ -101,4 +101,4 @@ Account for input, scratch, histograms, boundaries, offsets, recursion metadata 
 Record fallback reasons, per-level occupancy, maximum task size, CV, phase durations and actual workers. Benchmark telemetry is optional in production but mandatory in experimental runs.
 
 ## Deployment
-CPU build must work without CUDA. GPU feature and toolchain are optional. The CPU backend uses Rayon 1.12.0, which requires Rust 1.80 or later. The minimum Rust version of the workspace is not verified. The GPU dependencies remain to be selected in P09. The program `cuda_check` of `ralps-gpu` reports whether `nvcc`, the NVIDIA driver and a device are present, and exits with status 2 when one is missing.
+CPU build must work without CUDA. GPU feature and toolchain are optional. The CPU backend uses Rayon 1.12.0, which requires Rust 1.80 or later. The minimum Rust version of the workspace is not verified. The GPU backend is wgpu over Vulkan, chosen after P09.1; its version is selected and verified in P09.2. The program `cuda_check` of `ralps-gpu` reports whether `nvcc`, the NVIDIA driver and a device are present, and exits with status 2 when one is missing.

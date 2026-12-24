@@ -546,7 +546,13 @@ Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree 
 
 ## P09 - GPU
 
-Dependencies: P05. Target: crates/ralps-gpu. Estimate: 8 hours.
+Dependencies: P05. Target: crates/ralps-gpu. Estimate: 9 hours.
+
+Backend: wgpu over Vulkan, on the Intel UHD Graphics of the development laptop. P09.1 found no NVIDIA device, so on
+2026-12-23 the owner chose wgpu for the tasks after P09.1. The keys are u64 in the shaders, which needs the wgpu
+feature `SHADER_INT64`. A result on a software adapter such as llvmpipe is CI or simulated evidence, never a hardware
+result. CUDA, CUB and Onesweep remain prospects for a machine with an NVIDIA device, where `cuda_check` exits with
+status 0.
 
 ### P09.1 Verify CUDA toolchain
 
@@ -557,46 +563,56 @@ Dependencies: P05. Target: crates/ralps-gpu. Estimate: 8 hours.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.2 Implement device bounds and histograms
+### P09.2 Verify wgpu adapter
 
-- Scope: Implement device bounds and histograms within crates/ralps-gpu.
+- Scope: Verify wgpu adapter within crates/ralps-gpu: select an adapter with `SHADER_INT64`, report its name, type,
+  backend and buffer limits, and tell a hardware adapter from a software one.
 - Prerequisite: P09.1 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.3 Implement scans and scatter
+### P09.3 Implement device bounds and histograms
 
-- Scope: Implement scans and scatter within crates/ralps-gpu.
+- Scope: Implement device bounds and histograms within crates/ralps-gpu.
 - Prerequisite: P09.2 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.4 Implement leaf sorting
+### P09.4 Implement scans and scatter
 
-- Scope: Implement leaf sorting within crates/ralps-gpu.
+- Scope: Implement scans and scatter within crates/ralps-gpu.
 - Prerequisite: P09.3 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.5 Test device bitwise equivalence
+### P09.5 Implement leaf sorting
 
-- Scope: Test device bitwise equivalence within crates/ralps-gpu.
+- Scope: Implement leaf sorting within crates/ralps-gpu.
 - Prerequisite: P09.4 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
-### P09.6 Compare CUB
+### P09.6 Test device bitwise equivalence
 
-- Scope: Compare CUB within crates/ralps-gpu.
+- Scope: Test device bitwise equivalence within crates/ralps-gpu.
 - Prerequisite: P09.5 evidence reviewed.
+- Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
+- Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P09.7 Compare CPU baselines
+
+- Scope: Compare the GPU sort with the CPU backend and the standard sort on the same laptop within crates/ralps-gpu.
+- Prerequisite: P09.6 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
@@ -607,6 +623,9 @@ Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree 
 ## P10 - Hybrid
 
 Dependencies: P07 P09. Target: crates/ralps-gpu. Estimate: 6 hours.
+
+On the integrated GPU of the development laptop, device memory is system memory. P10.2 measures the copies to and from
+GPU buffers and the cost of a submission, and P10.3 checks the buffer limits of the adapter in place of VRAM.
 
 ### P10.1 Track device residency
 

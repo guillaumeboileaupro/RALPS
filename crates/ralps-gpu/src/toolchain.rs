@@ -1,8 +1,9 @@
 //! Detection of the CUDA compiler and of the NVIDIA driver and devices (P09.1).
 //!
 //! The probe runs `nvcc --version` and `nvidia-smi --query-gpu=driver_version,compute_cap --format=csv,noheader`.
-//! It reads versions only: it starts no kernel and allocates no device memory. No minimum version is required yet,
-//! because the CUDA bindings are chosen in P09.2.
+//! It reads versions only: it starts no kernel and allocates no device memory. No minimum version is required: the
+//! GPU tasks after P09.1 use wgpu over Vulkan, and CUDA bindings would be chosen only on a machine with an NVIDIA
+//! device.
 
 use std::fmt;
 use std::io::ErrorKind;
