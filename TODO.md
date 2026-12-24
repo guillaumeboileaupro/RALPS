@@ -1452,11 +1452,12 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   `--all-features`, `cargo test --locked --workspace` (323 passed, 12 ignored), `python3 -m unittest discover -s
   experiments`, `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with
   Rust and Cargo 1.98.0.
-  Hardware result: PASS for `gpu_device` and `gpu_resident` on the Intel UHD Graphics and llvmpipe, and for
-  `gpu_histogram`, `gpu_scatter` and `gpu_leaves` on llvmpipe. Raw output: `docs/validation/p10-1-device-residency.txt`.
-  NOT RUN: `gpu_sort` on both adapters, and `gpu_histogram`, `gpu_scatter` and `gpu_leaves` on the Intel UHD
-  Graphics, because other programs left 2.8 GiB of memory available; the sort tests refuse to run below 3 GiB, and
-  the others use 16,777,216 keys on the hardware adapter.
+  Hardware result: PASS. The 12 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode,
+  in two runs: first `gpu_device` and `gpu_resident` on both adapters and the others on llvmpipe, while other programs
+  left 2.8 GiB of memory available; then, after `ng serve` and ChatGPT were stopped at the request of the user,
+  `gpu_histogram`, `gpu_scatter`, `gpu_leaves` and `gpu_sort` on both adapters, starting with 4.4 GiB available, with
+  a watchdog that would have stopped them below 1.5 GiB. The lowest available memory was 2.7 GiB, with no GPU reset
+  and no OOM in the kernel log. Raw output: `docs/validation/p10-1-device-residency.txt`.
   Limitations: only the leaf sort runs on resident keys; the bounds, histogram and scatter passes still upload and
   read back their keys. Transfers are counted, not timed (P10.2). CI runs only the tests without GPU.
   PR review and CI evidence are pending. CUDA was not run.

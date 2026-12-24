@@ -22,3 +22,25 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; fini
 exit status: 0
 kernel log since 16:28:33: 0 GPU resets, 0 OOM kills
 MemAvailable after: 3006092 kB
+
+MemAvailable before: 4562244 kB
+$ cargo test --release --locked -p ralps-gpu --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort -- --ignored --test-threads=1
+     Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
+test the_hardware_adapter_counts_like_the_processor ... ok
+test the_software_adapter_counts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s
+     Running tests/gpu_leaves.rs (target/release/deps/gpu_leaves-baaeaba12af7dadb)
+test the_hardware_adapter_sorts_leaves_like_the_processor ... ok
+test the_software_adapter_sorts_leaves_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.99s
+     Running tests/gpu_scatter.rs (target/release/deps/gpu_scatter-e3a328e1b0e299c3)
+test the_hardware_adapter_scans_and_scatters_like_the_processor ... ok
+test the_software_adapter_scans_and_scatters_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.96s
+     Running tests/gpu_sort.rs (target/release/deps/gpu_sort-38993c6d444f71de)
+test the_hardware_adapter_sorts_like_the_processor ... ok
+test the_software_adapter_sorts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.60s
+exit status: 0
+lowest MemAvailable during the run: 2844440 kB
+kernel log since 16:36:38: 0 GPU resets, 0 OOM kills
