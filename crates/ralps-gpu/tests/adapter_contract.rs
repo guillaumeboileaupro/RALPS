@@ -1,7 +1,7 @@
 //! Checks the choice of a wgpu adapter (P09.2) on described adapters. No test needs a GPU.
 
 use ralps_gpu::{
-    choose, dispatch_size, AdapterError, AdapterKind, AdapterSummary, Requirement, CHECK_WORKGROUP,
+    choose, dispatch_size, AdapterKind, AdapterSummary, GpuError, Requirement, CHECK_WORKGROUP,
 };
 
 fn adapter(name: &str, kind: AdapterKind, shader_int64: bool) -> AdapterSummary {
@@ -57,13 +57,13 @@ fn an_adapter_without_int64_is_never_chosen() {
         adapter("dgpu", Discrete, false),
         adapter("cpu", Software, false),
     ];
-    let error = AdapterError::NoInt64 {
+    let error = GpuError::NoInt64 {
         adapters: vec!["dgpu".to_string(), "cpu".to_string()],
     };
     assert_eq!(choose(&none, Requirement::AnyAdapter), Err(error));
     assert_eq!(
         choose(&[], Requirement::AnyAdapter),
-        Err(AdapterError::NoAdapter)
+        Err(GpuError::NoAdapter)
     );
 }
 
@@ -78,7 +78,7 @@ fn a_software_or_unknown_adapter_is_never_a_hardware_result() {
         adapter("igpu", Integrated, false),
         adapter("llvmpipe", Software, true),
     ];
-    let error = AdapterError::NoHardware {
+    let error = GpuError::NoHardware {
         others: vec!["llvmpipe".to_string()],
     };
     assert_eq!(choose(&runner, Requirement::Hardware), Err(error));
@@ -90,7 +90,7 @@ fn a_software_or_unknown_adapter_is_never_a_hardware_result() {
         adapter("other", Unknown, true),
     ];
     assert_eq!(choose(&unknown, Requirement::AnyAdapter), Ok(1));
-    let error = AdapterError::NoHardware {
+    let error = GpuError::NoHardware {
         others: vec!["llvmpipe".to_string(), "other".to_string()],
     };
     assert_eq!(choose(&unknown, Requirement::Hardware), Err(error));
@@ -107,7 +107,7 @@ fn a_dispatch_must_fit_in_the_limits_of_the_device() {
     );
     assert_eq!(dispatch_size(1, &gpu), Ok((1, 8)));
     assert_eq!(dispatch_size(65, &gpu), Ok((2, 520)));
-    let error = AdapterError::TooLarge {
+    let error = GpuError::TooLarge {
         keys: max_keys + 1,
         max_keys,
     };
@@ -117,13 +117,13 @@ fn a_dispatch_must_fit_in_the_limits_of_the_device() {
     gpu.max_compute_workgroups_per_dimension = u32::MAX;
     gpu.max_storage_buffer_binding_size = 800;
     assert_eq!(dispatch_size(100, &gpu), Ok((2, 800)));
-    let error = AdapterError::TooLarge {
+    let error = GpuError::TooLarge {
         keys: 101,
         max_keys: 100,
     };
     assert_eq!(dispatch_size(101, &gpu), Err(error));
     gpu.max_buffer_size = 799;
-    let error = AdapterError::TooLarge {
+    let error = GpuError::TooLarge {
         keys: 100,
         max_keys: 99,
     };

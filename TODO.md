@@ -1180,13 +1180,13 @@ Dependencies: P05; target crates/ralps-gpu.
   tasks, which lifts the blocker above. The former P09.2 to P09.6 are now P09.3 to P09.7, after the new task P09.2,
   and the comparison with CUB became a comparison with the CPU baselines. See DEV_PLAN.md.
 
-- [ ] P09.2 Verify wgpu adapter
+- [x] P09.2 Verify wgpu adapter
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for verify wgpu adapter.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `7c4e2d4` plus the P09.2 changes: `ralps-gpu` depends on wgpu 31.0.1 with the features
   `std`, `vulkan` and `wgsl` only. `choose` picks an adapter with `SHADER_INT64`, discrete first, then integrated,
@@ -1215,15 +1215,44 @@ Dependencies: P05; target crates/ralps-gpu.
   two ignored tests passed on both adapters. Raw output: `docs/validation/p09-2-wgpu-adapter.txt`.
   Limitation: CI runners have no Vulkan adapter, so CI runs only the 4 tests without GPU. CI now runs
   `cargo fetch --locked` before the tests, because the boundary tests read the packages of every target offline.
-  PR review and CI evidence are pending. CUDA was not run.
+  [PR #65](https://github.com/guillaumeboileaupro/RALPS/pull/65) is merged. The source-layout, tests and
+  phase-order checks passed. The Codex review of `95fbae1` found that a dispatch beyond the workgroup limit of the
+  device panicked; `9fc60c8` fixed it, and the Codex review of `9fc60c8` had no findings. CUDA was not run.
 
 - [ ] P09.3 Implement device bounds and histograms
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement device bounds and histograms.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement device bounds and histograms.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `1e8b977` plus the P09.3 changes: `device_bounds` and `device_histogram` in
+  `crates/ralps-gpu` work on the ordered encoding of the keys, a u64 whose order is the total order, so one pair of
+  shaders serves the six key types. `OrderedRegions::of` finds the first encoding of each region of a type by binary
+  search, and stops with a panic if the regions do not ascend. The bounds shader reduces the smallest and largest key
+  of each region in each workgroup of 128 keys, and the processor merges these results into `Bounds`. The histogram
+  shader finds the region and then the cell of each key with the binary search of `RegionGrid::cell_of`, a boundary
+  belonging to the cell above it, and adds 1 to a u32 counter with an atomic operation. A key outside the grid is
+  `GpuError::KeyOutsideBounds`, and no histogram is returned. A dispatch uses rows of workgroups when one dimension is
+  not enough, and `grid_shape` refuses keys beyond the workgroups, the storage binding or the buffer of the device.
+  `crates/ralps-gpu/tests/histogram_contract.rs` (3 tests, no GPU) checks the regions of the six key types, the shape
+  of a dispatch and the flat grid. `crates/ralps-gpu/tests/gpu_histogram.rs` (2 tests, ignored by default) compares
+  the bounds and the counts with `Bounds::of` and `Histogram::count` for u64, u32, i64, i32, f64 and f32 keys from
+  random bits, which include NaNs, infinities, both zeros and subnormals, for 0 to 100,003 keys and 1,000 equal keys,
+  then a key outside the grid and a grid without cells. On the hardware adapter it also counts 16,776,961 u64 keys,
+  which need two rows of workgroups. The tests detected 7 of 7 deliberate errors in a copy of the crate; one of them
+  first made the region search loop forever, which the ascending check now turns into a failure.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (314 passed, 4 ignored), `python3 -m unittest discover -s
+  experiments` (5 tests), `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0
+  with Rust and Cargo 1.98.0.
+  Hardware result: PASS. The 4 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in 4.7 s in release
+  mode. Raw output: `docs/validation/p09-3-device-histograms.txt`.
+  Limitations: the processor converts the keys to their ordered encoding before the upload. The bounds of the
+  workgroups are merged on the processor. The counters are global atomics without workgroup privatization, so a hot
+  cell is contended. No time is measured yet, and CI runs only the tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.4 Implement scans and scatter
   - [ ] Review prerequisite evidence and current implementation.
