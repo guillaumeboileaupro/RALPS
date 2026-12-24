@@ -4,11 +4,15 @@
 //! an adapter whose shaders compute with u64, and [`check_int64`] runs such a computation (P09.2). [`probe`] checks
 //! whether the CUDA compiler, the driver and an NVIDIA device are present (P09.1). [`device_bounds`] and
 //! [`device_histogram`] compute the bounds and the exact histogram of a block on the GPU (P09.3).
+//! [`device_exclusive_scan`] computes prefix sums, and [`device_scatter`] moves the keys of a block into the bins of
+//! a partition in stable order (P09.4).
 
 mod adapter;
 mod bounds;
 mod histogram;
 mod run;
+mod scan;
+mod scatter;
 mod toolchain;
 
 pub use adapter::{
@@ -19,6 +23,8 @@ pub use adapter::{
 pub use bounds::{device_bounds, OrderedRegions, BOUNDS_WORKGROUP};
 pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
 pub use run::grid_shape;
+pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
+pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};
 pub use toolchain::{
     parse_compiler, parse_devices, probe, CudaToolchain, Devices, Runner, SystemRunner,
     ToolchainError, ToolchainReport, Version, COMPILER, DRIVER,
