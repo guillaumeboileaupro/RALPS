@@ -1,6 +1,8 @@
 //! Checks the choice of a wgpu adapter (P09.2) on described adapters. No test needs a GPU.
 
-use ralps_gpu::{choose, AdapterError, AdapterKind, AdapterSummary, Requirement};
+use ralps_gpu::{
+    choose, dispatch_size, AdapterError, AdapterKind, AdapterSummary, Requirement, CHECK_WORKGROUP,
+};
 
 fn adapter(name: &str, kind: AdapterKind, shader_int64: bool) -> AdapterSummary {
     AdapterSummary {
@@ -13,6 +15,7 @@ fn adapter(name: &str, kind: AdapterKind, shader_int64: bool) -> AdapterSummary 
         max_buffer_size: 256 << 20,
         max_compute_workgroup_storage_size: 32 << 10,
         max_compute_invocations_per_workgroup: 256,
+        max_compute_workgroups_per_dimension: 65_535,
     }
 }
 
@@ -91,4 +94,38 @@ fn a_software_or_unknown_adapter_is_never_a_hardware_result() {
         others: vec!["llvmpipe".to_string(), "other".to_string()],
     };
     assert_eq!(choose(&unknown, Requirement::Hardware), Err(error));
+}
+
+#[test]
+fn a_dispatch_must_fit_in_the_limits_of_the_device() {
+    let mut gpu = adapter("igpu", AdapterKind::Integrated, true);
+    // 65,535 workgroups of 64 keys: the limit of Codex's example, below the 16M keys of a 128 MiB binding.
+    let max_keys = 65_535 * CHECK_WORKGROUP;
+    assert_eq!(
+        dispatch_size(max_keys, &gpu),
+        Ok((65_535, max_keys as u64 * 8))
+    );
+    assert_eq!(dispatch_size(1, &gpu), Ok((1, 8)));
+    assert_eq!(dispatch_size(65, &gpu), Ok((2, 520)));
+    let error = AdapterError::TooLarge {
+        keys: max_keys + 1,
+        max_keys,
+    };
+    assert_eq!(dispatch_size(max_keys + 1, &gpu), Err(error));
+
+    // The binding, then the buffer, is the smaller limit.
+    gpu.max_compute_workgroups_per_dimension = u32::MAX;
+    gpu.max_storage_buffer_binding_size = 800;
+    assert_eq!(dispatch_size(100, &gpu), Ok((2, 800)));
+    let error = AdapterError::TooLarge {
+        keys: 101,
+        max_keys: 100,
+    };
+    assert_eq!(dispatch_size(101, &gpu), Err(error));
+    gpu.max_buffer_size = 799;
+    let error = AdapterError::TooLarge {
+        keys: 100,
+        max_keys: 99,
+    };
+    assert_eq!(dispatch_size(100, &gpu), Err(error));
 }

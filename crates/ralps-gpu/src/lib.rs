@@ -8,8 +8,8 @@ mod adapter;
 mod toolchain;
 
 pub use adapter::{
-    add_one, check_int64, choose, open, vulkan_adapters, AdapterError, AdapterKind, AdapterSummary,
-    GpuDevice, Requirement, CHECK_KEYS,
+    add_one, check_int64, choose, dispatch_size, open, vulkan_adapters, AdapterError, AdapterKind,
+    AdapterSummary, GpuDevice, Requirement, CHECK_KEYS, CHECK_WORKGROUP,
 };
 
 pub use toolchain::{

@@ -2,8 +2,8 @@
 //! default: run them with `cargo test -p ralps-gpu --test gpu_device -- --ignored --test-threads=1`.
 
 use ralps_gpu::{
-    add_one, check_int64, open, vulkan_adapters, AdapterKind, AdapterSummary, GpuDevice,
-    Requirement, CHECK_KEYS,
+    add_one, check_int64, open, vulkan_adapters, AdapterError, AdapterKind, AdapterSummary,
+    GpuDevice, Requirement, CHECK_KEYS,
 };
 
 /// Keys of every magnitude, from a 64-bit linear congruential sequence.
@@ -31,6 +31,15 @@ fn assert_computes_with_u64(gpu: &GpuDevice) {
     let wrapped = add_one(gpu, &CHECK_KEYS).unwrap();
     assert_eq!(wrapped[2], 1 << 32);
     assert_eq!(wrapped[5], 0);
+
+    // One key more than one dispatch allows is an error, not a panic, and the device still works after it.
+    let summary = &gpu.summary;
+    let max_keys = (summary.max_compute_workgroups_per_dimension as usize * 64)
+        .min((summary.max_storage_buffer_binding_size / 8) as usize)
+        .min((summary.max_buffer_size / 8) as usize);
+    let error = add_one(gpu, &vec![0; max_keys + 1]).unwrap_err();
+    assert!(matches!(error, AdapterError::TooLarge { .. }), "{error}");
+    check_int64(gpu).unwrap();
 }
 
 #[test]

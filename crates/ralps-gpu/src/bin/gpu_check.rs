@@ -13,7 +13,7 @@ use ralps_gpu::{check_int64, open, vulkan_adapters, AdapterKind, AdapterSummary,
 fn describe(summary: &AdapterSummary) -> String {
     format!(
         "{} ({:?}, {} {}), SHADER_INT64 {}, storage binding {} MiB, buffer {} MiB, workgroup storage {} KiB, \
-         {} invocations per workgroup",
+         {} invocations per workgroup, {} workgroups per dimension",
         summary.name,
         summary.kind,
         summary.driver,
@@ -23,6 +23,7 @@ fn describe(summary: &AdapterSummary) -> String {
         summary.max_buffer_size >> 20,
         summary.max_compute_workgroup_storage_size >> 10,
         summary.max_compute_invocations_per_workgroup,
+        summary.max_compute_workgroups_per_dimension,
     )
 }
 

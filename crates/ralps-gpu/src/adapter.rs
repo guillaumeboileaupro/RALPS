@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 
 use wgpu::{
     Adapter, Backends, BufferDescriptor, BufferUsages, ComputePassDescriptor,
-    ComputePipelineDescriptor, Device, DeviceDescriptor, DeviceType, Features, Instance,
-    InstanceDescriptor, MapMode, PollType, Queue, ShaderModuleDescriptor, ShaderSource,
+    ComputePipelineDescriptor, Device, DeviceDescriptor, DeviceType, ErrorFilter, Features,
+    Instance, InstanceDescriptor, MapMode, PollType, Queue, ShaderModuleDescriptor, ShaderSource,
 };
 
 /// What a wgpu adapter is, from the type its driver reports.
@@ -69,6 +69,7 @@ pub struct AdapterSummary {
     pub max_buffer_size: u64,
     pub max_compute_workgroup_storage_size: u32,
     pub max_compute_invocations_per_workgroup: u32,
+    pub max_compute_workgroups_per_dimension: u32,
 }
 
 impl AdapterSummary {
@@ -86,6 +87,7 @@ impl AdapterSummary {
             max_buffer_size: limits.max_buffer_size,
             max_compute_workgroup_storage_size: limits.max_compute_workgroup_storage_size,
             max_compute_invocations_per_workgroup: limits.max_compute_invocations_per_workgroup,
+            max_compute_workgroups_per_dimension: limits.max_compute_workgroups_per_dimension,
         }
     }
 }
@@ -112,6 +114,8 @@ pub enum AdapterError {
     Device(String),
     /// The GPU did not answer in time.
     Timeout,
+    /// The keys do not fit in one dispatch or one buffer of the device. Holds the largest number that fits.
+    TooLarge { keys: usize, max_keys: usize },
     /// The u64 check on the GPU gave a wrong value or failed.
     Check(String),
 }
@@ -132,6 +136,12 @@ impl fmt::Display for AdapterError {
             }
             Self::Device(message) => write!(f, "the device could not be opened: {message}"),
             Self::Timeout => write!(f, "the GPU did not answer in time"),
+            Self::TooLarge { keys, max_keys } => {
+                write!(
+                    f,
+                    "{keys} keys do not fit in one dispatch of the device, at most {max_keys}"
+                )
+            }
             Self::Check(message) => write!(f, "the u64 check failed: {message}"),
         }
     }
@@ -254,16 +264,37 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 ";
 
-/// Add 1 to each key on the GPU, with u64 arithmetic, and read the keys back.
+/// The invocations of one workgroup of the check shader.
+pub const CHECK_WORKGROUP: usize = 64;
+
+/// The workgroups and the bytes of one dispatch of the check shader over `keys` keys on `adapter`. The keys must fit
+/// in the workgroups of one dimension, in one storage binding and in one buffer.
+pub fn dispatch_size(keys: usize, adapter: &AdapterSummary) -> Result<(u32, u64), AdapterError> {
+    let by_groups =
+        (adapter.max_compute_workgroups_per_dimension as usize).saturating_mul(CHECK_WORKGROUP);
+    let by_binding =
+        usize::try_from(adapter.max_storage_buffer_binding_size / 8).unwrap_or(usize::MAX);
+    let by_buffer = usize::try_from(adapter.max_buffer_size / 8).unwrap_or(usize::MAX);
+    let max_keys = by_groups.min(by_binding).min(by_buffer);
+    if keys > max_keys {
+        return Err(AdapterError::TooLarge { keys, max_keys });
+    }
+    // Both fit, since `keys` is at most the workgroups of a u32 times 64 and the bytes of a u64 buffer.
+    let groups = keys.div_ceil(CHECK_WORKGROUP) as u32;
+    Ok((groups, keys as u64 * 8))
+}
+
+/// Add 1 to each key on the GPU, with u64 arithmetic, and read the keys back. Keys that do not fit in one dispatch
+/// are an error, and so is any validation or memory error of wgpu, instead of a panic.
 pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> {
-    let check = |message: &str| AdapterError::Check(message.to_string());
     if keys.is_empty() {
         return Ok(Vec::new());
     }
+    let (groups, size) = dispatch_size(keys.len(), &gpu.summary)?;
     let bytes: Vec<u8> = keys.iter().flat_map(|key| key.to_le_bytes()).collect();
-    let size = bytes.len() as u64;
-    let groups = u32::try_from(keys.len().div_ceil(64)).map_err(|_| check("too many keys"))?;
     let device = &gpu.device;
+    let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
+    let validation = device.push_error_scope(ErrorFilter::Validation);
     let storage = device.create_buffer(&BufferDescriptor {
         label: Some("keys"),
         size,
@@ -307,6 +338,12 @@ pub fn add_one(gpu: &GpuDevice, keys: &[u64]) -> Result<Vec<u64>, AdapterError> 
     }
     encoder.copy_buffer_to_buffer(&storage, 0, &readback, 0, size);
     gpu.queue.submit([encoder.finish()]);
+    // The scopes are popped in the reverse order of their push.
+    for scope in [validation, memory] {
+        if let Some(error) = wait(scope.pop())? {
+            return Err(AdapterError::Check(error.to_string()));
+        }
+    }
 
     let (sender, receiver) = std::sync::mpsc::channel();
     readback.map_async(MapMode::Read, .., move |result| {
