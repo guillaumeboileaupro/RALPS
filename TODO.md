@@ -1464,12 +1464,19 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   and it was merged as `1f994e3`. CUDA was not run.
 
 - [ ] P10.2 Estimate transfer and launch costs
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for estimate transfer and launch costs.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for estimate transfer and launch costs.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `costs.rs` times copies and submissions and fits `LinearCost` (at least 2 sizes, positive slope, else
+  `CostError`); `GpuDevice::counters` counts the submissions, pipelines, bytes and recording and waiting time of the
+  passes. `cost_contract` passes and kills 10 of 11 mutants (1 equivalent); all the GPU tests pass on the Intel UHD
+  and llvmpipe ([raw output](docs/validation/p10-2-gpu-tests.txt)). `gpu_costs` at `88ea3b0`
+  ([raw](docs/validation/p10-2-gpu-costs-1m.jsonl)): one wait costs 0.1 to 2 ms, copies over 1 MiB run at 0.8 to
+  1.2 GB/s, and copies and launches explain about 70 of the 250 ms of `device_sort` for 1,000,000 keys; 152 ms is
+  waiting for the device ([note](docs/research/20-gpu-costs.md)). Not done: device timestamps, CUDA, an idle desktop.
 
 - [ ] P10.3 Check VRAM and scratch
   - [ ] Review prerequisite evidence and current implementation.

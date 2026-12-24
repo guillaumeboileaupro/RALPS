@@ -1,0 +1,15 @@
+Mutations of crates/ralps-gpu/src/costs.rs at 88ea3b0, each checked with
+$ cargo test --locked -q -p ralps-gpu --test cost_contract
+KILLED   if sizes.len() < 2  ->  < 1
+KILLED   sizes.dedup() removed
+KILLED   ns_per_byte <= 0.0  ->  < 0.0
+SURVIVED ns_per_byte.is_nan() ||  ->  false ||   (equivalent: integer times and at least two distinct sizes keep the
+         variance positive, so the slope is never NaN)
+KILLED   even median  ->  upper middle value
+KILLED   odd median  ->  values[middle - 1]
+KILLED   values.sort_unstable() removed from median
+KILLED   fixed_ns  ->  mean_y
+KILLED   estimate without fixed_ns
+KILLED   bytes_per_second  ->  1e9 * ns_per_byte
+KILLED   samples of a size  ->  samples up to that size
+10 of 11 killed, 1 equivalent.
