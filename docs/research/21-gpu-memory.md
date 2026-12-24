@@ -38,7 +38,7 @@ default 3,577 cells, that adds 28 bytes per key. A uniform sort uses fewer bins 
 per key. A constant input stops after the bounds, at 18.6 bytes per key.
 
 The allocator adds at most 64 bytes to a buffer on both adapters, and counts the staging copies exactly. A probe of
-buffers of 4 bytes to 1 MiB showed this.
+buffers of 4 bytes to 1 MiB showed this; its code was not kept, and `gpu_memory` checks the result.
 
 ## Measurement
 
