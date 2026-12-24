@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 ralps-core.workspace = true
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }
 
 [lints]
 workspace = true

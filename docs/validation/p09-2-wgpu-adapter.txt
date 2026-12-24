@@ -1,0 +1,22 @@
+$ cargo run -q -p ralps-gpu --bin gpu_check
+adapter: Intel(R) UHD Graphics (CML GT2) (Integrated, Intel open-source Mesa driver Mesa 23.2.1-1ubuntu3.1~22.04.4), SHADER_INT64 true, storage binding 2047 MiB, buffer 2047 MiB, workgroup storage 64 KiB, 1024 invocations per workgroup, 65535 workgroups per dimension
+adapter: llvmpipe (LLVM 15.0.7, 256 bits) (Software, llvmpipe Mesa 23.2.1-1ubuntu3.1~22.04.4 (LLVM 15.0.7)), SHADER_INT64 true, storage binding 128 MiB, buffer 2047 MiB, workgroup storage 32 KiB, 1024 invocations per workgroup, 65535 workgroups per dimension
+chosen: Intel(R) UHD Graphics (CML GT2)
+u64 check: PASS on a hardware adapter
+exit status: 0
+
+$ cargo test -p ralps-gpu --test gpu_device -- --ignored --test-threads=1
+running 2 tests
+test the_hardware_adapter_computes_with_u64 ... ok
+test the_software_adapter_computes_with_u64 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+exit status: 0
+
+$ cargo audit
+      Loaded 1691 security advisories (from /home/gboileau/.cargo/advisory-db)
+    Scanning Cargo.lock for vulnerabilities (114 crate dependencies)
+exit status: 0
+
+$ rustc --version
+rustc 1.98.0 (88d9e12ae 2026-08-18)
+baseline: 7c4e2d4 plus the P09.2 changes
