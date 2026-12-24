@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use ralps_gpu::{
     device_sort_leaves, leaf_capacity, open, time_download, time_launch, time_pass_dispatch,
-    time_upload, vulkan_adapters, AdapterKind, AdapterSummary, GpuDevice, LaunchPipeline,
+    time_upload, vulkan_adapters, AdapterKind, AdapterSummary, GpuDevice, GpuError, LaunchPipeline,
     LinearCost, Requirement,
 };
 
@@ -37,6 +37,19 @@ fn assert_costs(gpu: &GpuDevice) {
     // Sizes that are not multiples of 8 are rounded up, and an empty transfer still works.
     assert!(time_upload(gpu, 13).unwrap() > 0);
     assert!(time_download(gpu, 0).unwrap() > 0);
+    // A size one buffer cannot hold is refused before anything is allocated, even when rounding it would overflow.
+    let max_words = (gpu.device.limits().max_buffer_size / 8) as usize;
+    for bytes in [u64::MAX, (max_words as u64 + 1) * 8] {
+        for timing in [time_upload, time_download] {
+            match timing(gpu, bytes) {
+                Err(GpuError::TooLarge { keys, max_keys }) => {
+                    assert_eq!(max_keys, max_words);
+                    assert!(keys > max_keys);
+                }
+                other => panic!("{bytes} bytes: {other:?}"),
+            }
+        }
+    }
     assert_counters(gpu);
 }
 
@@ -49,6 +62,10 @@ fn assert_counters(gpu: &GpuDevice) {
         .collect();
     let before = gpu.counters();
     time_upload(gpu, 1 << 20).unwrap();
+    time_download(gpu, 1 << 20).unwrap();
+    let launch = LaunchPipeline::new(gpu);
+    time_launch(gpu, &launch).unwrap();
+    time_pass_dispatch(gpu).unwrap();
     assert_eq!(
         gpu.counters(),
         before,

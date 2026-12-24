@@ -110,9 +110,15 @@ pub(crate) fn uniform(gpu: &GpuDevice, label: &str, bytes: &[u8]) -> Buffer {
 /// A shader of one invocation that does nothing, to time a launch alone.
 pub(crate) const PIPELINE_CHECK: &str = "@compute @workgroup_size(1) fn main() {}";
 
-/// The compute pipeline of the entry point `main` of `source`. The shader is compiled each time.
+/// The compute pipeline of the entry point `main` of `source`, counted in the counters of the device. The shader is
+/// compiled each time.
 pub(crate) fn pipeline(gpu: &GpuDevice, source: &str) -> ComputePipeline {
     gpu.count_pipeline();
+    compile(gpu, source)
+}
+
+/// The compute pipeline of the entry point `main` of `source`, not counted: for the timing functions of P10.2.
+pub(crate) fn compile(gpu: &GpuDevice, source: &str) -> ComputePipeline {
     let device = &gpu.device;
     let module = device.create_shader_module(ShaderModuleDescriptor {
         label: None,
@@ -138,7 +144,17 @@ pub(crate) fn dispatch(
     buffers: &[&Buffer],
     shape: (u32, u32),
 ) {
-    let pipeline = pipeline(gpu, source);
+    record_dispatch(gpu, encoder, &pipeline(gpu, source), buffers, shape);
+}
+
+/// Record one dispatch of `pipeline` over `shape`, with `buffers` at bindings 0, 1, ...
+pub(crate) fn record_dispatch(
+    gpu: &GpuDevice,
+    encoder: &mut CommandEncoder,
+    pipeline: &ComputePipeline,
+    buffers: &[&Buffer],
+    shape: (u32, u32),
+) {
     let bind_group = (!buffers.is_empty()).then(|| {
         let entries: Vec<BindGroupEntry> = buffers
             .iter()
@@ -155,7 +171,7 @@ pub(crate) fn dispatch(
         })
     });
     let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor::default());
-    pass.set_pipeline(&pipeline);
+    pass.set_pipeline(pipeline);
     if let Some(bind_group) = &bind_group {
         pass.set_bind_group(0, bind_group, &[]);
     }

@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use wgpu::{Buffer, BufferDescriptor, BufferUsages, ComputePipeline, MapMode};
 
-use crate::run::{dispatch, pipeline, wait_idle, PIPELINE_CHECK};
+use crate::run::{compile, record_dispatch, wait_idle, PIPELINE_CHECK};
 use crate::{GpuDevice, GpuError};
 
 /// Why [`LinearCost::fit`] gives no model.
@@ -114,10 +114,24 @@ fn buffer(gpu: &GpuDevice, bytes: u64, usage: BufferUsages) -> Buffer {
     })
 }
 
+/// `bytes` rounded up to a multiple of 8 and to at least 8, or [`GpuError::TooLarge`], in u64 words, when one buffer
+/// of the device cannot hold them.
+fn transfer_bytes(gpu: &GpuDevice, bytes: u64) -> Result<u64, GpuError> {
+    let words = bytes.div_ceil(8).max(1);
+    let max_words = gpu.device.limits().max_buffer_size / 8;
+    if words > max_words {
+        return Err(GpuError::TooLarge {
+            keys: usize::try_from(words).unwrap_or(usize::MAX),
+            max_keys: usize::try_from(max_words).unwrap_or(usize::MAX),
+        });
+    }
+    Ok(words * 8)
+}
+
 /// Time the upload of `bytes` bytes, rounded up to a multiple of 8 and to at least 8: the write, one submission and
-/// the wait for the device.
+/// the wait for the device. More bytes than one buffer holds is [`GpuError::TooLarge`], in u64 words.
 pub fn time_upload(gpu: &GpuDevice, bytes: u64) -> Result<u64, GpuError> {
-    let bytes = bytes.div_ceil(8).max(1) * 8;
+    let bytes = transfer_bytes(gpu, bytes)?;
     let target = buffer(gpu, bytes, BufferUsages::STORAGE | BufferUsages::COPY_DST);
     let data = vec![0x5a_u8; bytes as usize];
     wait_idle(gpu)?;
@@ -129,9 +143,10 @@ pub fn time_upload(gpu: &GpuDevice, bytes: u64) -> Result<u64, GpuError> {
 }
 
 /// Time the readback of `bytes` bytes, rounded up to a multiple of 8 and to at least 8, of a buffer already on the
-/// device: the copy, one submission, the mapping and the copy into main memory.
+/// device: the copy, one submission, the mapping and the copy into main memory. More bytes than one buffer holds is
+/// [`GpuError::TooLarge`], in u64 words.
 pub fn time_download(gpu: &GpuDevice, bytes: u64) -> Result<u64, GpuError> {
-    let bytes = bytes.div_ceil(8).max(1) * 8;
+    let bytes = transfer_bytes(gpu, bytes)?;
     let source = buffer(
         gpu,
         bytes,
@@ -178,7 +193,7 @@ pub struct LaunchPipeline {
 impl LaunchPipeline {
     pub fn new(gpu: &GpuDevice) -> Self {
         Self {
-            pipeline: pipeline(gpu, PIPELINE_CHECK),
+            pipeline: compile(gpu, PIPELINE_CHECK),
         }
     }
 }
@@ -204,7 +219,13 @@ pub fn time_pass_dispatch(gpu: &GpuDevice) -> Result<u64, GpuError> {
     wait_idle(gpu)?;
     let start = Instant::now();
     let mut encoder = gpu.device.create_command_encoder(&Default::default());
-    dispatch(gpu, &mut encoder, PIPELINE_CHECK, &[], (1, 1));
+    record_dispatch(
+        gpu,
+        &mut encoder,
+        &compile(gpu, PIPELINE_CHECK),
+        &[],
+        (1, 1),
+    );
     gpu.queue.submit([encoder.finish()]);
     wait_idle(gpu)?;
     Ok(start.elapsed().as_nanos() as u64)

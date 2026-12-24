@@ -55,6 +55,16 @@ fn main() -> ExitCode {
     }
 }
 
+/// Nanoseconds as a JSON number, or `null` when there is no estimate.
+fn json_ns(ns: Option<f64>) -> String {
+    ns.map_or("null".to_string(), |ns| format!("{ns:.0}"))
+}
+
+/// Nanoseconds as milliseconds for the Markdown table, or `n/a` when there is no estimate.
+fn milliseconds(ns: Option<f64>) -> String {
+    ns.map_or("n/a".to_string(), |ns| format!("{:.1}", ns / 1e6))
+}
+
 /// A shuffle of `0..count` from a linear congruential sequence.
 fn order(count: usize, state: &mut u64) -> Vec<usize> {
     let mut order: Vec<usize> = (0..count).collect();
@@ -268,12 +278,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let host_ns = last_ns.saturating_sub(counted.record_ns + counted.wait_ns);
     let launch_ns = median(&launches);
     let rebuild_ns = (median(&dispatches) - launch_ns).max(0.0);
-    let transfer = |cost: &Option<LinearCost>, bytes: u64| {
-        cost.map_or(f64::NAN, |cost| cost.ns_per_byte * bytes as f64)
-    };
+    // A transfer without a model (its fit was refused) has no estimate, and then neither has the total.
+    let transfer =
+        |cost: &Option<LinearCost>, bytes: u64| cost.map(|cost| cost.ns_per_byte * bytes as f64);
     let parts = [
-        ("submissions", counted.submissions as f64 * launch_ns),
-        ("pipelines", counted.pipelines as f64 * rebuild_ns),
+        ("submissions", Some(counted.submissions as f64 * launch_ns)),
+        ("pipelines", Some(counted.pipelines as f64 * rebuild_ns)),
         (
             "uploaded_bytes",
             transfer(&costs[0], counted.uploaded_bytes),
@@ -283,20 +293,21 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             transfer(&costs[1], counted.downloaded_bytes),
         ),
     ];
-    let estimate: f64 = parts.iter().map(|part| part.1).sum();
+    let estimate: Option<f64> = parts.iter().map(|part| part.1).sum();
     let measured = median(&sorts);
     writeln!(
         file,
         "{{\"input\":\"uniform\",\"manifest\":{},\"sorter\":\"gpu\",\"elapsed_ns\":{sorts:?},\"counters\":{{\
          \"submissions\":{},\"pipelines\":{},\"uploaded_bytes\":{},\"downloaded_bytes\":{}}},\"estimate_ns\":{{{}}},\
-         \"estimate_total_ns\":{estimate:.0},\"last_elapsed_ns\":{last_ns},\"record_ns\":{},\"wait_ns\":{},\
+         \"estimate_total_ns\":{},\"last_elapsed_ns\":{last_ns},\"record_ns\":{},\"wait_ns\":{},\
          \"host_ns\":{host_ns}}}",
         input.manifest_line(),
         counted.submissions,
         counted.pipelines,
         counted.uploaded_bytes,
         counted.downloaded_bytes,
-        parts.iter().map(|(name, ns)| format!("\"{name}\":{ns:.0}")).collect::<Vec<_>>().join(","),
+        parts.iter().map(|(name, ns)| format!("\"{name}\":{}", json_ns(*ns))).collect::<Vec<_>>().join(","),
+        json_ns(estimate),
         counted.record_ns,
         counted.wait_ns,
     )?;
@@ -336,9 +347,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         counted.downloaded_bytes,
     ];
     for ((name, ns), count) in parts.iter().zip(counts) {
-        println!("| {name} | {count} | {:.1} |", ns / 1e6);
+        println!("| {name} | {count} | {} |", milliseconds(*ns));
     }
-    println!("| estimate | | {:.1} |", estimate / 1e6);
+    println!("| estimate | | {} |", milliseconds(estimate));
     println!("| measured median | | {:.1} |", measured / 1e6);
     println!();
     println!("| Last repetition | ms |");
@@ -354,4 +365,18 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     println!("| host work between passes | {:.1} |", host_ns as f64 / 1e6);
     println!("| total | {:.1} |", last_ns as f64 / 1e6);
     Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{json_ns, milliseconds};
+
+    #[test]
+    fn a_missing_estimate_is_null_in_json_and_n_a_in_the_table() {
+        assert_eq!(json_ns(None), "null");
+        assert_eq!(json_ns(Some(1_234_567.4)), "1234567");
+        assert_eq!(milliseconds(None), "n/a");
+        assert_eq!(milliseconds(Some(1_250_000.0)), "1.2");
+        assert_eq!(milliseconds(Some(1_350_000.0)), "1.4");
+    }
 }
