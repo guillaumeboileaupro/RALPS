@@ -127,6 +127,8 @@ pub enum GpuError {
     InvalidLeaves,
     /// A leaf has more keys than the shared memory of a workgroup holds.
     LeafTooLarge { keys: usize, max_keys: usize },
+    /// The device memory that a sort needs exceeds the bytes available to it (P10.3).
+    OutOfMemory { needed: u64, available: u64 },
     /// The u64 check on the GPU gave a wrong value, or wgpu reported an error.
     Check(String),
 }
@@ -167,6 +169,10 @@ impl fmt::Display for GpuError {
             Self::LeafTooLarge { keys, max_keys } => write!(
                 f,
                 "a leaf of {keys} keys does not fit in shared memory, at most {max_keys}"
+            ),
+            Self::OutOfMemory { needed, available } => write!(
+                f,
+                "the sort needs {needed} bytes of device memory, {available} are available"
             ),
             Self::Check(message) => write!(f, "the GPU failed: {message}"),
         }
@@ -270,6 +276,7 @@ struct Counters {
     downloaded_bytes: AtomicU64,
     record_ns: AtomicU64,
     wait_ns: AtomicU64,
+    peak_device_bytes: AtomicU64,
 }
 
 impl GpuDevice {
@@ -304,6 +311,37 @@ impl GpuDevice {
         self.counters
             .downloaded_bytes
             .fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// The most bytes allocated on the device that a pass of the crate has seen when it submitted its work, since
+    /// the device was opened or since [`Self::reset_peak_device_bytes`] (P10.3). `None` when the backend gives no
+    /// allocator report.
+    pub fn peak_device_bytes(&self) -> Option<u64> {
+        self.device.generate_allocator_report()?;
+        Some(self.counters.peak_device_bytes.load(Ordering::Relaxed))
+    }
+
+    /// Start a new [`Self::peak_device_bytes`] from the bytes allocated now.
+    pub fn reset_peak_device_bytes(&self) {
+        let now = self.allocated_device_bytes().unwrap_or(0);
+        self.counters
+            .peak_device_bytes
+            .store(now, Ordering::Relaxed);
+    }
+
+    /// The bytes allocated on the device now, from the allocator report of the backend.
+    pub fn allocated_device_bytes(&self) -> Option<u64> {
+        self.device
+            .generate_allocator_report()
+            .map(|report| report.total_allocated_bytes)
+    }
+
+    pub(crate) fn sample_device_bytes(&self) {
+        if let Some(bytes) = self.allocated_device_bytes() {
+            self.counters
+                .peak_device_bytes
+                .fetch_max(bytes, Ordering::Relaxed);
+        }
     }
 
     pub(crate) fn count_record(&self, elapsed: Duration) {
