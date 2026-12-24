@@ -118,6 +118,10 @@ pub enum GpuError {
     TooLarge { keys: usize, max_keys: usize },
     /// A key is outside the bounds of the grid it is counted on, so no histogram is returned.
     KeyOutsideBounds,
+    /// The partition of a scatter does not group the cells of its grid.
+    PartitionMismatch,
+    /// The partition of a scatter has more bins than the shared memory of a tile holds.
+    TooManyBins { bins: usize, max_bins: usize },
     /// The u64 check on the GPU gave a wrong value, or wgpu reported an error.
     Check(String),
 }
@@ -145,6 +149,15 @@ impl fmt::Display for GpuError {
                 )
             }
             Self::KeyOutsideBounds => write!(f, "a key is outside the bounds of the grid"),
+            Self::PartitionMismatch => {
+                write!(f, "the partition does not group the cells of the grid")
+            }
+            Self::TooManyBins { bins, max_bins } => {
+                write!(
+                    f,
+                    "{bins} bins do not fit in one scatter, at most {max_bins}"
+                )
+            }
             Self::Check(message) => write!(f, "the GPU failed: {message}"),
         }
     }

@@ -1219,13 +1219,13 @@ Dependencies: P05; target crates/ralps-gpu.
   phase-order checks passed. The Codex review of `95fbae1` found that a dispatch beyond the workgroup limit of the
   device panicked; `9fc60c8` fixed it, and the Codex review of `9fc60c8` had no findings. CUDA was not run.
 
-- [ ] P09.3 Implement device bounds and histograms
+- [x] P09.3 Implement device bounds and histograms
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement device bounds and histograms.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `1e8b977` plus the P09.3 changes: `device_bounds` and `device_histogram` in
   `crates/ralps-gpu` work on the ordered encoding of the keys, a u64 whose order is the total order, so one pair of
@@ -1252,15 +1252,49 @@ Dependencies: P05; target crates/ralps-gpu.
   Limitations: the processor converts the keys to their ordered encoding before the upload. The bounds of the
   workgroups are merged on the processor. The counters are global atomics without workgroup privatization, so a hot
   cell is contended. No time is measured yet, and CI runs only the tests without GPU.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #67 at `6bf3559` passed phase-order, source-layout and tests, and was merged as `ccfa2d7`.
+  Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
+  that review. CUDA was not run.
 
 - [ ] P09.4 Implement scans and scatter
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement scans and scatter.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement scans and scatter.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `ccfa2d7` plus the P09.4 changes: `device_exclusive_scan` in `crates/ralps-gpu` gives
+  the exclusive prefix sums of u64 values modulo 2^64. Each workgroup scans 256 values in shared memory, and the
+  totals of the workgroups are scanned the same way, level after level, on one command encoder. `device_scatter`
+  moves the keys of a block into the bins of a `Partition` of its grid, in the stable order of `ralps_core::scatter`
+  with one chunk. The keys are cut into tiles of 2,048 keys. In each round of 256 keys, the rank of a key is the
+  number of keys of its bin before it in the round plus a counter of the bin in shared memory, so the order is
+  stable without atomic operations. The exclusive scan of the counts of each bin in each tile, bin after bin, gives
+  the first position of each tile in each bin, as `WorkerOffsets` does, and a last pass writes each key there. The
+  cell search of the histogram shader is now shared by both shaders. A key outside the grid is
+  `GpuError::KeyOutsideBounds`, a partition that does not group the cells of the grid is
+  `GpuError::PartitionMismatch`, and more than 4,096 bins are `GpuError::TooManyBins`.
+  `crates/ralps-gpu/tests/gpu_scatter.rs` (2 tests, ignored by default) compares the scan with a sequential sum for
+  0 to 300,001 values, values that wrap and zeros, and the scatter with `ralps_core::scatter` for the six key types,
+  with one bin per cell, one bin per seven cells and one bin, for 0 to 524,289 keys, 5,000 equal keys and 10,000
+  NaNs whose payload shows the order. On the hardware adapter it also scans and scatters 16,776,961 u64 keys.
+  The tests detected 9 of 9 deliberate errors on llvmpipe.
+  Blocker found and fixed: on the Intel UHD Graphics, one rank dispatch over 16,776,961 keys took about 2 s, and
+  i915 reset the context after its preemption timeout of 640 ms (`GPU HANG` in the kernel log), so the device was
+  lost and wgpu panicked in `Device::poll`. The rank pass now uses dispatches of at most 256 tiles, and `run` turns
+  a panic of `poll` into `GpuError::Check`. Five runs then passed with no reset in the kernel log.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (314 passed, 6 ignored), `python3 -m unittest discover -s
+  experiments`, `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with
+  Rust and Cargo 1.98.0.
+  Hardware result: PASS. The 6 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode.
+  Raw output: `docs/validation/p09-4-scans-scatter.txt`.
+  Limitations: the rank costs 256 comparisons in shared memory per key, a partition holds at most 4,096 bins, and the
+  counts take 8 bytes per bin and tile. The keys are converted to their ordered encoding on the processor. The scan
+  and place passes are not split, which was enough for 16,776,961 keys. No time is measured yet, and CI runs only
+  the tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.5 Implement leaf sorting
   - [ ] Review prerequisite evidence and current implementation.

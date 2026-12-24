@@ -1,6 +1,7 @@
 //! What every compute pass of the crate needs: buffers, a pipeline, the shape of a dispatch, the reading of results
 //! and the conversion of wgpu errors into [`GpuError`].
 
+use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc;
 
 use wgpu::{
@@ -145,7 +146,8 @@ pub(crate) fn dispatch(
 
 /// Run `record` on a new command encoder, submit it, wait for the GPU and return the bytes of `outputs`.
 ///
-/// wgpu validation and memory errors become [`GpuError::Check`] instead of a panic.
+/// wgpu validation and memory errors, and a device lost while the GPU runs, become [`GpuError::Check`] instead of a
+/// panic. wgpu still prints the message of its panic on the standard error.
 pub(crate) fn run(
     gpu: &GpuDevice,
     record: impl FnOnce(&mut CommandEncoder) -> Vec<Buffer>,
@@ -183,12 +185,15 @@ pub(crate) fn run(
             let _ = sender.send((index, result));
         });
     }
-    device
-        .poll(PollType::Wait {
+    // wgpu panics in `poll` when the device is lost, for example after the driver reset a context that ran too long.
+    let polled = panic::catch_unwind(AssertUnwindSafe(|| {
+        device.poll(PollType::Wait {
             submission_index: None,
             timeout: Some(TIMEOUT),
         })
-        .map_err(|error| GpuError::Check(error.to_string()))?;
+    }))
+    .map_err(|_| GpuError::Check("the device was lost while the GPU ran".to_string()))?;
+    polled.map_err(|error| GpuError::Check(error.to_string()))?;
     for _ in &readbacks {
         let (_, result) = receiver
             .recv_timeout(TIMEOUT)
