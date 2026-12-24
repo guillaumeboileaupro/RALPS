@@ -1,5 +1,19 @@
 # RALPS development plan
 
+## Remaining work estimate - 2026-12-24
+
+Provisional estimate of cumulative active agent work, as of 2026-12-24; not measured, excluding CI wait, hardware access, long computations and external approvals. The breakdown groups existing work; it neither starts new features nor changes task status or evidence.
+
+| Existing phase | Active agent time |
+| --- | ---: |
+| P09 - GPU (wgpu) | 3-4 h |
+| P10 - Hybrid CPU/GPU | 1-1.5 h |
+| P11 - Benchmarks | 1-1.5 h |
+| P12 - Scientific report | 1 h |
+| Total | 6-8 h |
+
+50 of 70 top-level tasks are checked in the current TODO. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
+
 Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
 
 ## Roadmap
