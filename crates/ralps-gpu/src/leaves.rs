@@ -8,6 +8,7 @@
 use std::ops::Range;
 
 use ralps_core::SortKey;
+use wgpu::{Buffer, CommandEncoder};
 
 use crate::run::{dispatch, grid_shape, run, storage, u32_bytes, u64_bytes, uniform, words_u64};
 use crate::{AdapterSummary, GpuDevice, GpuError};
@@ -120,6 +121,66 @@ pub fn check_leaves(
     Ok(())
 }
 
+/// The dispatches that sort the leaves of a buffer of encodings, before they are recorded.
+pub(crate) struct LeafPlan {
+    leaves: Buffer,
+    batches: Vec<(Buffer, (u32, u32))>,
+    source: String,
+}
+
+impl LeafPlan {
+    /// Plan the sort of `leaves`, already checked by [`check_leaves`], in a buffer of `key_count` encodings. `None`
+    /// when no leaf has two keys.
+    pub(crate) fn new(
+        gpu: &GpuDevice,
+        key_count: usize,
+        leaves: &[Range<usize>],
+    ) -> Result<Option<Self>, GpuError> {
+        let leaves: Vec<&Range<usize>> = leaves.iter().filter(|leaf| leaf.len() > 1).collect();
+        if leaves.is_empty() {
+            return Ok(None);
+        }
+        // The keys fit in one binding, so their positions fit in u32.
+        grid_shape(key_count, LEAF_WORKGROUP, &gpu.summary)?;
+        let too_large = GpuError::TooLarge {
+            keys: key_count,
+            max_keys: u32::MAX as usize,
+        };
+        u32::try_from(key_count).map_err(|_| too_large)?;
+        let table: Vec<u32> = leaves
+            .iter()
+            .flat_map(|leaf| [leaf.start as u32, leaf.len() as u32])
+            .collect();
+        let mut batches = Vec::new();
+        for first in (0..leaves.len()).step_by(LEAVES_PER_DISPATCH) {
+            let batch = (leaves.len() - first).min(LEAVES_PER_DISPATCH);
+            let shape = grid_shape(batch, 1, &gpu.summary)?;
+            // The leaves are at most the keys, so they fit in u32.
+            let info = [leaves.len() as u32, first as u32];
+            batches.push((uniform(gpu, "info", &u32_bytes(&info)), shape));
+        }
+        let capacity = leaf_capacity(&gpu.summary);
+        Ok(Some(Self {
+            leaves: storage(gpu, "leaves", &u32_bytes(&table)),
+            batches,
+            source: LEAF_SHADER.replace("SLOTS", &capacity.to_string()),
+        }))
+    }
+
+    /// Record the sort of the leaves of `keys`, a buffer of ordered encodings.
+    pub(crate) fn record(&self, gpu: &GpuDevice, encoder: &mut CommandEncoder, keys: &Buffer) {
+        for (info, shape) in &self.batches {
+            dispatch(
+                gpu,
+                encoder,
+                &self.source,
+                &[keys, &self.leaves, info],
+                *shape,
+            );
+        }
+    }
+}
+
 /// Sort each leaf of `keys` in the order of `SortKey::total_order`, on the GPU. The keys outside the leaves do not
 /// change.
 ///
@@ -131,45 +192,14 @@ pub fn device_sort_leaves<K: SortKey>(
     keys: &mut [K],
     leaves: &[Range<usize>],
 ) -> Result<(), GpuError> {
-    let capacity = leaf_capacity(&gpu.summary);
-    check_leaves(keys.len(), leaves, capacity)?;
-    let leaves: Vec<&Range<usize>> = leaves.iter().filter(|leaf| leaf.len() > 1).collect();
-    if leaves.is_empty() {
+    check_leaves(keys.len(), leaves, leaf_capacity(&gpu.summary))?;
+    let Some(plan) = LeafPlan::new(gpu, keys.len(), leaves)? else {
         return Ok(());
-    }
-    // The keys fit in one binding, so their positions fit in u32.
-    grid_shape(keys.len(), LEAF_WORKGROUP, &gpu.summary)?;
-    let too_large = GpuError::TooLarge {
-        keys: keys.len(),
-        max_keys: u32::MAX as usize,
     };
-    u32::try_from(keys.len()).map_err(|_| too_large)?;
-    let table: Vec<u32> = leaves
-        .iter()
-        .flat_map(|leaf| [leaf.start as u32, leaf.len() as u32])
-        .collect();
-    let mut batches = Vec::new();
-    for first in (0..leaves.len()).step_by(LEAVES_PER_DISPATCH) {
-        let batch = (leaves.len() - first).min(LEAVES_PER_DISPATCH);
-        let shape = grid_shape(batch, 1, &gpu.summary)?;
-        // The leaves are at most the keys, so they fit in u32.
-        let info = [leaves.len() as u32, first as u32];
-        batches.push((uniform(gpu, "info", &u32_bytes(&info)), shape));
-    }
     let ordered: Vec<u64> = keys.iter().map(|key| key.to_ordered()).collect();
     let key_buffer = storage(gpu, "keys", &u64_bytes(&ordered));
-    let leaf_buffer = storage(gpu, "leaves", &u32_bytes(&table));
-    let source = LEAF_SHADER.replace("SLOTS", &capacity.to_string());
     let outputs = run(gpu, |encoder| {
-        for (info, shape) in &batches {
-            dispatch(
-                gpu,
-                encoder,
-                &source,
-                &[&key_buffer, &leaf_buffer, info],
-                *shape,
-            );
-        }
+        plan.record(gpu, encoder, &key_buffer);
         vec![key_buffer.clone()]
     })?;
     let sorted = words_u64(&outputs[0]);

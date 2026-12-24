@@ -7,11 +7,15 @@
 //! [`device_exclusive_scan`] computes prefix sums, and [`device_scatter`] moves the keys of a block into the bins of
 //! a partition in stable order (P09.4). [`device_sort_leaves`] sorts the leaves of a block (P09.5).
 //! [`device_sort`] chains them into the sort of a block, equal to `ralps_core::reference_sort` bit for bit (P09.6).
+//! [`Residency`] records where the keys of a block are current, and [`DeviceKeys`] keeps them on the device between
+//! passes and transfers only the stale keys (P10.1).
 
 mod adapter;
 mod bounds;
 mod histogram;
 mod leaves;
+mod residency;
+mod resident;
 mod run;
 mod scan;
 mod scatter;
@@ -28,6 +32,8 @@ pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
 pub use leaves::{
     check_leaves, device_sort_leaves, leaf_capacity, LEAF_WORKGROUP, LEAVES_PER_DISPATCH,
 };
+pub use residency::{RangeSet, Residency, ResidencyError, Side};
+pub use resident::{DeviceKeys, Transfers};
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
 pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};
