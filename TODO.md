@@ -1,5 +1,9 @@
 # Detailed execution checklist
 
+## Remaining work estimate - 2026-12-24
+
+50 of 70 top-level tasks are checked on main. P01-P08 are complete in this checklist; P09-P12 remain. See the [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) for the provisional 6-8 h of cumulative active agent work. No checkbox, requirement, dependency or phase status is changed by this estimate. Real GPU and benchmark evidence remains to be collected.
+
 **[Roadmap of the 12 phases](DEV_PLAN.md#roadmap)**
 
 Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
