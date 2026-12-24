@@ -52,7 +52,7 @@ cargo test --all
 python3 -m unittest discover -s experiments
 ```
 
-The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, prefix sums and the scatter of one block with wgpu; it does not sort yet. The default build does not need CUDA. `cargo run -p ralps-gpu --bin gpu_check` lists the Vulkan adapters and checks that the chosen one computes with u64; the GPU checks are NOT RUN when it exits with status 2. The GPU tests are ignored by default: `cargo test --release -p ralps-gpu --test gpu_device --test gpu_histogram --test gpu_scatter -- --ignored --test-threads=1`. `cargo run -p ralps-gpu --bin cuda_check` reports whether the CUDA compiler, the driver and an NVIDIA device are present.
+The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, prefix sums, the scatter and the leaf sort of one block with wgpu; it does not chain them into a sort yet. The default build does not need CUDA. `cargo run -p ralps-gpu --bin gpu_check` lists the Vulkan adapters and checks that the chosen one computes with u64; the GPU checks are NOT RUN when it exits with status 2. The GPU tests are ignored by default: `cargo test --release -p ralps-gpu --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves -- --ignored --test-threads=1`. `cargo run -p ralps-gpu --bin cuda_check` reports whether the CUDA compiler, the driver and an NVIDIA device are present.
 
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.

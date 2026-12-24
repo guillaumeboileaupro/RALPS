@@ -122,6 +122,10 @@ pub enum GpuError {
     PartitionMismatch,
     /// The partition of a scatter has more bins than the shared memory of a tile holds.
     TooManyBins { bins: usize, max_bins: usize },
+    /// The leaves to sort are not in ascending order, overlap or end past the keys.
+    InvalidLeaves,
+    /// A leaf has more keys than the shared memory of a workgroup holds.
+    LeafTooLarge { keys: usize, max_keys: usize },
     /// The u64 check on the GPU gave a wrong value, or wgpu reported an error.
     Check(String),
 }
@@ -158,6 +162,11 @@ impl fmt::Display for GpuError {
                     "{bins} bins do not fit in one scatter, at most {max_bins}"
                 )
             }
+            Self::InvalidLeaves => write!(f, "the leaves overlap, descend or end past the keys"),
+            Self::LeafTooLarge { keys, max_keys } => write!(
+                f,
+                "a leaf of {keys} keys does not fit in shared memory, at most {max_keys}"
+            ),
             Self::Check(message) => write!(f, "the GPU failed: {message}"),
         }
     }
