@@ -77,6 +77,23 @@ fn keys_or_counts_beyond_one_binding_are_too_large() {
         DeviceMemoryPlan::new(keys, &config, &llvmpipe),
         Err(GpuError::TooLarge { .. })
     ));
+    // A few keys, but a grid whose boundaries alone exceed one binding: 7 * (2 * 20,000,000 - 1) cells of 8 bytes.
+    let wide = SortParameters {
+        grid_intervals: 20_000_000,
+        small_node_keys: 20_000_000,
+        chunk_keys: 20_000_000,
+        ..SortParameters::default()
+    }
+    .validate()
+    .unwrap();
+    assert!(8 * max_union_cells(&wide).unwrap() > 128 << 20);
+    assert!(matches!(
+        DeviceMemoryPlan::new(5_000, &wide, &llvmpipe),
+        Err(GpuError::TooLarge { .. })
+    ));
+    let roomy = adapter(1 << 40);
+    let plan = DeviceMemoryPlan::new(5_000, &wide, &roomy).unwrap();
+    assert!(plan.largest_buffer_bytes() >= 8 * max_union_cells(&wide).unwrap() as u64);
     // Far beyond any size: an error, not an overflow.
     let huge = adapter(u64::MAX);
     assert!(matches!(

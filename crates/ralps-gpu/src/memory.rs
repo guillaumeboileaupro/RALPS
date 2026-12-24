@@ -78,7 +78,7 @@ impl DeviceMemoryPlan {
     /// Plan the sort of `keys` keys with the grids of `config` on `adapter`.
     ///
     /// [`GpuError::TooLarge`] when a buffer or a dispatch of the bound does not fit in the limits of the adapter: the
-    /// keys themselves, or the counts of every bin in every tile of a node of every key.
+    /// keys themselves, the counts of every bin in every tile of a node of every key, or the boundaries of the grid.
     pub fn new(
         keys: usize,
         config: &SortConfig,
@@ -133,6 +133,10 @@ impl DeviceMemoryPlan {
             let pass = pass.ok_or_else(too_large)?;
             plan.device_bytes = plan.device_bytes.max(pass.bytes);
             plan.largest_buffer_bytes = plan.largest_buffer_bytes.max(pass.largest);
+        }
+        // The boundaries of a grid of many intervals can exceed one binding even when the keys and the counts fit.
+        if plan.largest_buffer_bytes > limit {
+            return Err(too_large());
         }
         Ok(plan)
     }
@@ -211,8 +215,7 @@ impl DeviceMemoryPlan {
         self.device_bytes
     }
 
-    /// The largest buffer of the sort. The checks of [`Self::new`] keep it within the storage binding and buffer
-    /// limits of the adapter: the keys and the counts are the largest buffers, and the others are smaller.
+    /// The largest buffer of the sort, within the storage binding and buffer limits of the adapter.
     pub fn largest_buffer_bytes(&self) -> u64 {
         self.largest_buffer_bytes
     }
