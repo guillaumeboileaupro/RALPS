@@ -6,6 +6,7 @@
 //! [`device_histogram`] compute the bounds and the exact histogram of a block on the GPU (P09.3).
 //! [`device_exclusive_scan`] computes prefix sums, and [`device_scatter`] moves the keys of a block into the bins of
 //! a partition in stable order (P09.4). [`device_sort_leaves`] sorts the leaves of a block (P09.5).
+//! [`device_sort`] chains them into the sort of a block, equal to `ralps_core::reference_sort` bit for bit (P09.6).
 
 mod adapter;
 mod bounds;
@@ -14,6 +15,7 @@ mod leaves;
 mod run;
 mod scan;
 mod scatter;
+mod sort;
 mod toolchain;
 
 pub use adapter::{
@@ -29,6 +31,7 @@ pub use leaves::{
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
 pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};
+pub use sort::{device_sort, DeviceSortStats, FALLBACK_DIGIT_BITS};
 pub use toolchain::{
     parse_compiler, parse_devices, probe, CudaToolchain, Devices, Runner, SystemRunner,
     ToolchainError, ToolchainReport, Version, COMPILER, DRIVER,
