@@ -1472,7 +1472,7 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   - [ ] Review diff, update documentation and record blockers.
   Evidence: `costs.rs` times copies and submissions and fits `LinearCost` (at least 2 sizes, positive slope, else
   `CostError`); `GpuDevice::counters` counts the submissions, pipelines, bytes and recording and waiting time of the
-  passes. `cost_contract` passes and kills 10 of 11 mutants (1 equivalent); all the GPU tests pass on the Intel UHD
+  passes; a transfer one buffer cannot hold is `GpuError::TooLarge`. `cost_contract` passes and kills 10 of 11 mutants (1 equivalent); all the GPU tests pass on the Intel UHD
   and llvmpipe ([raw output](docs/validation/p10-2-gpu-tests.txt)). `gpu_costs` at `88ea3b0`
   ([raw](docs/validation/p10-2-gpu-costs-1m.jsonl)): one wait costs 0.1 to 2 ms, copies over 1 MiB run at 0.8 to
   1.2 GB/s, and copies and launches explain about 70 of the 250 ms of `device_sort` for 1,000,000 keys; 152 ms is

@@ -1,5 +1,5 @@
-Commit: 88ea3b0
-MemAvailable before: 6080512 kB
+Commit: ee92683
+MemAvailable before: 6365496 kB
 $ cargo test --release --locked -p ralps-gpu --test cost_contract --test gpu_costs --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort --test gpu_resident -- --include-ignored --test-threads=1
      Running tests/cost_contract.rs (target/release/deps/cost_contract-996d3765515be5a6)
 test a_line_needs_two_sizes_and_a_growing_time ... ok
@@ -10,7 +10,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/gpu_costs.rs (target/release/deps/gpu_costs-19356c757679c38a)
 test the_hardware_adapter_times_transfers_and_launches ... ok
 test the_software_adapter_times_transfers_and_launches ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
      Running tests/gpu_device.rs (target/release/deps/gpu_device-81aa62be09cd579f)
 test the_hardware_adapter_computes_with_u64 ... ok
 test the_software_adapter_computes_with_u64 ... ok
@@ -18,21 +18,21 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
 test the_hardware_adapter_counts_like_the_processor ... ok
 test the_software_adapter_counts_like_the_processor ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
      Running tests/gpu_leaves.rs (target/release/deps/gpu_leaves-baaeaba12af7dadb)
 test the_hardware_adapter_sorts_leaves_like_the_processor ... ok
 test the_software_adapter_sorts_leaves_like_the_processor ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.28s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.99s
      Running tests/gpu_resident.rs (target/release/deps/gpu_resident-7003567add056110)
 test the_hardware_adapter_keeps_keys_between_passes ... ok
 test the_software_adapter_keeps_keys_between_passes ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
      Running tests/gpu_scatter.rs (target/release/deps/gpu_scatter-e3a328e1b0e299c3)
 test the_hardware_adapter_scans_and_scatters_like_the_processor ... ok
 test the_software_adapter_scans_and_scatters_like_the_processor ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.08s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.43s
      Running tests/gpu_sort.rs (target/release/deps/gpu_sort-38993c6d444f71de)
 test the_hardware_adapter_sorts_like_the_processor ... ok
 test the_software_adapter_sorts_like_the_processor ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.83s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.62s
 exit status: 0

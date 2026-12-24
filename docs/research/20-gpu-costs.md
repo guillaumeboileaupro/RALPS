@@ -69,7 +69,8 @@ minutes later, and was not kept. Its numbers are copied here to show how far the
   - The small model is fitted on 8 bytes, 16 KiB and 256 KiB, and checked on 1 KiB and 64 KiB.
   - The large model is fitted on 1, 16 and 64 MiB, and checked on 4 MiB.
   - At least two sizes and a positive slope are required.
-- Breakdown: the counters of `GpuDevice` count each pass's submissions, compiled pipelines, uploaded and read-back
+- Breakdown: a transfer whose large fit is refused has no estimate (`null` in the JSON), and neither has the total.
+  The counters of `GpuDevice` count each pass's submissions, compiled pipelines, uploaded and read-back
   bytes, the time spent recording and submitting, and the time spent waiting. The `time_*` functions are not counted.
   The estimate is: submissions × launch, pipelines × (dispatch − launch), and bytes × the slope of the large model.
 
@@ -91,11 +92,16 @@ cargo run --release --locked -p ralps-bench --features gpu --bin gpu_costs -- OU
   - every timing is positive;
   - the 1 to 32 MiB fit is accepted;
   - sizes 0 and 13 are rounded;
+  - `u64::MAX` bytes, and one u64 more than the largest buffer, are `GpuError::TooLarge` before any allocation;
+  - the four timing functions and `LaunchPipeline::new` leave the counters unchanged;
   - a leaf sort of 10 full leaves counts 1 submission, 1 pipeline, 8 bytes per key read back, and the keys plus 96
     bytes uploaded;
   - its recording and waiting times are positive and no longer than the sort.
 
-  All the GPU tests pass on both adapters: [p10-2-gpu-tests.txt](../validation/p10-2-gpu-tests.txt).
+  All the GPU tests pass on both adapters at `ee92683`: [p10-2-gpu-tests.txt](../validation/p10-2-gpu-tests.txt).
+- The fixes after the review, at `ee92683`, do not touch what was measured at `88ea3b0`. The counters of each sort
+  are read around that sort, so the calibration never entered them. A missing estimate is now written as `null`,
+  but no fit failed in the runs above. The size check reads one limit of the device.
 
 ## Limits
 
