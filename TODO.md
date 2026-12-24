@@ -1256,13 +1256,13 @@ Dependencies: P05; target crates/ralps-gpu.
   Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
   that review. CUDA was not run.
 
-- [ ] P09.4 Implement scans and scatter
+- [x] P09.4 Implement scans and scatter
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement scans and scatter.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `ccfa2d7` plus the P09.4 changes: `device_exclusive_scan` in `crates/ralps-gpu` gives
   the exclusive prefix sums of u64 values modulo 2^64. Each workgroup scans 256 values in shared memory, and the
@@ -1294,15 +1294,43 @@ Dependencies: P05; target crates/ralps-gpu.
   counts take 8 bytes per bin and tile. The keys are converted to their ordered encoding on the processor. The scan
   and place passes are not split, which was enough for 16,776,961 keys. No time is measured yet, and CI runs only
   the tests without GPU.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #68 at `a529ac0` passed phase-order, source-layout and tests, and was merged as `f00dc66`.
+  Codex did not review it: the Codex usage limit for code reviews was reached, and the merge was approved without
+  that review. CUDA was not run.
 
 - [ ] P09.5 Implement leaf sorting
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement leaf sorting.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement leaf sorting.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `f00dc66` plus the P09.5 changes: `device_sort_leaves` in `crates/ralps-gpu` sorts each
+  leaf of a block in place in the order of `SortKey::total_order`, and leaves the other keys unchanged. One workgroup
+  sorts one leaf with a bitonic network in shared memory, on the ordered encodings padded with the largest encoding
+  up to a power of two. `leaf_capacity` is the largest power of two of encodings that fits in shared memory beside
+  the length of the leaf: 4,096 keys on the Intel UHD Graphics and 2,048 on llvmpipe. `check_leaves` refuses leaves
+  that descend, overlap or end past the keys (`GpuError::InvalidLeaves`) and leaves longer than the capacity
+  (`GpuError::LeafTooLarge`) before any GPU work, so the keys are unchanged after an error. Dispatches hold at most
+  512 leaves, below the preemption timeout found in P09.4.
+  `crates/ralps-gpu/tests/leaf_contract.rs` (2 tests, no GPU) checks the capacity and the leaf checks.
+  `crates/ralps-gpu/tests/gpu_leaves.rs` (2 tests, ignored by default) compares the leaves with `reference_sort` bit
+  for bit for the six key types, for leaves of 0 to the capacity keys with gaps between them, equal keys, few
+  distinct keys and special floats, then the errors, 1,025 leaves in three dispatches and 65,536 leaves in two rows
+  of workgroups. On the hardware adapter it also sorts 16,777,216 u64 keys in leaves of 4,096 keys.
+  The tests detected 9 of 9 deliberate errors on llvmpipe.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (316 passed, 8 ignored), `python3 -m unittest discover -s experiments`,
+  `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with Rust and Cargo
+  1.98.0.
+  Hardware result: PASS. The 8 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode,
+  with no GPU reset in the kernel log. Raw output: `docs/validation/p09-5-leaf-sorting.txt`.
+  Limitations: a leaf longer than the capacity is refused, and the CPU recursion can give longer leaves, for example
+  with `small_node_keys` above 4,096 or a leaf of `LeafReason::MemoryBudget`. A bitonic network does
+  O(n log^2 n) comparisons. The keys are converted to their ordered encoding on the processor. No time is measured
+  yet, and CI runs only the tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P09.6 Test device bitwise equivalence
   - [ ] Review prerequisite evidence and current implementation.

@@ -5,11 +5,12 @@
 //! whether the CUDA compiler, the driver and an NVIDIA device are present (P09.1). [`device_bounds`] and
 //! [`device_histogram`] compute the bounds and the exact histogram of a block on the GPU (P09.3).
 //! [`device_exclusive_scan`] computes prefix sums, and [`device_scatter`] moves the keys of a block into the bins of
-//! a partition in stable order (P09.4).
+//! a partition in stable order (P09.4). [`device_sort_leaves`] sorts the leaves of a block (P09.5).
 
 mod adapter;
 mod bounds;
 mod histogram;
+mod leaves;
 mod run;
 mod scan;
 mod scatter;
@@ -22,6 +23,9 @@ pub use adapter::{
 
 pub use bounds::{device_bounds, OrderedRegions, BOUNDS_WORKGROUP};
 pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
+pub use leaves::{
+    check_leaves, device_sort_leaves, leaf_capacity, LEAF_WORKGROUP, LEAVES_PER_DISPATCH,
+};
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
 pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};
