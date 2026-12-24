@@ -1382,13 +1382,13 @@ Dependencies: P05; target crates/ralps-gpu.
   and it was merged as `862d435`. Correction from P09.7: the radix cells do not split a node of two adjacent
   encodings, so the claim above that every child is shorter than its node was false; P09.7 fixes it. CUDA was not run.
 
-- [ ] P09.7 Compare CPU baselines
+- [x] P09.7 Compare CPU baselines
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for compare cpu baselines.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
 
   Local evidence on baseline `862d435` plus the P09.7 changes: the program `gpu_baselines` of `ralps-bench`, behind
   the new `gpu` feature so that default builds do not need wgpu, times the standard sort, the sequential recursion,
@@ -1417,7 +1417,8 @@ Dependencies: P05; target crates/ralps-gpu.
   Hardware result: PASS. The 10 ignored GPU tests passed on the Intel UHD Graphics and on llvmpipe in release mode.
   Raw output: `docs/validation/p09-7-gpu-tests.txt`.
   Limitations: one size and u64 keys only; one laptop with an integrated GPU; no CUDA, CUB or Onesweep baseline.
-  PR review and CI evidence are pending. CUDA was not run.
+  CI evidence: PR #71 at `eab789b` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
+  and it was merged as `1d778f7`. CUDA was not run.
 
 ## P10 - Hybrid
 
