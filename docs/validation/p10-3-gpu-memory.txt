@@ -94,5 +94,7 @@ KILLED   check refuses equality (>= instead of >)
 KILLED   last pass replaces the largest
 KILLED   ALLOCATION_SLACK = 0
 SURVIVED MIN_BUFFER = 0 (at most about 40 buffers of 16 bytes and their staging copies, about 1 KB, below the slack)
-13 of 14 killed. A check of the largest buffer against the limits was removed as dead code: grid_shape already
-refuses the keys and the counts beyond one binding, and every other buffer is smaller.
+13 of 14 killed. A check of the largest buffer against the limits was first removed as dead code. The review of
+PR #75 showed that it is not: the boundaries of a grid of 20,000,000 intervals exceed a binding of 128 MiB even for
+5,000 keys. The check was restored in the fix commit after 409760d, with a regression test in memory_contract, and the
+mutant that disables it is killed.

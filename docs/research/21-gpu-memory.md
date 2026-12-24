@@ -3,8 +3,8 @@
 ## Result
 
 `DeviceMemoryPlan::new(keys, config, adapter)` bounds the bytes that one `device_sort` allocates on the device. It
-does so before anything is allocated, and refuses with `GpuError::TooLarge` a sort whose keys or counts do not fit
-in one binding of the adapter. `DeviceMemoryPlan::check(available)` refuses with `GpuError::OutOfMemory` a plan
+does so before anything is allocated, and refuses with `GpuError::TooLarge` a sort whose keys, counts or grid
+boundaries do not fit in one binding of the adapter. `DeviceMemoryPlan::check(available)` refuses with `GpuError::OutOfMemory` a plan
 larger than the bytes available.
 
 On the Intel UHD Graphics and on llvmpipe, for every input tested, the device memory measured by the allocator
@@ -58,11 +58,12 @@ buffers of 4 bytes to 1 MiB showed this; its code was not kept, and `gpu_memory`
   - grows with the keys;
   - refuses keys beyond one binding (16 Mi keys at 128 MiB);
   - refuses counts beyond one binding while the keys fit (12 Mi keys at 128 MiB);
+  - refuses a grid of 20,000,000 intervals at 128 MiB even for 5,000 keys (found by the review of PR #75);
   - refuses `usize::MAX` keys without overflowing;
   - plans for the radix cells when the grid has fewer cells, and counts the smallest buffers of an empty sort.
 
   It also checks the boundary of `check` and its message.
-- 13 of 14 mutants of `memory.rs` are killed. The survivor sets the 16-byte minimum to 0. It changes the plan by
+- 13 of 14 mutants of `memory.rs` are killed, and so is the mutant that disables the check of the largest buffer. The survivor sets the 16-byte minimum to 0. It changes the plan by
   about 1 KB, below the slack.
 - `tests/gpu_memory.rs`, ignored by default, runs on both adapters. On 5,000, 100,000 and 1,000,003 keys
   (200,003 on llvmpipe), for the five inputs above, it checks that:

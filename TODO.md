@@ -1488,7 +1488,7 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Evidence: `DeviceMemoryPlan` bounds the device bytes of one `device_sort` (largest pass, staging copies,
-  readbacks, allocator slack) and refuses keys or counts beyond one binding (`TooLarge`); `check` refuses a plan
+  readbacks, allocator slack) and refuses keys, counts or grid boundaries beyond one binding (`TooLarge`); `check` refuses a plan
   above the bytes available (`OutOfMemory`). `GpuDevice::peak_device_bytes` samples the allocator report of wgpu at
   each submission. `memory_contract` passes and kills 13 of 14 mutants. At `409760d`, on the Intel UHD and llvmpipe,
   every input stayed within the plan (55 to 76 % of it, 58 to 64 bytes per key at 1,000,003 keys) and all the GPU
