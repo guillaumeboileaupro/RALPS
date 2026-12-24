@@ -1425,12 +1425,41 @@ Dependencies: P05; target crates/ralps-gpu.
 Dependencies: P07 P09; target crates/ralps-gpu.
 
 - [ ] P10.1 Track device residency
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for track device residency.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for track device residency.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+
+  Local evidence on baseline `4bffb73` plus the P10.1 changes: `Residency` in `crates/ralps-gpu` records, as
+  disjoint ranges (`RangeSet`), which keys of a block are current on the host and which on the device. `stale` gives
+  the parts of a range to copy before reading it on one side, `copied_to` records a copy and refuses one from a side
+  whose keys are stale (`ResidencyError::Stale`), and `written` makes the other copy stale; a range outside the keys
+  is `ResidencyError::OutOfBounds`, and the residency is unchanged after an error. `DeviceKeys` keeps the ordered
+  encodings in one buffer of the device, uploads only the stale keys (`to_device`), reads back only the stale keys
+  in one submission (`to_host`, `host`, `host_mut`, `into_keys`) and counts bytes, writes, readbacks and passes in
+  `Transfers`. `DeviceKeys::sort_leaves` runs the leaf sort of P09.5 on the resident buffer through the new
+  `LeafPlan`, which `device_sort_leaves` now uses too. `device_sort` does not use `DeviceKeys` yet.
+  `crates/ralps-gpu/tests/residency_contract.rs` (5 tests, no GPU) compares 20 random sequences of 400 operations
+  with a model of one flag per key and side, and checks bounds, stale copies and the merging of ranges.
+  `crates/ralps-gpu/tests/gpu_resident.rs` (2 tests, ignored by default) checks on u64, i32, f64 and f32 keys that
+  the leaves equal `reference_sort` bit for bit, that only the keys of the leaves are uploaded and read back, that a
+  second pass uploads nothing, that a write on the host makes only its range stale, and the errors. The tests
+  detected 7 of 7 deliberate errors; an eighth mutation, `position = kept.end` in `RangeSet::missing`, is equivalent
+  because the kept ranges ascend.
+  `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` with and without
+  `--all-features`, `cargo test --locked --workspace` (323 passed, 12 ignored), `python3 -m unittest discover -s
+  experiments`, `python3 scripts/source_layout_guard.py` and `python3 scripts/phase_guard.py` each exited 0 with
+  Rust and Cargo 1.98.0.
+  Hardware result: PASS for `gpu_device` and `gpu_resident` on the Intel UHD Graphics and llvmpipe, and for
+  `gpu_histogram`, `gpu_scatter` and `gpu_leaves` on llvmpipe. Raw output: `docs/validation/p10-1-device-residency.txt`.
+  NOT RUN: `gpu_sort` on both adapters, and `gpu_histogram`, `gpu_scatter` and `gpu_leaves` on the Intel UHD
+  Graphics, because other programs left 2.8 GiB of memory available; the sort tests refuse to run below 3 GiB, and
+  the others use 16,777,216 keys on the hardware adapter.
+  Limitations: only the leaf sort runs on resident keys; the bounds, histogram and scatter passes still upload and
+  read back their keys. Transfers are counted, not timed (P10.2). CI runs only the tests without GPU.
+  PR review and CI evidence are pending. CUDA was not run.
 
 - [ ] P10.2 Estimate transfer and launch costs
   - [ ] Review prerequisite evidence and current implementation.
