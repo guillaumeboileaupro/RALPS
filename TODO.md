@@ -1514,13 +1514,13 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   CI evidence: PR #76 at `e8b42c2` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
   and it was merged as `59544e5`.
 
-- [ ] P10.5 Measure crossover
+- [x] P10.5 Measure crossover
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for measure crossover.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `crossover` gives where the GPU line is strictly below the CPU line (never, always, above or below a
   size); `crossover_contract` agrees with `choose_route` on 2,000 random pairs of lines and kills 7 of 7 mutants
   ([raw output](docs/validation/p10-5-crossover-checks.txt)). `gpu_crossover` at `40b27eb`
@@ -1529,6 +1529,8 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   ([note](docs/research/23-gpu-crossover.md)). Blockers recorded: the GPU time jumps from about 230 to 1,170 ms near
   1,048,576 keys (a second level of 316 submissions), and a line fitted over all sizes misroutes small blocks
   (router and measurement agree in 8 of 16). Not done: other inputs, a discrete GPU, CUDA.
+  CI evidence: PR #77 at `2b6e9d7` passed phase-order, source-layout and tests. Codex did not review it: its usage
+  limit was reached, and it was merged without review as `33fa0a3` at the user's request.
 
 ## P11 - Benchmarks
 
