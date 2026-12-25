@@ -1,0 +1,79 @@
+Commit: 59ba218
+MemAvailable before: 4585252 kB
+$ cargo test --release --locked -p ralps-gpu --test route_contract --test gpu_route -- --include-ignored --test-threads=1 --nocapture
+     Running tests/gpu_route.rs (target/release/deps/gpu_route-3e2fb4845cdd6caa)
+test the_hardware_adapter_routes_and_sorts ... Intel(R) UHD Graphics (CML GT2): 100003 keys routed as expected
+Intel(R) UHD Graphics (CML GT2): 1000003 keys routed as expected
+test the_software_adapter_routes_and_sorts ... llvmpipe (LLVM 15.0.7, 256 bits): 100003 keys routed as expected
+llvmpipe (LLVM 15.0.7, 256 bits): 200003 keys routed as expected
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.00s
+     Running tests/route_contract.rs (target/release/deps/route_contract-6f848a0fb06ef14b)
+test a_failed_gpu_sort_falls_back_to_the_cpu ... ok
+test exactly_the_planned_bytes_are_enough ... ok
+test the_checks_come_in_order_device_limits_memory_cost ... ok
+test the_gpu_is_chosen_only_when_strictly_cheaper ... ok
+test without_a_device_the_hybrid_sort_is_the_cpu_sort ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0
+$ cargo test --release --locked -p ralps-gpu --test memory_contract --test gpu_memory --test cost_contract --test gpu_costs --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort --test gpu_resident -- --include-ignored --test-threads=1
+     Running tests/cost_contract.rs (target/release/deps/cost_contract-996d3765515be5a6)
+test a_line_needs_two_sizes_and_a_growing_time ... ok
+test an_even_number_of_repetitions_takes_the_middle_of_the_two_medians ... ok
+test an_exact_line_is_recovered ... ok
+test slow_repetitions_do_not_move_the_line ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gpu_costs.rs (target/release/deps/gpu_costs-19356c757679c38a)
+test the_hardware_adapter_times_transfers_and_launches ... ok
+test the_software_adapter_times_transfers_and_launches ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+     Running tests/gpu_device.rs (target/release/deps/gpu_device-81aa62be09cd579f)
+test the_hardware_adapter_computes_with_u64 ... ok
+test the_software_adapter_computes_with_u64 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
+test the_hardware_adapter_counts_like_the_processor ... ok
+test the_software_adapter_counts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.80s
+     Running tests/gpu_leaves.rs (target/release/deps/gpu_leaves-baaeaba12af7dadb)
+test the_hardware_adapter_sorts_leaves_like_the_processor ... ok
+test the_software_adapter_sorts_leaves_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.08s
+     Running tests/gpu_memory.rs (target/release/deps/gpu_memory-75c41a889d4d9784)
+test the_hardware_adapter_stays_within_the_plan ... ok
+test the_software_adapter_stays_within_the_plan ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+     Running tests/gpu_resident.rs (target/release/deps/gpu_resident-7003567add056110)
+test the_hardware_adapter_keeps_keys_between_passes ... ok
+test the_software_adapter_keeps_keys_between_passes ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running tests/gpu_scatter.rs (target/release/deps/gpu_scatter-e3a328e1b0e299c3)
+test the_hardware_adapter_scans_and_scatters_like_the_processor ... ok
+test the_software_adapter_scans_and_scatters_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.11s
+     Running tests/gpu_sort.rs (target/release/deps/gpu_sort-38993c6d444f71de)
+test the_hardware_adapter_sorts_like_the_processor ... ok
+test the_software_adapter_sorts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.62s
+     Running tests/memory_contract.rs (target/release/deps/memory_contract-178a564542d85e89)
+test a_grid_of_few_cells_still_plans_for_the_radix_cells ... ok
+test an_empty_sort_still_counts_its_smallest_buffers ... ok
+test keys_or_counts_beyond_one_binding_are_too_large ... ok
+test the_check_refuses_fewer_bytes_than_the_plan ... ok
+test the_plan_counts_every_key_buffer_and_grows_with_the_keys ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0
+MemAvailable after: 4331532 kB
+
+Mutations of crates/ralps-gpu/src/route.rs and LinearCost::estimate_bytes at 59ba218, each checked with
+$ cargo test --locked -q -p ralps-gpu --test route_contract
+KILLED   tie goes to the GPU
+KILLED   NaN goes to the GPU
+KILLED   memory check dropped
+KILLED   wrong reason for limits
+KILLED   key width ignored
+KILLED   CPU estimate replaced
+KILLED   no fallback sort
+KILLED   failure not reported
+KILLED   wrong reason without device
+KILLED   CPU route does not sort
+KILLED   estimate_bytes without fixed cost
