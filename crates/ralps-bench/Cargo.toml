@@ -22,5 +22,9 @@ required-features = ["gpu"]
 name = "gpu_costs"
 required-features = ["gpu"]
 
+[[bin]]
+name = "gpu_crossover"
+required-features = ["gpu"]
+
 [lints]
 workspace = true

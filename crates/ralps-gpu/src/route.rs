@@ -141,3 +141,49 @@ pub fn hybrid_sort<K: SortKey>(
     };
     sort_routed(keys, route, gpu_sort, cpu_sort)
 }
+
+/// Where the GPU line of a [`RoutePolicy`] is strictly below its CPU line, over block sizes of zero bytes or more.
+/// This is the rule of [`choose_route`] once the memory checks pass.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Crossover {
+    /// The GPU is never strictly cheaper: the lines are equal, the GPU line is above, or a cost is not finite.
+    Never,
+    /// The GPU is strictly cheaper for every size.
+    Always,
+    /// The GPU is strictly cheaper above `bytes` bytes, where the lines cross.
+    Above { bytes: f64 },
+    /// The GPU is strictly cheaper below `bytes` bytes, where the lines cross.
+    Below { bytes: f64 },
+}
+
+/// The sizes at which `gpu` is strictly cheaper than `cpu` (P10.5).
+pub fn crossover(gpu: &LinearCost, cpu: &LinearCost) -> Crossover {
+    let costs = [gpu.fixed_ns, gpu.ns_per_byte, cpu.fixed_ns, cpu.ns_per_byte];
+    if costs.iter().any(|cost| !cost.is_finite()) {
+        return Crossover::Never;
+    }
+    // The GPU is cheaper at x bytes when fixed + slope * x < 0, with the differences of the two lines.
+    let fixed = gpu.fixed_ns - cpu.fixed_ns;
+    let slope = gpu.ns_per_byte - cpu.ns_per_byte;
+    if slope == 0.0 {
+        return if fixed < 0.0 {
+            Crossover::Always
+        } else {
+            Crossover::Never
+        };
+    }
+    let bytes = -fixed / slope;
+    if slope < 0.0 {
+        // Cheaper for x > bytes.
+        if bytes < 0.0 {
+            Crossover::Always
+        } else {
+            Crossover::Above { bytes }
+        }
+    } else if bytes <= 0.0 {
+        // Cheaper for x < bytes, which no size reaches.
+        Crossover::Never
+    } else {
+        Crossover::Below { bytes }
+    }
+}
