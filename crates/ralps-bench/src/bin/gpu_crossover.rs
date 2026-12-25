@@ -180,11 +180,15 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         let mut expected = input.keys().to_vec();
         reference_sort(&mut expected);
         let mut gpu_ns = Vec::new();
+        let mut shape = None;
         for round in 0..WARMUPS + REPETITIONS {
             let mut work = input.keys().to_vec();
+            let before = gpu.counters();
             let begin = Instant::now();
-            device_sort(&gpu, &mut work, &settings.config)?;
+            let stats = device_sort(&gpu, &mut work, &settings.config)?;
             let elapsed = begin.elapsed().as_nanos() as u64;
+            // The recursion is the same in every round, so the last one describes them all.
+            shape = Some((stats, gpu.counters().since(before)));
             if work != expected {
                 return Err(format!("{count} keys: the GPU output differs").into());
             }
@@ -192,8 +196,21 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 gpu_ns.push(elapsed);
             }
         }
+        let (stats, counted) = shape.ok_or("no GPU repetition")?;
         let load = ProcessorTime::others_since(start);
         eprintln!("{count} keys: other programs used {load}% of the machine");
+        writeln!(
+            file,
+            "{{\"count\":{count},\"sorter\":\"gpu\",\"nodes\":{},\"leaves\":{},\"max_depth\":{},\
+             \"submissions\":{},\"pipelines\":{},\"record_ns\":{},\"wait_ns\":{}}}",
+            stats.nodes,
+            stats.leaves,
+            stats.max_depth,
+            counted.submissions,
+            counted.pipelines,
+            counted.record_ns,
+            counted.wait_ns,
+        )?;
         let mut row = Vec::new();
         for (index, (sorter, times)) in results
             .iter()
@@ -210,7 +227,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             samples[index].extend(times.iter().map(|&ns| (bytes, ns)));
             row.push(median(times));
         }
-        medians.push((count, row));
+        medians.push((count, row, stats.nodes, counted.submissions));
     }
 
     let names = ["std", "parallel", "gpu"];
@@ -246,7 +263,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let budget = available.saturating_sub(GPU_RESERVE_BYTES);
     let mut agreements = 0;
     let mut table = Vec::new();
-    for (count, row) in &medians {
+    for (count, row, nodes, submissions) in &medians {
         for (index, name) in names[..2].iter().enumerate() {
             let policy = RoutePolicy {
                 gpu: gpu_line,
@@ -272,7 +289,16 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 row[index],
                 row[2],
             )?;
-            table.push((*count, *name, row[index], row[2], routed_gpu, measured_gpu));
+            table.push((
+                *count,
+                *name,
+                row[index],
+                row[2],
+                routed_gpu,
+                measured_gpu,
+                *nodes,
+                *submissions,
+            ));
         }
     }
     let after = available_bytes(&fs::read_to_string("/proc/meminfo")?).unwrap_or(0);
@@ -282,12 +308,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         table.len()
     )?;
 
-    println!("| Keys | CPU sorter | CPU ms | GPU ms | Routed | Faster |");
-    println!("|---:|---|---:|---:|---|---|");
+    println!("| Keys | CPU sorter | CPU ms | GPU ms | GPU split nodes | GPU submissions | Routed | Faster |");
+    println!("|---:|---|---:|---:|---:|---:|---|---|");
     let side = |gpu: bool| if gpu { "gpu" } else { "cpu" };
-    for &(count, name, cpu, gpu, routed, measured) in &table {
+    for &(count, name, cpu, gpu, routed, measured, nodes, submissions) in &table {
         println!(
-            "| {count} | {name} | {:.3} | {:.3} | {} | {} |",
+            "| {count} | {name} | {:.3} | {:.3} | {nodes} | {submissions} | {} | {} |",
             cpu / 1e6,
             gpu / 1e6,
             side(routed),
@@ -305,6 +331,11 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         );
     }
     println!();
+    let gpu_wins = table.iter().filter(|row| row.5).count();
+    println!(
+        "The GPU median is lower in {gpu_wins} of {} comparisons.",
+        table.len()
+    );
     println!(
         "Router and measured winner agree in {agreements} of {} comparisons.",
         table.len()
