@@ -1499,12 +1499,18 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   was merged as `2082e57`.
 
 - [ ] P10.4 Implement routing and fallback
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for implement routing and fallback.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for implement routing and fallback.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `choose_route` checks a device, the plan of P10.3, the bytes available, then a strictly lower GPU cost
+  line, and gives the reason of a CPU route; `sort_routed` and `hybrid_sort` sort on the CPU the keys that a failed
+  GPU sort left unchanged. `route_contract` passes and kills 11 of 11 mutants. At `59ba218`, `gpu_route` routes and
+  sorts u64, f64 and i32 keys as expected on the Intel UHD and llvmpipe, equal to `reference_sort`, and all the GPU
+  tests pass ([raw output](docs/validation/p10-4-routing.txt), [note](docs/research/22-gpu-routing.md)). With the
+  laptop costs the GPU is never chosen. Not done: a real device failure (only a fake one), CUDA.
 
 - [ ] P10.5 Measure crossover
   - [ ] Review prerequisite evidence and current implementation.
