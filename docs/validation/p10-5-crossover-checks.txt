@@ -1,0 +1,24 @@
+Commit: 40b27eb
+$ cargo test --release --locked -p ralps-gpu --test crossover_contract --test route_contract
+     Running tests/crossover_contract.rs (target/release/deps/crossover_contract-8276d019c231bea1)
+test each_case_of_two_lines ... ok
+test the_crossover_agrees_with_the_router ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/route_contract.rs (target/release/deps/route_contract-6f848a0fb06ef14b)
+test exactly_the_planned_bytes_are_enough ... ok
+test a_failed_gpu_sort_falls_back_to_the_cpu ... ok
+test the_checks_come_in_order_device_limits_memory_cost ... ok
+test the_gpu_is_chosen_only_when_strictly_cheaper ... ok
+test without_a_device_the_hybrid_sort_is_the_cpu_sort ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0
+
+Mutations of crossover in crates/ralps-gpu/src/route.rs, each checked with
+$ cargo test --release --locked -q -p ralps-gpu --test crossover_contract
+KILLED   non-finite costs accepted
+KILLED   equal parallel lines go to the GPU
+KILLED   sign of the crossing
+KILLED   crossing at zero bytes is Always
+KILLED   crossing at zero bytes is Below
+KILLED   sides swapped
+KILLED   Above reported as Below

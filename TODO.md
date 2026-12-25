@@ -1515,12 +1515,20 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   and it was merged as `59544e5`.
 
 - [ ] P10.5 Measure crossover
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for measure crossover.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for measure crossover.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `crossover` gives where the GPU line is strictly below the CPU line (never, always, above or below a
+  size); `crossover_contract` agrees with `choose_route` on 2,000 random pairs of lines and kills 7 of 7 mutants
+  ([raw output](docs/validation/p10-5-crossover-checks.txt)). `gpu_crossover` at `40b27eb`
+  ([raw](docs/validation/p10-5-gpu-crossover.jsonl)): from 256 to 2,097,152 uniform u64 keys, the GPU is slower than
+  the standard sort and the parallel recursion in 16 of 16 comparisons, so there is no crossover on this laptop
+  ([note](docs/research/23-gpu-crossover.md)). Blockers recorded: the GPU time jumps from about 230 to 1,170 ms near
+  1,048,576 keys (a second level of 316 submissions), and a line fitted over all sizes misroutes small blocks
+  (router and measurement agree in 8 of 16). Not done: other inputs, a discrete GPU, CUDA.
 
 ## P11 - Benchmarks
 
