@@ -10,7 +10,8 @@
 //! [`Residency`] records where the keys of a block are current, and [`DeviceKeys`] keeps them on the device between
 //! passes and transfers only the stale keys (P10.1). [`LinearCost`] and the `time_*` functions estimate the cost of a
 //! transfer and of a submission (P10.2). [`DeviceMemoryPlan`] bounds the device memory of a sort before it runs, and
-//! [`GpuDevice::peak_device_bytes`] measures it from the allocator of the backend (P10.3).
+//! [`GpuDevice::peak_device_bytes`] measures it from the allocator of the backend (P10.3). [`choose_route`] sends a
+//! block to the GPU or to the CPU, and [`hybrid_sort`] falls back to the CPU when the GPU fails (P10.4).
 
 mod adapter;
 mod bounds;
@@ -20,6 +21,7 @@ mod leaves;
 mod memory;
 mod residency;
 mod resident;
+mod route;
 mod run;
 mod scan;
 mod scatter;
@@ -43,6 +45,9 @@ pub use leaves::{
 pub use memory::{DeviceMemoryPlan, ALLOCATION_SLACK};
 pub use residency::{RangeSet, Residency, ResidencyError, Side};
 pub use resident::{DeviceKeys, Transfers};
+pub use route::{
+    choose_route, hybrid_sort, sort_routed, CpuReason, Route, RoutePolicy, RoutedSort,
+};
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
 pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};

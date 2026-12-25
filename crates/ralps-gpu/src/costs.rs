@@ -99,6 +99,11 @@ impl LinearCost {
         self.fixed_ns + self.ns_per_byte * bytes as f64
     }
 
+    /// The estimated time of `bytes` bytes given as a float, so that a size beyond `u64` does not overflow.
+    pub fn estimate_bytes(&self, bytes: f64) -> f64 {
+        self.fixed_ns + self.ns_per_byte * bytes
+    }
+
     /// Bytes per second of the size-dependent part.
     pub fn bytes_per_second(&self) -> f64 {
         1e9 / self.ns_per_byte
