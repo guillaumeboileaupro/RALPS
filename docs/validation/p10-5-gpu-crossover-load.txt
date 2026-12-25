@@ -1,0 +1,8 @@
+256 keys: other programs used 7.1% of the machine
+1024 keys: other programs used 0.0% of the machine
+4096 keys: other programs used 13.2% of the machine
+16384 keys: other programs used 14.3% of the machine
+65536 keys: other programs used 8.1% of the machine
+262144 keys: other programs used 10.6% of the machine
+1048576 keys: other programs used 4.9% of the machine
+2097152 keys: other programs used 7.1% of the machine

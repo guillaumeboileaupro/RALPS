@@ -12,6 +12,7 @@
 //! transfer and of a submission (P10.2). [`DeviceMemoryPlan`] bounds the device memory of a sort before it runs, and
 //! [`GpuDevice::peak_device_bytes`] measures it from the allocator of the backend (P10.3). [`choose_route`] sends a
 //! block to the GPU or to the CPU, and [`hybrid_sort`] falls back to the CPU when the GPU fails (P10.4).
+//! [`crossover`] gives the sizes at which the GPU is cheaper (P10.5).
 
 mod adapter;
 mod bounds;
@@ -46,7 +47,8 @@ pub use memory::{DeviceMemoryPlan, ALLOCATION_SLACK};
 pub use residency::{RangeSet, Residency, ResidencyError, Side};
 pub use resident::{DeviceKeys, Transfers};
 pub use route::{
-    choose_route, hybrid_sort, sort_routed, CpuReason, Route, RoutePolicy, RoutedSort,
+    choose_route, crossover, hybrid_sort, sort_routed, CpuReason, Crossover, Route, RoutePolicy,
+    RoutedSort,
 };
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};

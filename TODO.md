@@ -1498,27 +1498,37 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   `dd87512` (grid boundaries beyond one binding), fixed in `8716c1b`, then reviewed `4d7432d` with no finding, and it
   was merged as `2082e57`.
 
-- [ ] P10.4 Implement routing and fallback
+- [x] P10.4 Implement routing and fallback
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for implement routing and fallback.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `choose_route` checks a device, the plan of P10.3, the bytes available, then a strictly lower GPU cost
   line, and gives the reason of a CPU route; `sort_routed` and `hybrid_sort` sort on the CPU the keys that a failed
   GPU sort left unchanged. `route_contract` passes and kills 11 of 11 mutants. At `59ba218`, `gpu_route` routes and
   sorts u64, f64 and i32 keys as expected on the Intel UHD and llvmpipe, equal to `reference_sort`, and all the GPU
   tests pass ([raw output](docs/validation/p10-4-routing.txt), [note](docs/research/22-gpu-routing.md)). With the
   laptop costs the GPU is never chosen. Not done: a real device failure (only a fake one), CUDA.
+  CI evidence: PR #76 at `e8b42c2` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
+  and it was merged as `59544e5`.
 
 - [ ] P10.5 Measure crossover
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for measure crossover.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for measure crossover.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `crossover` gives where the GPU line is strictly below the CPU line (never, always, above or below a
+  size); `crossover_contract` agrees with `choose_route` on 2,000 random pairs of lines and kills 7 of 7 mutants
+  ([raw output](docs/validation/p10-5-crossover-checks.txt)). `gpu_crossover` at `40b27eb`
+  ([raw](docs/validation/p10-5-gpu-crossover.jsonl)): from 256 to 2,097,152 uniform u64 keys, the GPU is slower than
+  the standard sort and the parallel recursion in 16 of 16 comparisons, so there is no crossover on this laptop
+  ([note](docs/research/23-gpu-crossover.md)). Blockers recorded: the GPU time jumps from about 230 to 1,170 ms near
+  1,048,576 keys (a second level of 316 submissions), and a line fitted over all sizes misroutes small blocks
+  (router and measurement agree in 8 of 16). Not done: other inputs, a discrete GPU, CUDA.
 
 ## P11 - Benchmarks
 
