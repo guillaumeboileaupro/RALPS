@@ -1537,12 +1537,20 @@ Dependencies: P07 P09; target crates/ralps-gpu.
 Dependencies: P03 P08 P10; target crates/ralps-bench.
 
 - [ ] P11.1 Run correctness matrix
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for run correctness matrix.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for run correctness matrix.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `run_cell` checks each output with `check_sorted` and against the bits of `reference_sort`, and fails a
+  cell on an error or a panic; `correctness_matrix` runs the sequential recursion, the parallel recursion with 1 to
+  12 workers (two grid configurations), `device_sort` and `hybrid_sort` on 6 key types, 11 distributions, 3 orders
+  and 8 sizes from 0 to 1,000,000 keys. `tests/correctness_matrix.rs` catches unsorted outputs, lost keys, -0.0 after
+  0.0, changed NaN payloads, errors and panics, and kills 7 of 7 mutants. At `2119d06` on the Intel UHD laptop:
+  22,176 cells, 0 failures ([raw](docs/validation/p11-1-correctness-matrix.jsonl.gz),
+  [checks](docs/validation/p11-1-correctness-checks.txt), [note](docs/research/24-correctness-matrix.md)).
+  Not done: sizes above 1,000,000 keys (P11.2), external baselines, CUDA.
 
 - [ ] P11.2 Run distribution and scaling matrix
   - [ ] Review prerequisite evidence and current implementation.

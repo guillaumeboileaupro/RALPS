@@ -33,7 +33,7 @@ flowchart TD
     P08["P08 - SIMD<br/>done"]:::done
     P09["P09 - GPU<br/>done"]:::done
     P10["P10 - Hybrid<br/>done"]:::done
-    P11["P11 - Benchmarks<br/>not started"]:::open
+    P11["P11 - Benchmarks<br/>in progress"]:::active
     P12["P12 - Report<br/>not started"]:::open
     P01 --> P02
     P02 --> P03

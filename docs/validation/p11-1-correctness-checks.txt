@@ -1,0 +1,22 @@
+Commit: 2119d06
+$ cargo test --locked -p ralps-bench --test correctness_matrix
+     Running tests/correctness_matrix.rs (target/debug/deps/correctness_matrix-a4b3503d4fedca65)
+test the_second_oracle_compares_the_bits_of_the_reference ... ok
+test wrong_outputs_are_caught ... ok
+test every_type_distribution_and_order_passes ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+exit status: 0
+
+Mutations of crates/ralps-bench/src/correctness.rs, each checked with
+$ cargo test --locked -q -p ralps-bench --test correctness_matrix
+KILLED   first oracle dropped
+KILLED   second oracle dropped
+KILLED   length of the reference ignored
+KILLED   error of the sorter ignored
+KILLED   panic message lost
+KILLED   formatted panic message lost
+KILLED   sorter given sorted keys
+
+Matrix run:
+$ cargo run --release --locked -p ralps-bench --features gpu --bin correctness_matrix -- docs/validation/p11-1-correctness-matrix.jsonl
+exit status: 0 after 440 s; MemAvailable 4,533,700 kB before and 4,481,096 kB after; a watch of MemAvailable every 5 s never saw less than 3 GiB.
