@@ -8,7 +8,7 @@
 | E04 | Union correctness | Boundary oracle |
 | E05 | CPU overhead | Phase timing. Partial: [first split](14-worker-scaling.md), [profile on one thread](15-scalar-profile.md), [faster cell search](16-cell-search.md) and [score of each node](17-node-workers.md). Memory bandwidth on one CPU: [cache and bandwidth](18-cache-bandwidth.md) |
 | E06 | GPU bandwidth | Resident and transfer-inclusive times. Partial: [transfer-inclusive GPU sort](19-gpu-baselines.md) on an integrated GPU, without resident times; [transfer and launch costs](20-gpu-costs.md); [crossover](23-gpu-crossover.md) |
-| E07 | Correctness | Differential results |
+| E07 | Correctness | Differential results. [Correctness matrix](24-correctness-matrix.md): 22,176 cells up to 1,000,000 keys, no failure |
 | E08 | Distribution robustness | Full matrix |
 | E09 | Ablation | Matched variant comparisons |
 | E10 | Novelty | [Targeted review](13-prior-art.md), not a systematic search |

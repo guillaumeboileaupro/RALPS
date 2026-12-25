@@ -13,8 +13,12 @@
 //!
 //! With the `gpu` feature, the program `gpu_baselines` compares the GPU sort with the CPU sorts (P09.7). It runs only
 //! when [`gpu_run_fits`] says the system keeps enough memory.
+//!
+//! [`run_cell`] runs one sorter on one input and checks it with [`check_output`], for the program
+//! `correctness_matrix` (P11.1).
 
 mod cache;
+mod correctness;
 mod error;
 mod host_memory;
 mod input;
@@ -31,6 +35,7 @@ mod skewed;
 mod uniform;
 
 pub use cache::{time_memory_passes, MemoryPasses};
+pub use correctness::{check_output, matrix_distributions, run_cell, CellFailure, MATRIX_ORDERS};
 pub use error::GeneratorError;
 pub use host_memory::{available_bytes, gpu_run_fits, GPU_BYTES_PER_KEY, GPU_RESERVE_BYTES};
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
