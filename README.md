@@ -56,6 +56,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `cargo run --release -p ralps-bench --features gpu --bin correctness_matrix -- OUTPUT.jsonl` checks every sorter, the GPU included, on six key types, eleven distributions, three orders and sizes up to 1,000,000 keys against two oracles; on the development laptop all 22,176 cells pass ([correctness matrix](docs/research/24-correctness-matrix.md)).
 
+`MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --bin scaling_matrix -- OUTPUT.jsonl` times the standard sort and the CPU recursions with 1 to 12 workers on thirteen inputs from 1,000 to 10,000,000 keys; with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs whose keys are spread, by up to 1.71 times, and loses on the seven others, sorted keys most of all ([scaling matrix](docs/research/25-scaling-matrix.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

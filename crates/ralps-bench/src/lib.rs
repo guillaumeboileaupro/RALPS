@@ -16,6 +16,9 @@
 //!
 //! [`run_cell`] runs one sorter on one input and checks it with [`check_output`], for the program
 //! `correctness_matrix` (P11.1).
+//!
+//! [`host_run_fits`] and [`matrix_workers`] plan the sizes and numbers of workers of the program `scaling_matrix`
+//! (P11.2).
 
 mod cache;
 mod correctness;
@@ -24,6 +27,7 @@ mod host_memory;
 mod input;
 mod key;
 mod math;
+mod matrix_plan;
 mod mixture;
 mod normal;
 mod order;
@@ -40,6 +44,10 @@ pub use error::GeneratorError;
 pub use host_memory::{available_bytes, gpu_run_fits, GPU_BYTES_PER_KEY, GPU_RESERVE_BYTES};
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
 pub use key::GeneratedKey;
+pub use matrix_plan::{
+    host_bytes_needed, host_bytes_per_key_byte, host_run_fits, matrix_workers, speedup, NotRun,
+    HOST_BYTES_PER_KEY_BYTE, HOST_BYTES_PER_KEY_BYTE_ONE_ARENA, HOST_RESERVE_BYTES, MATRIX_WORKERS,
+};
 pub use mixture::{clusters, constant, duplicates, multimodal, Mode};
 pub use normal::{log_normal, normal};
 pub use order::{ascending, descending};

@@ -1536,13 +1536,13 @@ Dependencies: P07 P09; target crates/ralps-gpu.
 
 Dependencies: P03 P08 P10; target crates/ralps-bench.
 
-- [ ] P11.1 Run correctness matrix
+- [x] P11.1 Run correctness matrix
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for run correctness matrix.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `run_cell` checks each output with `check_sorted` and against the bits of `reference_sort`, and fails a
   cell on an error or a panic; `correctness_matrix` runs the sequential recursion, the parallel recursion with 1 to
   12 workers (two grid configurations), `device_sort` and `hybrid_sort` on 6 key types, 11 distributions, 3 orders
@@ -1551,14 +1551,28 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   22,176 cells, 0 failures ([raw](docs/validation/p11-1-correctness-matrix.jsonl.gz),
   [checks](docs/validation/p11-1-correctness-checks.txt), [note](docs/research/24-correctness-matrix.md)).
   Not done: sizes above 1,000,000 keys (P11.2), external baselines, CUDA.
+  CI evidence: PR #79 at `8760bb6` passed phase-order, source-layout and tests; Codex did not review it (usage limit
+  reached); merged without review as `1d0c9e2` at the user's request.
 
 - [ ] P11.2 Run distribution and scaling matrix
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for run distribution and scaling matrix.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for run distribution and scaling matrix.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `scaling_matrix` times `std`, the sequential recursion and the parallel recursion with 1, 2, 4, 8 and 12
+  workers on 13 u64 inputs (the 11 distributions, sorted and reverse) from 1,000 to 100,000,000 keys. Before each
+  input `host_run_fits` checks that the estimated need leaves 3 GiB; an input that does not fit is recorded as not
+  run. The estimate is 256 bytes per key with the default glibc allocator, whose thread arenas keep freed buffers, and
+  64 with `MALLOC_ARENA_MAX=1`. `tests/scaling_matrix.rs` kills 10 of 10 mutants. At `a252f98` on the laptop, with one
+  arena: 65 inputs measured, 0 failures, 100,000,000 keys not run. With 12 workers the recursion beats `std` at
+  10,000,000 keys on 6 of 13 inputs (up to 1.71 times) and is 13 times slower on sorted keys; 1 to 12 workers give
+  3.8 to 5.6 times. A control at 1,000,000 keys shows the allocator changes medians by a median factor of 1.03
+  ([raw](docs/validation/p11-2-scaling-matrix.jsonl), [checks](docs/validation/p11-2-scaling-checks.txt),
+  [note](docs/research/25-scaling-matrix.md)).
+  Not done: 100,000,000 and 1,000,000,000 keys (memory), 16 to 64 workers (12 processors), other key types,
+  confidence intervals (P11.5), presortedness detection.
 
 - [ ] P11.3 Run matched ablations
   - [ ] Review prerequisite evidence and current implementation.
