@@ -1,0 +1,116 @@
+Commit: 409760d
+MemAvailable before: 4475492 kB
+$ cargo test --release --locked -p ralps-gpu --test memory_contract --test gpu_memory -- --include-ignored --test-threads=1 --nocapture
+     Running tests/gpu_memory.rs (target/release/deps/gpu_memory-75c41a889d4d9784)
+test the_hardware_adapter_stays_within_the_plan ... Intel(R) UHD Graphics (CML GT2): uniform u64: 5000 keys, 318328 of 541416 planned bytes (59 %), 63.7 bytes per key
+Intel(R) UHD Graphics (CML GT2): 256 adjacent u64: 5000 keys, 299896 of 541416 planned bytes (55 %), 60.0 bytes per key
+Intel(R) UHD Graphics (CML GT2): f64 with NaN payloads: 5000 keys, 355576 of 541416 planned bytes (66 %), 71.1 bytes per key
+Intel(R) UHD Graphics (CML GT2): i32 in -500..500: 5000 keys, 328952 of 541416 planned bytes (61 %), 65.8 bytes per key
+Intel(R) UHD Graphics (CML GT2): constant f32: 5000 keys, 93640 of 541416 planned bytes (17 %), 18.7 bytes per key
+Intel(R) UHD Graphics (CML GT2): uniform u64: 100000 keys, 6015800 of 8504712 planned bytes (71 %), 60.2 bytes per key
+Intel(R) UHD Graphics (CML GT2): 256 adjacent u64: 100000 keys, 5808184 of 8504712 planned bytes (68 %), 58.1 bytes per key
+Intel(R) UHD Graphics (CML GT2): f64 with NaN payloads: 100000 keys, 6431288 of 8504712 planned bytes (76 %), 64.3 bytes per key
+Intel(R) UHD Graphics (CML GT2): i32 in -500..500: 100000 keys, 6134328 of 8504712 planned bytes (72 %), 61.3 bytes per key
+Intel(R) UHD Graphics (CML GT2): constant f32: 100000 keys, 1863016 of 8504712 planned bytes (22 %), 18.6 bytes per key
+Intel(R) UHD Graphics (CML GT2): uniform u64: 1000003 keys, 60028148 of 84185872 planned bytes (71 %), 60.0 bytes per key
+Intel(R) UHD Graphics (CML GT2): 256 adjacent u64: 1000003 keys, 58011176 of 84185872 planned bytes (69 %), 58.0 bytes per key
+Intel(R) UHD Graphics (CML GT2): f64 with NaN payloads: 1000003 keys, 64062248 of 84185872 planned bytes (76 %), 64.1 bytes per key
+Intel(R) UHD Graphics (CML GT2): i32 in -500..500: 1000003 keys, 61178536 of 84185872 planned bytes (73 %), 61.2 bytes per key
+Intel(R) UHD Graphics (CML GT2): constant f32: 1000003 keys, 18625528 of 84185872 planned bytes (22 %), 18.6 bytes per key
+test the_software_adapter_stays_within_the_plan ... llvmpipe (LLVM 15.0.7, 256 bits): uniform u64: 5000 keys, 318328 of 541416 planned bytes (59 %), 63.7 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): 256 adjacent u64: 5000 keys, 299896 of 541416 planned bytes (55 %), 60.0 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): f64 with NaN payloads: 5000 keys, 355576 of 541416 planned bytes (66 %), 71.1 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): i32 in -500..500: 5000 keys, 328952 of 541416 planned bytes (61 %), 65.8 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): constant f32: 5000 keys, 93688 of 541416 planned bytes (17 %), 18.7 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): uniform u64: 20000 keys, 1215672 of 1783608 planned bytes (68 %), 60.8 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): 256 adjacent u64: 20000 keys, 1168440 of 1783608 planned bytes (66 %), 58.4 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): f64 with NaN payloads: 20000 keys, 1310392 of 1783608 planned bytes (73 %), 65.5 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): i32 in -500..500: 20000 keys, 1242808 of 1783608 planned bytes (70 %), 62.1 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): constant f32: 20000 keys, 373032 of 1783608 planned bytes (21 %), 18.7 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): uniform u64: 200003 keys, 12018512 of 16920256 planned bytes (71 %), 60.1 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): 256 adjacent u64: 200003 keys, 11609424 of 16920256 planned bytes (69 %), 58.0 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): f64 with NaN payloads: 200003 keys, 12837200 of 16920256 planned bytes (76 %), 64.2 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): i32 in -500..500: 200003 keys, 12251984 of 16920256 planned bytes (72 %), 61.3 bytes per key
+llvmpipe (LLVM 15.0.7, 256 bits): constant f32: 200003 keys, 3725640 of 16920256 planned bytes (22 %), 18.6 bytes per key
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
+     Running tests/memory_contract.rs (target/release/deps/memory_contract-178a564542d85e89)
+test a_grid_of_few_cells_still_plans_for_the_radix_cells ... ok
+test an_empty_sort_still_counts_its_smallest_buffers ... ok
+test keys_or_counts_beyond_one_binding_are_too_large ... ok
+test the_check_refuses_fewer_bytes_than_the_plan ... ok
+test the_plan_counts_every_key_buffer_and_grows_with_the_keys ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0
+$ cargo test --release --locked -p ralps-gpu --test cost_contract --test gpu_costs --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort --test gpu_resident -- --include-ignored --test-threads=1
+     Running tests/cost_contract.rs (target/release/deps/cost_contract-996d3765515be5a6)
+test a_line_needs_two_sizes_and_a_growing_time ... ok
+test an_even_number_of_repetitions_takes_the_middle_of_the_two_medians ... ok
+test an_exact_line_is_recovered ... ok
+test slow_repetitions_do_not_move_the_line ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gpu_costs.rs (target/release/deps/gpu_costs-19356c757679c38a)
+test the_hardware_adapter_times_transfers_and_launches ... ok
+test the_software_adapter_times_transfers_and_launches ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+     Running tests/gpu_device.rs (target/release/deps/gpu_device-81aa62be09cd579f)
+test the_hardware_adapter_computes_with_u64 ... ok
+test the_software_adapter_computes_with_u64 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/gpu_histogram.rs (target/release/deps/gpu_histogram-d25b9aa3b1f69af5)
+test the_hardware_adapter_counts_like_the_processor ... ok
+test the_software_adapter_counts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+     Running tests/gpu_leaves.rs (target/release/deps/gpu_leaves-baaeaba12af7dadb)
+test the_hardware_adapter_sorts_leaves_like_the_processor ... ok
+test the_software_adapter_sorts_leaves_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+     Running tests/gpu_resident.rs (target/release/deps/gpu_resident-7003567add056110)
+test the_hardware_adapter_keeps_keys_between_passes ... ok
+test the_software_adapter_keeps_keys_between_passes ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/gpu_scatter.rs (target/release/deps/gpu_scatter-e3a328e1b0e299c3)
+test the_hardware_adapter_scans_and_scatters_like_the_processor ... ok
+test the_software_adapter_scans_and_scatters_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.87s
+     Running tests/gpu_sort.rs (target/release/deps/gpu_sort-38993c6d444f71de)
+test the_hardware_adapter_sorts_like_the_processor ... ok
+test the_software_adapter_sorts_like_the_processor ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.76s
+exit status: 0
+MemAvailable after: 4377300 kB
+
+Mutations of crates/ralps-gpu/src/memory.rs at 409760d, each checked with
+$ cargo test --release --locked -q -p ralps-gpu --test memory_contract
+KILLED   staging copy of a written buffer not counted
+KILLED   one of the two u32-per-key buffers of the scatter dropped
+KILLED   counts of every bin in every tile dropped
+KILLED   readback of the scattered keys dropped
+KILLED   output buffer of the scatter dropped
+KILLED   levels of the scan dropped
+KILLED   bins capped at 256 instead of MAX_SCATTER_BINS
+KILLED   radix cells (2^8 + 1) not taken as a lower bound on the cells
+KILLED   grid_shape check of the keys dropped
+KILLED   check refuses equality (>= instead of >)
+KILLED   last pass replaces the largest
+KILLED   ALLOCATION_SLACK = 0
+SURVIVED MIN_BUFFER = 0 (at most about 40 buffers of 16 bytes and their staging copies, about 1 KB, below the slack)
+13 of 14 killed. A check of the largest buffer against the limits was first removed as dead code. The review of
+PR #75 showed that it is not: the boundaries of a grid of 20,000,000 intervals exceed a binding of 128 MiB even for
+5,000 keys. The check was restored in the fix commit after 409760d, with a regression test in memory_contract, and the
+mutant that disables it is killed.
+
+After the review fix, at 4d7432d (code of 8716c1b)
+MemAvailable before: 4712888 kB
+$ cargo test --release --locked -p ralps-gpu --test memory_contract --test gpu_memory -- --include-ignored --test-threads=1
+     Running tests/gpu_memory.rs (target/release/deps/gpu_memory-75c41a889d4d9784)
+test the_hardware_adapter_stays_within_the_plan ... ok
+test the_software_adapter_stays_within_the_plan ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+     Running tests/memory_contract.rs (target/release/deps/memory_contract-178a564542d85e89)
+test a_grid_of_few_cells_still_plans_for_the_radix_cells ... ok
+test an_empty_sort_still_counts_its_smallest_buffers ... ok
+test keys_or_counts_beyond_one_binding_are_too_large ... ok
+test the_check_refuses_fewer_bytes_than_the_plan ... ok
+test the_plan_counts_every_key_buffer_and_grows_with_the_keys ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit status: 0

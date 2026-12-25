@@ -9,13 +9,15 @@
 //! [`device_sort`] chains them into the sort of a block, equal to `ralps_core::reference_sort` bit for bit (P09.6).
 //! [`Residency`] records where the keys of a block are current, and [`DeviceKeys`] keeps them on the device between
 //! passes and transfers only the stale keys (P10.1). [`LinearCost`] and the `time_*` functions estimate the cost of a
-//! transfer and of a submission (P10.2).
+//! transfer and of a submission (P10.2). [`DeviceMemoryPlan`] bounds the device memory of a sort before it runs, and
+//! [`GpuDevice::peak_device_bytes`] measures it from the allocator of the backend (P10.3).
 
 mod adapter;
 mod bounds;
 mod costs;
 mod histogram;
 mod leaves;
+mod memory;
 mod residency;
 mod resident;
 mod run;
@@ -38,6 +40,7 @@ pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
 pub use leaves::{
     check_leaves, device_sort_leaves, leaf_capacity, LEAF_WORKGROUP, LEAVES_PER_DISPATCH,
 };
+pub use memory::{DeviceMemoryPlan, ALLOCATION_SLACK};
 pub use residency::{RangeSet, Residency, ResidencyError, Side};
 pub use resident::{DeviceKeys, Transfers};
 pub use run::grid_shape;

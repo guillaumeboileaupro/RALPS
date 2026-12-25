@@ -1463,13 +1463,13 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   CI evidence: PR #73 at `8fdcce7` passed phase-order, source-layout and tests, Codex reviewed it with no finding,
   and it was merged as `1f994e3`. CUDA was not run.
 
-- [ ] P10.2 Estimate transfer and launch costs
+- [x] P10.2 Estimate transfer and launch costs
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for estimate transfer and launch costs.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `costs.rs` times copies and submissions and fits `LinearCost` (at least 2 sizes, positive slope, else
   `CostError`); `GpuDevice::counters` counts the submissions, pipelines, bytes and recording and waiting time of the
   passes; a transfer one buffer cannot hold is `GpuError::TooLarge`. `cost_contract` passes and kills 10 of 11 mutants (1 equivalent); all the GPU tests pass on the Intel UHD
@@ -1477,14 +1477,23 @@ Dependencies: P07 P09; target crates/ralps-gpu.
   ([raw](docs/validation/p10-2-gpu-costs-1m.jsonl)): one wait costs 0.1 to 2 ms, copies over 1 MiB run at 0.8 to
   1.2 GB/s, and copies and launches explain about 70 of the 250 ms of `device_sort` for 1,000,000 keys; 152 ms is
   waiting for the device ([note](docs/research/20-gpu-costs.md)). Not done: device timestamps, CUDA, an idle desktop.
+  CI evidence: PR #74 at `ce9681a` passed phase-order, source-layout and tests; Codex found 3 P2 issues at `e0551f1`,
+  fixed in `ee92683`, then reviewed `ce9681a` with no finding, and it was merged as `f8e8b96`.
 
 - [ ] P10.3 Check VRAM and scratch
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for check vram and scratch.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for check vram and scratch.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `DeviceMemoryPlan` bounds the device bytes of one `device_sort` (largest pass, staging copies,
+  readbacks, allocator slack) and refuses keys, counts or grid boundaries beyond one binding (`TooLarge`); `check` refuses a plan
+  above the bytes available (`OutOfMemory`). `GpuDevice::peak_device_bytes` samples the allocator report of wgpu at
+  each submission. `memory_contract` passes and kills 13 of 14 mutants. At `409760d`, on the Intel UHD and llvmpipe,
+  every input stayed within the plan (55 to 76 % of it, 58 to 64 bytes per key at 1,000,003 keys) and all the GPU
+  tests pass ([raw output](docs/validation/p10-3-gpu-memory.txt), [note](docs/research/21-gpu-memory.md)).
+  Not done: host memory in the plan, the budget of the adapter (needs unsafe code), a discrete GPU, CUDA.
 
 - [ ] P10.4 Implement routing and fallback
   - [ ] Review prerequisite evidence and current implementation.

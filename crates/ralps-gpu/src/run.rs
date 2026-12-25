@@ -222,6 +222,8 @@ pub(crate) fn run(
             readback
         })
         .collect();
+    // Every buffer of the pass and its readbacks are alive here.
+    gpu.sample_device_bytes();
     gpu.queue.submit([encoder.finish()]);
     let submitted = Instant::now();
     gpu.count_submission();
