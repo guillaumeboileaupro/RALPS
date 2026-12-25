@@ -1,0 +1,44 @@
+P11.2 distribution and scaling matrix: checks and runs.
+
+Code commit: a252f98 (feat: plan and run the distribution and scaling matrix within the memory reserve).
+Machine: Intel Core i7-10850H, 12 logical processors, 15.2 GiB RAM, governor powersave, rustc 1.98.0, release.
+
+Checks before the code commit:
+  cargo fmt --check                                                     ok
+  cargo clippy --workspace --all-targets -- -D warnings                 ok
+  cargo clippy --workspace --all-targets --all-features -- -D warnings  ok
+  cargo test --workspace                                                347 passed, 0 failed, 18 ignored
+  cargo test -p ralps-bench --test scaling_matrix                       5 passed
+  layout and phase guards (pre-commit hook)                             ok
+
+Mutants of crates/ralps-bench/src/matrix_plan.rs, each run against tests/scaling_matrix.rs: 10 of 10 killed.
+  available >= needed -> >                                  killed
+  count < processors -> <=                                  killed
+  processors not added to the workers                       killed
+  MALLOC_ARENA_MAX not trimmed                              killed
+  no early return for an empty input                        killed
+  saturating_mul -> wrapping_mul                            killed (after a test of 2^60 keys was added)
+  median > 0 -> >= 0                                        killed
+  baseline / median -> median / baseline                    killed
+  reserve not added                                         killed
+  one-arena estimate replaced by the default one            killed
+
+Peak resident memory of scaling_matrix (/usr/bin/time), 13 inputs, one size:
+  1,000,000 keys, default glibc allocator    254,524 KiB
+  2,000,000 keys, default glibc allocator    435,968 KiB   (about 190 bytes per u64 key)
+  1,000,000 keys, MALLOC_ARENA_MAX=1          37,748 KiB
+  2,000,000 keys, MALLOC_ARENA_MAX=1          69,356 KiB   (about 33 bytes per u64 key)
+  These runs went to the scratchpad and are not results.
+
+Matrix run, on the clean commit a252f98 with MemAvailable 4,321,052 kB before the start:
+  MALLOC_ARENA_MAX=1 /usr/bin/time ./target/release/scaling_matrix docs/validation/p11-2-scaling-matrix.jsonl \
+    > docs/validation/p11-2-scaling-matrix.md
+  maxrss 351,024 KiB, 468.28 s, exit 0
+  65 inputs measured (13 inputs x 5 sizes from 1,000 to 10,000,000 keys), 0 failures.
+  13 inputs of 100,000,000 keys not run: needed 9,621,225,472 bytes with the reserve, 4,438,429,696 available.
+
+Control run with the default allocator, same commit:
+  ./target/release/scaling_matrix docs/validation/p11-2-default-allocator-1m.jsonl 1000000 \
+    > docs/validation/p11-2-default-allocator-1m.md
+  exit 0. Median time with the default allocator / with one arena, over the 91 cells of 1,000,000 keys:
+  min 0.80, median 1.03, max 1.25 (std 1.03, sequential 1.04, parallel-1 1.03, parallel-12 1.01).
