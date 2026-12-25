@@ -10,7 +10,7 @@
 | E06 | GPU bandwidth | Resident and transfer-inclusive times. Partial: [transfer-inclusive GPU sort](19-gpu-baselines.md) on an integrated GPU, without resident times; [transfer and launch costs](20-gpu-costs.md); [crossover](23-gpu-crossover.md) |
 | E07 | Correctness | Differential results. [Correctness matrix](24-correctness-matrix.md): 22,176 cells up to 1,000,000 keys, no failure |
 | E08 | Distribution robustness | Full matrix. Partial: [scaling matrix](25-scaling-matrix.md), u64 keys, 13 inputs, 1,000 to 10,000,000 keys |
-| E09 | Ablation | Matched variant comparisons |
+| E09 | Ablation | Matched variant comparisons. Partial: [matched grid ablations](26-matched-ablations.md), one thread, 1,000,000 keys; sampled splitters beat the union grid |
 | E10 | Novelty | [Targeted review](13-prior-art.md), not a systematic search |
 
 The other experiments are pending empirical execution. Analytical scripts are retained separately.
