@@ -1620,13 +1620,13 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   finding: the 64 MiB allocation of the peak-memory test was optimized away in release builds; fixed in `90a834b`
   with `black_box`. Merged as `918617f` at the user's request.
 
-- [ ] P11.5 Compute uncertainty
+- [x] P11.5 Compute uncertainty
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for compute uncertainty.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `uncertainty` reads the raw timings of P11.4 again (`RawTiming::parse`) and gives each of the 182 cells
   its median, quartiles and a 95 % interval of order statistics of the median (exact binomial coverage, no shape
   assumed), and each sorter its speedup over `std` with a 95 % percentile bootstrap interval (10,000 resamples, seed
@@ -1640,6 +1640,10 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   [checks](docs/validation/p11-5-uncertainty-checks.txt), [note](docs/research/28-uncertainty.md)).
   Not done: intervals between runs (one run per commit), correction for multiple comparisons, BCa or studentized
   intervals, other machines and sizes.
+  CI evidence: PR #83 at `bda7df5` passed phase-order, source-layout and tests. Codex reviewed `667e21a` and raised
+  two P2 findings: a cell that lost its last repetitions was accepted, and repetition lines with a space before the
+  colon were skipped; both fixed in `49f882c`. Codex did not review the fix; merged as `2f2bfeb` at the user's
+  request.
 
 ## P12 - Report
 
