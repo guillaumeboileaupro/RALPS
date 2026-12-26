@@ -66,6 +66,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `python3 experiments/report_figures.py --check` checks that the report figures in `docs/research/figures` are reproduced byte for byte from the raw results of P11 ([report figures](docs/research/29-report-figures.md)).
 
+`python3 experiments/negative_results.py --check` checks that the table of negative results is recomputed from the raw files ([negative results](docs/research/30-negative-results.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

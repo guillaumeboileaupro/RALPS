@@ -1,0 +1,40 @@
+P12.2 negative results: checks and run.
+
+Code commit: a90e4cd (feat: recompute the negative results of the report from the raw files), with the generated
+table in docs/research/30-negative-results.md.
+Sources (SHA-256 at the end of the generated table):
+  docs/validation/p10-5-gpu-crossover.jsonl    (P10.5, written at 40b27eb)
+  docs/validation/p11-2-scaling-matrix.jsonl   (P11.2, written at a252f98)
+  docs/validation/p11-3-ablation-matrix.jsonl  (P11.3, written at 56aaf43)
+  docs/validation/p11-5-uncertainty.jsonl      (P11.5, written at 2a19cd2 from the raw timings of e9fec2d)
+Python 3.7.3 locally, standard library only; CI runs the same tests with its own python3.
+
+Checks before the code commit:
+  python3 -m unittest discover -s experiments          37 passed (20 new)
+  python3 scripts/source_layout_guard.py               exit 0
+  pre-commit hook (tests and guards)                   ok
+
+Mutants of experiments/negative_results.py, each run against experiments/test_negative_results.py: 24 of 24
+killed (fastest grid count, ratio directions, worst case, set of grids, slower count, speedup range, undecided
+filter, size and sorter filters, a tie counted as a win, smallest size, largest size, GPU counts against std and
+against 12 workers, GPU range, drift below and above, missing cell, source hashes, marker count and order, table
+comparison, missing note, missing source). A first pass left 4 alive: the slower count, both GPU counts and the
+drift count below the interval, because the real data contain only losses there; tests with a synthetic win were
+added for each.
+
+Run, on the clean commit a90e4cd:
+  /usr/bin/time python3 experiments/negative_results.py --check
+  "0 problems"; 0.09 s, maxrss 16,356 KiB, exit 0
+  python3 -m unittest discover -s experiments: 37 tests, OK
+
+Values checked against the earlier notes:
+  N1 union fastest on 3 of 26, sampled splitters on 14, union worst 1.74 on u64 lognormal, full recursion over the
+     union grid 1.29 (f64) and 1.36 (u64) (26-matched-ablations.md: 3, 14, 1.74, 1.29 to 1.36)
+  N2 sequential slower on 26 of 26 cells (28-uncertainty.md: slower on all 13 inputs of both key types)
+  N3 12 workers u64 5 / 6 / 2, f64 6 / 5 / 2 (28-uncertainty.md)
+  N4 0 of 234 cells below 1,000,000 keys faster than std; sorted keys at 10,000,000: 0.08
+     (25-scaling-matrix.md: every sorter slower below 1,000,000 keys; 13 times slower on sorted keys)
+  N5 GPU slower than std and than 12 workers at 8 of 8 sizes; GPU over std 14.06 to 276.39
+     (23-gpu-crossover.md said 20 to 280; its own table gives 74.559 / 5.305 = 14.05 at 262,144 keys; corrected to
+     14 to 276)
+  N6 45 of 91 inside, 46 below, 0 above, smallest ratio 0.76 (28-uncertainty.md: 45 of 91, 46 below)

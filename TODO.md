@@ -1649,13 +1649,13 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
 
 Dependencies: P11; target docs/research.
 
-- [ ] P12.1 Reproduce figures
+- [x] P12.1 Reproduce figures
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for reproduce figures.
   - [x] Implement or document the contract in docs/research.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `experiments/report_figures.py` (standard library only) draws four SVG figures with CSV tables in
   `docs/research/figures` from the checked-in P11.2, P11.3 and P11.5 files: speedup of 12 workers by size, speedups
   with 95 % intervals, the grid ablation and the drift between runs. Its manifest records the SHA-256 of every
@@ -1667,14 +1667,29 @@ Dependencies: P11; target docs/research.
   [note](docs/research/29-report-figures.md)).
   Not done: hover and dark versions (static SVG, the CSV files are the table view), figures of the analytical
   models and of the GPU phases, inspection in a browser.
+  CI evidence: PR #85 at `20c4f13` passed phase-order, source-layout and tests (17 Python tests ran in CI);
+  Codex reviewed it with no finding; merged as `98fc632` at the user's request.
 
 - [ ] P12.2 Analyze negative results
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for analyze negative results.
-  - [ ] Implement or document the contract in docs/research.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for analyze negative results.
+  - [x] Implement or document the contract in docs/research.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `experiments/negative_results.py` (standard library only) recomputes six negative findings from the
+  checked-in raw files of P10.5, P11.2, P11.3 and P11.5 and writes them, with the SHA-256 of each source, between two
+  markers of the note: the union grid is fastest on 3 of 26 inputs against 14 for sampled splitters; the recursion is
+  slower than `std` on 26 of 26 cells on one thread and in 0 of 234 cells faster below 1,000,000 keys; 12 workers
+  give 5 / 6 / 2 (u64) and 6 / 5 / 2 (f64) faster / slower / undecided; the GPU is slower at 8 of 8 sizes; 45 of 91
+  medians of one run fall inside the intervals of the next. `--check` fails on a missing source or cell, a missing or
+  repeated marker, or a table that differs, and runs in CI through `experiments/test_negative_results.py` (20 tests,
+  24 of 24 mutants killed). At `a90e4cd`: 0 problems. The check found an error in the crossover note (20 to 280
+  times slower; its table gives 14 to 276), corrected ([note](docs/research/30-negative-results.md),
+  [checks](docs/validation/p12-2-negative-results-checks.txt)).
+  Not done: the remedies the note proposes (a sampled third grid, a presortedness check, a size threshold, a smaller
+  grid for cells just above the GPU leaf capacity) are not measured; the bandwidth answer is quoted from P08.5, not
+  recomputed.
 
 - [ ] P12.3 Review claims
   - [ ] Review prerequisite evidence and current implementation.
