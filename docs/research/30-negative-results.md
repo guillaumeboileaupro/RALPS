@@ -77,8 +77,8 @@ these cells measure the method, not a tuned product.
 **N5. The GPU.** Each submission costs about 3 ms on the integrated Intel UHD ([crossover](23-gpu-crossover.md),
 consistent with the [GPU costs](20-gpu-costs.md)). Above
 about 1,000,000 keys some cells exceed the leaf capacity of 4,096 keys, and a second level of the recursion multiplies
-the submissions by about 80. The GPU sort was 9 to 33 times slower than `std` on the 13 inputs of P09.7
-([GPU baselines](19-gpu-baselines.md)). A discrete GPU, or CUDA, was not available, so this result says nothing
+the submissions by about 80. The GPU sort was 9 to 33 times slower than `std` on five of the six inputs of P09.7, and
+467 times on sorted keys ([GPU baselines](19-gpu-baselines.md)). A discrete GPU, or CUDA, was not available, so this result says nothing
 about them.
 
 **N6. Drift between runs.** The scaling matrix ran a day before the raw timings, on the same machine. Half of its medians fall outside the intervals of the later run, and all of those

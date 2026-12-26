@@ -119,6 +119,7 @@ class Copy(unittest.TestCase):
     def test_a_missing_verdict_fails(self):
         for sorter in ("sequential", "parallel-12"):
             with self.subTest(sorter=sorter):
+                self.tearDown()
                 self.setUp()
                 self.remove("uncertainty", lambda row: row.get("sorter") == sorter and row.get("input") == "zipf"
                             and row.get("dtype") == "f64")
