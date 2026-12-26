@@ -58,6 +58,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --bin scaling_matrix -- OUTPUT.jsonl` times the standard sort and the CPU recursions with 1 to 12 workers on thirteen inputs from 1,000 to 10,000,000 keys; with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs whose keys are spread, by up to 1.71 times, and loses on the seven others, sorted keys most of all ([scaling matrix](docs/research/25-scaling-matrix.md)).
 
+`cargo run --release -p ralps-bench --bin ablation_matrix -- OUTPUT.jsonl` compares the union grid with linear, geometric, sampled-splitter and prefix grids of the same number of cells in one recursion; on 1,000,000 u64 and f64 keys sampled splitters are fastest on 14 of 26 inputs and the union grid on 3, a negative result for the union grid ([matched ablations](docs/research/26-matched-ablations.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

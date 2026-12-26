@@ -1554,13 +1554,13 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   CI evidence: PR #79 at `8760bb6` passed phase-order, source-layout and tests; Codex did not review it (usage limit
   reached); merged without review as `1d0c9e2` at the user's request.
 
-- [ ] P11.2 Run distribution and scaling matrix
+- [x] P11.2 Run distribution and scaling matrix
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for run distribution and scaling matrix.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `scaling_matrix` times `std`, the sequential recursion and the parallel recursion with 1, 2, 4, 8 and 12
   workers on 13 u64 inputs (the 11 distributions, sorted and reverse) from 1,000 to 100,000,000 keys. Before each
   input `host_run_fits` checks that the estimated need leaves 3 GiB; an input that does not fit is recorded as not
@@ -1573,14 +1573,28 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   [note](docs/research/25-scaling-matrix.md)).
   Not done: 100,000,000 and 1,000,000,000 keys (memory), 16 to 64 workers (12 processors), other key types,
   confidence intervals (P11.5), presortedness detection.
+  CI evidence: PR #80 at `ed1ae9b` passed phase-order, source-layout and tests; Codex did not review it (usage limit
+  reached); merged without review as `61581ba` at the user's request.
 
 - [ ] P11.3 Run matched ablations
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for run matched ablations.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for run matched ablations.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `ablation_sort` runs one recursion (local bounds, the leaf rules of the core, exact counts, a scatter by
+  cell) with one of five grids: the union grid, linear splitting with local bounds, the geometric grid, sampled
+  splitters and the prefix grid (the floating-point prefix grid on f64), each with about the cells of the union grid
+  of the node. `ablation_matrix` times them beside `std` and RALPS on one thread. `tests/ablation_matrix.rs` kills
+  17 of 19 mutants; the two survivors are unreachable guards. At `56aaf43` on the laptop, 1,000,000 u64 and f64 keys,
+  13 inputs each: 0 failures. Sampled splitters are fastest on 14 of 26 inputs and at most 1.26 times the fastest
+  grid; the union grid is fastest on 3 and up to 1.74 times slower; RALPS is 1.29 to 1.36 times slower than the
+  fixed union grid in the median ([raw](docs/validation/p11-3-ablation-matrix.jsonl),
+  [checks](docs/validation/p11-3-ablation-checks.txt), [note](docs/research/26-matched-ablations.md)).
+  Not done: scheduling, routing and SIMD ablations (covered by P11.2 and P10.5, or no SIMD kernel), other sizes,
+  parallel ablations, confidence intervals (P11.5). Sampled splitters merge repeated boundaries, so their match is
+  approximate.
 
 - [ ] P11.4 Capture raw timings and hardware
   - [ ] Review prerequisite evidence and current implementation.

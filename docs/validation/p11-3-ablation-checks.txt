@@ -1,0 +1,42 @@
+P11.3 matched ablations: checks and run.
+
+Code commit: 56aaf43 (feat: time matched grid ablations with one recursion and the cells of the union grid).
+Machine: Intel Core i7-10850H, 12 logical processors, 15.2 GiB RAM, governor powersave, rustc 1.98.0, release.
+
+Checks before the code commit:
+  cargo fmt --check                                                     ok
+  cargo clippy --workspace --all-targets -- -D warnings                 ok
+  cargo clippy --workspace --all-targets --all-features -- -D warnings  ok
+  cargo test --workspace                                                356 passed, 0 failed, 18 ignored
+  cargo test -p ralps-bench --test ablation_matrix                      9 passed
+  layout and phase guards (pre-commit hook)                             ok
+
+Mutants of crates/ralps-bench/src/ablation.rs, each run against tests/ablation_matrix.rs: 17 of 19 killed.
+  linear grid built with B instead of 2B - 1 intervals      killed
+  geometric grid replaced by the linear grid                killed
+  sample of one key per cell instead of 16                  killed
+  prefix digit one bit wider                                killed
+  prefix_bits off by one at powers of two                   killed
+  every leaf sorted, constant ones included                 killed
+  a grid with every key in one cell counted as a split      killed
+  stalled leaves not counted                                killed
+  union cells taken from the variant's grid                 killed
+  moved keys counted once per scatter                       killed
+  scatter guard position >= end -> >                        SURVIVED: equivalent, the counts are exact so the
+                                                            guard is never reached by a correct grid
+  scattered keys reversed                                   killed
+  children at the depth of their parent                     killed
+  depth not recorded                                        killed
+  input not copied before each timed sort                   killed (after a test of the stats per round)
+  warmup round measured                                     killed
+  output checked against itself                             SURVIVED: every sorter is correct, so no test can
+                                                            reach the check without a faulty sorter
+  RALPS splits not recorded                                 killed
+  single grids built with B intervals                       killed
+
+Matrix run, on the clean commit 56aaf43 with MemAvailable 4,079,772 kB before the start, default allocator:
+  /usr/bin/time ./target/release/ablation_matrix docs/validation/p11-3-ablation-matrix.jsonl \
+    > docs/validation/p11-3-ablation-matrix.md
+  maxrss 42,168 KiB, 211.92 s, exit 0
+  26 inputs measured (u64 and f64, 13 inputs of 1,000,000 keys), 7 sorters each, 0 failures, none not run.
+  Other programs used 12.2 % of the processors in the median input, 26.4 % at most.

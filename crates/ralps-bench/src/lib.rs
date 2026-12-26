@@ -19,7 +19,11 @@
 //!
 //! [`host_run_fits`] and [`matrix_workers`] plan the sizes and numbers of workers of the program `scaling_matrix`
 //! (P11.2).
+//!
+//! [`ablation_sort`] runs one recursion with one grid variant, and [`time_ablation`] times the variants beside the
+//! standard sort and RALPS for the program `ablation_matrix` (P11.3).
 
+mod ablation;
 mod cache;
 mod correctness;
 mod error;
@@ -38,6 +42,10 @@ mod sha256;
 mod skewed;
 mod uniform;
 
+pub use ablation::{
+    ablation_sort, prefix_bits, time_ablation, AblationConfig, AblationError, AblationMeasurement,
+    AblationSorter, AblationStats, GridVariant, SAMPLE_KEYS_PER_CELL,
+};
 pub use cache::{time_memory_passes, MemoryPasses};
 pub use correctness::{check_output, matrix_distributions, run_cell, CellFailure, MATRIX_ORDERS};
 pub use error::GeneratorError;
