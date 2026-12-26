@@ -8,7 +8,7 @@ use std::fs;
 use std::num::NonZeroUsize;
 use std::process::Command;
 
-use ralps_bench::{Distribution, Order};
+use ralps_bench::{matrix_distributions, Distribution, GeneratedKey, Order};
 use ralps_core::{BlockSettings, CostModel, Fallback, MemoryBudget, SortParameters};
 
 pub const WARMUPS: usize = 3;
@@ -66,6 +66,23 @@ pub fn inputs() -> [(&'static str, Distribution<u64>, Order); 6] {
         ),
         ("sorted", uniform(), Order::Ascending),
     ]
+}
+
+/// The 13 inputs of the matrices of P11 for one key type: the eleven distributions in generated order, then sorted
+/// and reverse uniform keys.
+pub fn matrix_inputs<K: GeneratedKey>(
+    low: K,
+    high: K,
+    large: K,
+) -> Vec<(&'static str, Distribution<K>, Order)> {
+    let mut inputs: Vec<_> = matrix_distributions(low, high, large)
+        .into_iter()
+        .map(|(name, distribution)| (name, distribution, Order::Generated))
+        .collect();
+    let uniform = || Distribution::Uniform { low, high };
+    inputs.push(("sorted", uniform(), Order::Ascending));
+    inputs.push(("reverse", uniform(), Order::Descending));
+    inputs
 }
 
 /// The same settings for every number of workers, so that every sorter does the same recursion.
