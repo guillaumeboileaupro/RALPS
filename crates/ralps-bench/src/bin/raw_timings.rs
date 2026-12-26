@@ -14,7 +14,8 @@
 //!   other programs, its peak resident memory and energy, then one line per sorter and repetition.
 //!
 //! After the run the program reads OUTPUT again and checks that each repetition line has every field, that every
-//! output was valid and that no line is missing. It exits with status 1 when a measurement or this check fails.
+//! output was valid, that no line is missing and that at least one input was measured. It exits with status 1 when
+//! a measurement or this check fails.
 
 use std::error::Error;
 use std::fs::{self, File};
@@ -313,6 +314,10 @@ fn check_file(path: &str, expected: usize) -> Result<Vec<String>, Box<dyn Error>
     }
     if lines != expected {
         problems.push(format!("{lines} repetition lines, {expected} expected"));
+    }
+    // A run where every input was refused measured nothing, which is not a result.
+    if expected == 0 {
+        problems.push("no input was measured".to_string());
     }
     Ok(problems)
 }
