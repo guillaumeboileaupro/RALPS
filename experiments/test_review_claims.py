@@ -142,6 +142,33 @@ class Copy(unittest.TestCase):
                              and row["manifest"]["count"] == count else None)
                 self.assertIn("C06: crossover: the GPU is not slower at every size", check(self.root))
 
+    def test_the_inputs_that_win_and_the_size_they_win_from_are_checked(self):
+        # Codex, PR #87: the claim said spread inputs only, but constant keys win at 10,000,000 keys.
+        def slow(row):
+            if "elapsed_ns" in row and row["sorter"] == "parallel-12" and row["input"] == "constant":
+                row["elapsed_ns"] = [10 ** 12] * len(row["elapsed_ns"])
+        self.rewrite("scaling", slow)
+        problems = check(self.root)
+        winners = "'five inputs (exponential, log-uniform, lognormal, normal and uniform keys)'"
+        self.assertIn(f"C03: the raw files give {winners}, not in the claim", problems)
+        self.assertIn(f"C08: the raw files give {winners}, not in the claim", problems)
+
+    def test_a_win_below_the_stated_size_is_reported(self):
+        def fast(row):
+            if "elapsed_ns" in row and row["sorter"] == "parallel-12" and row["manifest"]["count"] == 100_000:
+                row["elapsed_ns"] = [1] * len(row["elapsed_ns"])
+        self.rewrite("scaling", fast)
+        self.assertEqual(check(self.root), ["C03: the raw files give 'only from 100,000 keys', not in the claim"])
+
+    def test_no_win_of_twelve_workers_refutes_the_scaling_claims(self):
+        def slow(row):
+            if "elapsed_ns" in row and row["sorter"] == "parallel-12":
+                row["elapsed_ns"] = [10 ** 12] * len(row["elapsed_ns"])
+        self.rewrite("scaling", slow)
+        problems = check(self.root)
+        self.assertIn("C03: scaling: 12 workers never beat std", problems)
+        self.assertIn("C08: scaling: 12 workers never beat std", problems)
+
     def test_a_gpu_faster_than_std_on_one_input_refutes_the_baselines(self):
         self.rewrite("baselines", lambda row: row.update(elapsed_ns=[1] * 10)
                      if row.get("sorter") == "gpu" and row.get("input") == "uniform" else None)

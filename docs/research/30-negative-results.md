@@ -111,5 +111,5 @@ python3 -m unittest discover -s experiments
 - The table restates measurements. It does not test the remedies it proposes: a sampled third grid, a presortedness
   check, a size threshold, or a smaller grid for cells just above the GPU leaf capacity.
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
-- Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, by 1.38 to 1.71
+- Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
   times at 10,000,000 keys.

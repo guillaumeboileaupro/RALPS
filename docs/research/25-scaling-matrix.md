@@ -2,8 +2,8 @@
 
 ## Result
 
-The parallel recursion with 12 workers is faster than the standard sort only from 1,000,000 keys, and only on
-inputs whose keys are spread: at 10,000,000 keys it wins on uniform, log-uniform, normal, lognormal, exponential
+The parallel recursion with 12 workers is faster than the standard sort only from 1,000,000 keys, and not on every
+input: at 10,000,000 keys it wins on uniform, log-uniform, normal, lognormal, exponential
 and constant keys, by 1.38 to 1.71 times, and loses on the seven others. On sorted keys it is 13 times slower,
 because the standard sort detects the order and the recursion does not. From 1 to 12 workers the recursion gets
 3.8 to 5.6 times faster at 10,000,000 keys. Below 1,000,000 keys every sorter of the project is slower than the

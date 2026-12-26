@@ -3,12 +3,14 @@
 ## Result
 
 The review registers 18 claims about speed, correctness and novelty, from the top documents, the GPU chapter, the
-experiment register and three notes. 9 of them hold against the raw files. 9 were wrong or stale, and are corrected
+experiment register and three notes. 8 of them hold against the raw files. 10 were wrong or stale, and are corrected
 in place:
 
 - **Stale status.** The README still said that the GPU backend was planned and that the GPU engine was not
   implemented, although `device_sort` has sorted a block since P09.6 (C02, C04). It quoted the first measurements of
   P07.6, "about as fast as the Rust standard sort on one thread", which the scaling matrix of P11.2 replaced (C03).
+- **A wrong qualifier.** The README said 12 workers beat the standard sort only on inputs whose keys are spread, but
+  one of the six inputs that win at 10,000,000 keys is constant keys (C03, C08). Codex found it on PR #87.
   The research dossier still listed only the results of P07 and P08 as empirical (C10).
 - **A range that left out its worst case.** The README, the GPU chapter and the note of P09.7 said the GPU sort was
   "9 to 33 times slower" than the standard sort for 1,000,000 keys. That holds for five of the six inputs; on sorted
@@ -33,12 +35,12 @@ of that check that the claim states.
 |---|---|---|---|---|---|
 | C01 | `README.md` | supported | No performance superiority has been established. | [30-negative-results.md](../../docs/research/30-negative-results.md), [25-scaling-matrix.md](../../docs/research/25-scaling-matrix.md) | 12 workers beat std only from 1,000,000 keys on spread inputs; no baseline other than std was measured. |
 | C02 | `README.md` | corrected | A GPU backend on wgpu (Vulkan) exists behind the `gpu` feature, and the public sort does not use it | [04-gpu.md](../../docs/research/04-gpu.md), [22-gpu-routing.md](../../docs/research/22-gpu-routing.md) | The GPU crate of P09 and P10 sorts a block; the README still called it planned. |
-| C03 | `README.md` | corrected | 12 workers on 6 cores are 3.8 to 5.6 times faster than one at 10,000,000 keys, and faster than the Rust standard sort only from 1,000,000 keys and only on inputs whose keys are spread | raw files (workers), [25-scaling-matrix.md](../../docs/research/25-scaling-matrix.md) | The status quoted the first measurements of P07.6, superseded by P11.2. |
+| C03 | `README.md` | corrected | 12 workers on 6 cores are 3.8 to 5.6 times faster than one at 10,000,000 keys, and faster than the Rust standard sort only from 1,000,000 keys: at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys) | raw files (scaling), [25-scaling-matrix.md](../../docs/research/25-scaling-matrix.md) | The status quoted the first measurements of P07.6, superseded by P11.2; constant keys also win at 10,000,000 (Codex, PR #87). |
 | C04 | `README.md` | corrected | The GPU engine sorts a block, but it is slower than the CPU at every measured size | raw files (crossover), [23-gpu-crossover.md](../../docs/research/23-gpu-crossover.md) | device_sort exists since P09.6; the README said the engine was not implemented. |
 | C05 | `README.md` | corrected | it is 9 to 33 times slower than the standard sort for 1,000,000 keys on five inputs, and 467 times on sorted keys | raw files (gpu_baselines), [19-gpu-baselines.md](../../docs/research/19-gpu-baselines.md) | The range 9 to 33 left out the sorted input, where the ratio is 467. |
 | C06 | `README.md` | supported | `gpu_crossover` finds no size, from 256 to 2,097,152 keys, at which the GPU sort is faster on the development laptop | raw files (crossover), [23-gpu-crossover.md](../../docs/research/23-gpu-crossover.md) | Slower than std and 12 workers at 8 of 8 sizes. |
 | C07 | `README.md` | supported | on the development laptop all 22,176 cells pass | raw files (correctness), [24-correctness-matrix.md](../../docs/research/24-correctness-matrix.md) | Every cell of the raw matrix is valid. |
-| C08 | `README.md` | supported | with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs whose keys are spread, by up to 1.71 times, and loses on the seven others | raw files (scaling), [25-scaling-matrix.md](../../docs/research/25-scaling-matrix.md) | Recomputed from the medians of the raw times. |
+| C08 | `README.md` | corrected | with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys), by up to 1.71 times, and loses on the seven others | raw files (scaling), [25-scaling-matrix.md](../../docs/research/25-scaling-matrix.md) | One of the six winning inputs is constant keys, which are not spread (Codex, PR #87). |
 | C09 | `README.md` | supported | sampled splitters are fastest on 14 of 26 inputs and the union grid on 3, a negative result for the union grid | raw files (ablation), [26-matched-ablations.md](../../docs/research/26-matched-ablations.md) | Recomputed from the medians of the raw times. |
 | C10 | `RESEARCH.md` | corrected | They are mostly unfavorable; see the [negative results](docs/research/30-negative-results.md). | [30-negative-results.md](../../docs/research/30-negative-results.md) | The dossier listed only the results of P07 and P08 as empirical. |
 | C11 | `METHOD.md` | supported | This does not prove novelty. | [13-prior-art.md](../../docs/research/13-prior-art.md) | A targeted review, not a systematic search, found related work. |
@@ -50,7 +52,7 @@ of that check that the claim states.
 | C17 | `docs/research/07-experiment-register.md` | supported | 22,176 cells up to 1,000,000 keys, no failure | raw files (correctness), [24-correctness-matrix.md](../../docs/research/24-correctness-matrix.md) | Every cell of the raw matrix is valid. |
 | C18 | `docs/research/07-experiment-register.md` | supported | sampled splitters beat the union grid | raw files (ablation), [26-matched-ablations.md](../../docs/research/26-matched-ablations.md) | 14 of 26 against 3. |
 
-18 claims: 9 supported, 9 corrected.
+18 claims: 8 supported, 10 corrected.
 <!-- end: generated by experiments/review_claims.py -->
 
 ## Contract

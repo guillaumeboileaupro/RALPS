@@ -59,24 +59,29 @@ def need(table, key, name):
 
 # Facts of the raw files. Each check returns its facts as text, or raises when the raw files refute the claim.
 
-def workers(raw):
-    times = medians(raw("scaling"), lambda record: (record["manifest"]["count"], record["input"], record["sorter"]))
-    largest = max(size for size, _, _ in times)
-    inputs = sorted({name for size, name, _ in times if size == largest})
-    gains = [need(times, (largest, name, "parallel-1"), "scaling") / need(times, (largest, name, "parallel-12"),
-                                                                            "scaling") for name in inputs]
-    return {"range": f"{min(gains):.1f} to {max(gains):.1f} times"}
-
-
 def scaling(raw):
     times = medians(raw("scaling"), lambda record: (record["manifest"]["count"], record["input"], record["sorter"]))
-    largest = max(size for size, _, _ in times)
-    inputs = sorted({name for size, name, _ in times if size == largest})
-    speedups = [need(times, (largest, name, "std"), "scaling") / need(times, (largest, name, "parallel-12"), "scaling")
-                for name in inputs]
-    wins = sum(speedup > 1 for speedup in speedups)
-    return {"wins": f"on {word(wins)} inputs", "best": f"{max(speedups):.2f} times",
-            "losses": f"the {word(len(inputs) - wins)} others"}
+    if not times:
+        raise FigureError("scaling: no timing")
+    sizes = sorted({size for size, _, _ in times})
+    inputs = sorted({name for _, name, _ in times})
+
+    def speedup(size, name, sorter="std"):
+        return need(times, (size, name, sorter), "scaling") / need(times, (size, name, "parallel-12"), "scaling")
+
+    winning = [size for size in sizes if any(speedup(size, name) > 1 for name in inputs)]
+    if not winning:
+        raise FigureError("scaling: 12 workers never beat std")
+    largest = sizes[-1]
+    winners = [name for name in inputs if speedup(largest, name) > 1]
+    if not winners:
+        raise FigureError(f"scaling: 12 workers do not beat std at {largest:,} keys")
+    best = max(speedup(largest, name) for name in inputs)
+    gains = [speedup(largest, name, "parallel-1") for name in inputs]
+    named = ", ".join(winners[:-1]) + " and " + winners[-1] if len(winners) > 1 else winners[0]
+    return {"range": f"{min(gains):.1f} to {max(gains):.1f} times", "threshold": f"only from {winning[0]:,} keys",
+            "winners": f"{word(len(winners))} inputs ({named} keys)", "wins": f"on {word(len(winners))} inputs",
+            "best": f"{best:.2f} times", "losses": f"the {word(len(inputs) - len(winners))} others"}
 
 
 def ablation(raw):
@@ -140,7 +145,7 @@ def drift(raw):
     return {}
 
 
-CHECKS = {"workers": workers, "scaling": scaling, "ablation": ablation, "crossover": crossover,
+CHECKS = {"scaling": scaling, "ablation": ablation, "crossover": crossover,
           "gpu_ratio": gpu_ratio, "gpu_baselines": gpu_baselines, "correctness": correctness, "drift": drift}
 
 
