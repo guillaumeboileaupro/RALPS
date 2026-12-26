@@ -1,0 +1,16 @@
+182 cells from docs/validation/p11-4-raw-timings.jsonl
+half width of the 95 % interval of the median, relative to the median: median 0.1062, largest 2.1867
+speedup over std, by key type and sorter: faster / slower / undecided
+  f64 parallel-1    0 / 13 /  0
+  f64 parallel-12   6 /  5 /  2
+  f64 parallel-2    0 / 13 /  0
+  f64 parallel-4    4 /  7 /  2
+  f64 parallel-8    6 /  5 /  2
+  f64 sequential    0 / 13 /  0
+  u64 parallel-1    0 / 13 /  0
+  u64 parallel-12   5 /  6 /  2
+  u64 parallel-2    0 / 12 /  1
+  u64 parallel-4    0 /  7 /  6
+  u64 parallel-8    4 /  6 /  3
+  u64 sequential    0 / 13 /  0
+0 problems
