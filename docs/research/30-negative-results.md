@@ -96,8 +96,8 @@ than `std`, but its own table gives 14 at 262,144 keys (74.559 ms against 5.305 
 - `experiments/test_negative_results.py` checks that:
   - the table of this note is reproduced from the raw files;
   - three values match an independent reading of the raw files;
-  - a changed source, a missing source, an edited table, a missing or repeated marker, a missing cell, and a line
-    that is not JSON are each reported.
+  - a changed source, a missing source, an edited table, a missing or repeated marker, a missing cell of any
+    sorter, a missing verdict, a cell missing from the later run, and a line that is not JSON are each reported.
 - Mutation testing of the script: [raw output](../validation/p12-2-negative-results-checks.txt).
 
 ```sh

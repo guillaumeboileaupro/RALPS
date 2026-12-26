@@ -38,3 +38,16 @@ Values checked against the earlier notes:
      (23-gpu-crossover.md said 20 to 280; its own table gives 74.559 / 5.305 = 14.05 at 262,144 keys; corrected to
      14 to 276)
   N6 45 of 91 inside, 46 below, 0 above, smallest ratio 0.76 (28-uncertainty.md: 45 of 91, 46 below)
+
+Codex review of d6700b5 (PR #86), one P2: a lost record of a project sorter below 1,000,000 keys was dropped from
+the count of N4 (234 cells became 233) and the check passed. Reproduced before the fix with a probe on the real
+files; the same gap held for the verdicts of N2 and N3 (a lost f64 zipf cell) and for the drift of N6 (a cell of the
+earlier run missing from the later one gave 45 of 90). Fixed in 81fb7d8: each of the four now raises FigureError
+("scaling: no 1000 uniform parallel-12", "uncertainty: no f64 zipf parallel-12", "uncertainty: no f64 zipf
+sequential", "drift: the raw timings have no u64 zipf parallel-4 at 1000000 keys"). The drift guard is in
+report_figures.drift_rows, so it also protects the figures of P12.1.
+  python3 -m unittest discover -s experiments          40 passed (23 for the negative results)
+  mutants of negative_results.py                       25 of 25 killed (the small-size loop was rewritten; mutants
+                                                       of its filters and of the missing-verdict guard added)
+  mutant removing the drift guard of report_figures.py killed
+  negative_results.py --check and report_figures.py --check: 0 problems each; table and figures unchanged

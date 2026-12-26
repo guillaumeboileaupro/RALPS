@@ -1683,8 +1683,9 @@ Dependencies: P11; target docs/research.
   slower than `std` on 26 of 26 cells on one thread and in 0 of 234 cells faster below 1,000,000 keys; 12 workers
   give 5 / 6 / 2 (u64) and 6 / 5 / 2 (f64) faster / slower / undecided; the GPU is slower at 8 of 8 sizes; 45 of 91
   medians of one run fall inside the intervals of the next. `--check` fails on a missing source or cell, a missing or
-  repeated marker, or a table that differs, and runs in CI through `experiments/test_negative_results.py` (20 tests,
-  24 of 24 mutants killed). At `a90e4cd`: 0 problems. The check found an error in the crossover note (20 to 280
+  repeated marker, or a table that differs, and runs in CI through `experiments/test_negative_results.py` (23 tests,
+  25 of 25 mutants killed). At `a90e4cd`: 0 problems. Codex found that a lost cell was dropped from the counts; fixed
+  in `81fb7d8`, which refuses it. The check found an error in the crossover note (20 to 280
   times slower; its table gives 14 to 276), corrected ([note](docs/research/30-negative-results.md),
   [checks](docs/validation/p12-2-negative-results-checks.txt)).
   Not done: the remedies the note proposes (a sampled third grid, a presortedness check, a size threshold, a smaller
