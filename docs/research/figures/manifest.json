@@ -1,0 +1,18 @@
+{
+ "generator": "experiments/report_figures.py",
+ "outputs": {
+  "ablation-grids.csv": "d6289f51d9031cec2915f719e49f08f637bb3af03d830ebf6cedd5f650469071",
+  "ablation-grids.svg": "759f57fe86965ca40b6f75e832088cb373bf453e2a1651084d2592ab9d8037ff",
+  "run-drift.csv": "71819db8597c9f1a8b6ceb64b492f23ed2ac3c36d95839d8f7fff3af34a5940f",
+  "run-drift.svg": "3bad9e76500558fd9d9c4ee479674e18abc9b915ee075708e38f377d741ca96f",
+  "scaling-speedup.csv": "a070fc9e9d95495338823a923ddcfb9c804b2ad1b845d833dadfd37f05d7f68b",
+  "scaling-speedup.svg": "ce8aeed2977b79763f4f9f37692986759b1a1eeff372f26d8e6691b90695271f",
+  "uncertainty-parallel-12.csv": "5634aa4e0ae216909b99f4b7d477b91d1adfa6910b7fc9de9294648e0268d714",
+  "uncertainty-parallel-12.svg": "2385754003b3fbc0bd746515ec73603e9f86c3b2698b1686bf02015b13fa41d2"
+ },
+ "sources": {
+  "docs/validation/p11-2-scaling-matrix.jsonl": "d0f75ee130bbdc7979a7d1c64cae9910691032aefa1a061a763f21a55e907e36",
+  "docs/validation/p11-3-ablation-matrix.jsonl": "3e49e861e171d28797c8b0d3d940ea7f9d33cfbca980f16f200e5c4c10ff5fe8",
+  "docs/validation/p11-5-uncertainty.jsonl": "ea5f88c2d7629c3cfc019c20c5aca6ac6be774edafc268ac6db6edd97326e987"
+ }
+}
