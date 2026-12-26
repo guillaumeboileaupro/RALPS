@@ -1576,13 +1576,13 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   CI evidence: PR #80 at `ed1ae9b` passed phase-order, source-layout and tests; Codex did not review it (usage limit
   reached); merged without review as `61581ba` at the user's request.
 
-- [ ] P11.3 Run matched ablations
+- [x] P11.3 Run matched ablations
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for run matched ablations.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `ablation_sort` runs one recursion (local bounds, the leaf rules of the core, exact counts, a scatter by
   cell) with one of five grids: the union grid, linear splitting with local bounds, the geometric grid, sampled
   splitters and the prefix grid (the floating-point prefix grid on f64), each with about the cells of the union grid
@@ -1595,14 +1595,27 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   Not done: scheduling, routing and SIMD ablations (covered by P11.2 and P10.5, or no SIMD kernel), other sizes,
   parallel ablations, confidence intervals (P11.5). Sampled splitters merge repeated boundaries, so their match is
   approximate.
+  CI evidence: PR #81 at `27948c5` passed phase-order, source-layout and tests; Codex did not review it (usage limit
+  reached); merged without review as `226351b` at the user's request.
 
 - [ ] P11.4 Capture raw timings and hardware
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for capture raw timings and hardware.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for capture raw timings and hardware.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `raw_timings` writes one JSON line per measured repetition (input, dtype, n, seed, SHA-256, sorter,
+  workers, repetition, elapsed_ns, peak_bytes, valid) and header lines with the commit, compiler, build flags (from a
+  build script), CPU topology, caches, RAM, governor, frequencies, DRM cards, wgpu adapters, VRAM and RAPL energy;
+  values the system does not give are null with the reason. It then reads its output again and fails on a missing
+  field, an invalid output, a missing line or a run that measured nothing. `tests/hardware_record.rs` kills 20 of 20
+  mutants. At `e9fec2d` on the laptop: 1,820 repetition lines, 26 inputs of 1,000,000 u64 and f64 keys, 0 problems.
+  The u64 medians are 0.84 to 1.31 times those of P11.2 (median 1.09). A first run refused every input for lack of
+  memory and exited with status 0; fixed in `e9fec2d` ([raw](docs/validation/p11-4-raw-timings.jsonl),
+  [checks](docs/validation/p11-4-raw-timings-checks.txt), [note](docs/research/27-raw-timings.md)).
+  Not done: energy (RAPL needs root here), VRAM (integrated GPU), peak memory per sorter (the peak is per input),
+  load balance per worker, confidence intervals (P11.5).
 
 - [ ] P11.5 Compute uncertainty
   - [ ] Review prerequisite evidence and current implementation.

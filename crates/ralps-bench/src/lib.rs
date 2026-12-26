@@ -27,6 +27,7 @@ mod ablation;
 mod cache;
 mod correctness;
 mod error;
+mod hardware;
 mod host_memory;
 mod input;
 mod key;
@@ -49,6 +50,11 @@ pub use ablation::{
 pub use cache::{time_memory_passes, MemoryPasses};
 pub use correctness::{check_output, matrix_distributions, run_cell, CellFailure, MATRIX_ORDERS};
 pub use error::GeneratorError;
+pub use hardware::{
+    cpu_list_len, json_string, missing_fields, parse_size, peak_resident_bytes, read_caches,
+    read_drm_cards, read_energy, reset_peak_resident, BuildInfo, Cache, CpuTopology, DrmCard,
+    RawTiming, Reading, BUILD, RAW_TIMING_FIELDS,
+};
 pub use host_memory::{available_bytes, gpu_run_fits, GPU_BYTES_PER_KEY, GPU_RESERVE_BYTES};
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
 pub use key::GeneratedKey;

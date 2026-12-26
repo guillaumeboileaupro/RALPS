@@ -1,0 +1,32 @@
+P11.4 raw timings and hardware: checks and run.
+
+Code commits: 927a48e (feat: capture one raw timing per repetition with the hardware, build and peak memory) and
+e9fec2d (fix: fail raw_timings when no input was measured).
+Machine: Intel Core i7-10850H, 12 logical processors, 15.2 GiB RAM, governor powersave, rustc 1.98.0, release.
+
+Checks before the code commits:
+  cargo fmt --check                                                     ok
+  cargo clippy --workspace --all-targets -- -D warnings                 ok
+  cargo clippy --workspace --all-targets --all-features -- -D warnings  ok
+  cargo test --workspace                                                367 passed, 0 failed, 18 ignored
+  cargo test -p ralps-bench --test hardware_record                      11 passed
+  layout and phase guards (pre-commit hook)                             ok
+
+Mutants of crates/ralps-bench/src/hardware.rs, each run against tests/hardware_record.rs: 20 of 20 killed
+(JSON escapes, sockets, core counts, vector flags, size units and overflow, processor lists, cache gaps, VmHWM
+units, nested and escaped keys of missing_fields, card names and order, rustflags). Two tests were added during the
+check: a fourth cache after a broken one, and a build with flags.
+
+First run, at 927a48e: every input refused. MemAvailable had fallen from 3,748,472 kB (after the user allowed
+ng serve to be stopped) to 3,227,267,072 bytes, below the need of 3,285,225,472 bytes (64 MB and the 3 GiB
+reserve). The program then printed "0 repetition lines checked, 0 problems" and exited with status 0: a false pass,
+fixed in e9fec2d, after which a run that measures nothing exits with status 1 (checked with a size of 10^11 keys).
+That output was deleted.
+
+Run, on the clean commit e9fec2d, after the user closed browser tabs (MemAvailable 3,417,916 kB):
+  cargo build --release -p ralps-bench --features gpu --bin raw_timings
+  MALLOC_ARENA_MAX=1 /usr/bin/time ./target/release/raw_timings docs/validation/p11-4-raw-timings.jsonl \
+    > docs/validation/p11-4-raw-timings-check.txt
+  maxrss 86,132 KiB, 131.46 s, exit 0
+  "1820 repetition lines checked, 0 problems, 0 failed measurements"
+  26 inputs (u64 and f64, 13 inputs of 1,000,000 keys), 7 sorters, 10 repetitions; none not run.

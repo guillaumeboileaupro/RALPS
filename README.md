@@ -60,6 +60,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `cargo run --release -p ralps-bench --bin ablation_matrix -- OUTPUT.jsonl` compares the union grid with linear, geometric, sampled-splitter and prefix grids of the same number of cells in one recursion; on 1,000,000 u64 and f64 keys sampled splitters are fastest on 14 of 26 inputs and the union grid on 3, a negative result for the union grid ([matched ablations](docs/research/26-matched-ablations.md)).
 
+`MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --features gpu --bin raw_timings -- OUTPUT.jsonl` writes one JSON line per measured repetition with the commit, build flags, CPU topology, caches, GPU, driver and peak memory, and checks that no field or line is missing ([raw timings](docs/research/27-raw-timings.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

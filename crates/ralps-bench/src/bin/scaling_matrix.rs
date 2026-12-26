@@ -22,13 +22,13 @@ use std::process::ExitCode;
 use std::thread;
 
 use ralps_bench::{
-    available_bytes, host_bytes_per_key_byte, host_run_fits, matrix_distributions, matrix_workers,
-    measure, quartiles, speedup, Distribution, InputSpec, NotRun, Order, Sorter,
+    available_bytes, host_bytes_per_key_byte, host_run_fits, matrix_workers, measure, quartiles,
+    speedup, InputSpec, NotRun, Sorter,
 };
 
 mod common;
 
-use common::{environment, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
 
 const USAGE: &str = "usage: scaling_matrix OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
@@ -42,21 +42,6 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// The 13 inputs: the distributions in generated order, then sorted and reverse uniform keys.
-fn matrix_inputs() -> Vec<(&'static str, Distribution<u64>, Order)> {
-    let mut inputs: Vec<_> = matrix_distributions(0_u64, u64::MAX, 1_000_000)
-        .into_iter()
-        .map(|(name, distribution)| (name, distribution, Order::Generated))
-        .collect();
-    let uniform = || Distribution::Uniform {
-        low: 0,
-        high: u64::MAX,
-    };
-    inputs.push(("sorted", uniform(), Order::Ascending));
-    inputs.push(("reverse", uniform(), Order::Descending));
-    inputs
 }
 
 fn available_memory() -> Option<u64> {
@@ -104,7 +89,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     println!("|---|---:|---|---:|---:|---:|---:|");
     let mut failures = 0_usize;
     for &count in &sizes {
-        for (name, distribution, order) in matrix_inputs() {
+        for (name, distribution, order) in matrix_inputs(0_u64, u64::MAX, 1_000_000) {
             if let Err(reason) = host_run_fits(available_memory(), count, KEY_BYTES, per_key_byte) {
                 writeln!(file, "{}", not_run_line(name, count, reason))?;
                 eprintln!("{name}, {count} keys: not run, {reason:?}");

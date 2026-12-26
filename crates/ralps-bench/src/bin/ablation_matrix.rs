@@ -20,15 +20,14 @@ use std::process::ExitCode;
 use std::thread;
 
 use ralps_bench::{
-    available_bytes, host_bytes_per_key_byte, host_run_fits, matrix_distributions, quartiles,
-    speedup, time_ablation, AblationSorter, Distribution, GeneratedKey, GridVariant, InputSpec,
-    NotRun, Order,
+    available_bytes, host_bytes_per_key_byte, host_run_fits, quartiles, speedup, time_ablation,
+    AblationSorter, GeneratedKey, GridVariant, InputSpec, NotRun,
 };
 use ralps_core::{BlockSettings, SortKey};
 
 mod common;
 
-use common::{environment, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
 
 const USAGE: &str = "usage: ablation_matrix OUTPUT [KEYS...]";
 
@@ -40,22 +39,6 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-/// The 13 inputs of `scaling_matrix`: the distributions in generated order, then sorted and reverse uniform keys.
-fn matrix_inputs<K: GeneratedKey>(
-    low: K,
-    high: K,
-    large: K,
-) -> Vec<(&'static str, Distribution<K>, Order)> {
-    let mut inputs: Vec<_> = matrix_distributions(low, high, large)
-        .into_iter()
-        .map(|(name, distribution)| (name, distribution, Order::Generated))
-        .collect();
-    let uniform = || Distribution::Uniform { low, high };
-    inputs.push(("sorted", uniform(), Order::Ascending));
-    inputs.push(("reverse", uniform(), Order::Descending));
-    inputs
 }
 
 fn not_run_line(key: &str, name: &str, count: usize, reason: NotRun) -> String {
