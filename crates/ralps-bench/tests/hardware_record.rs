@@ -203,8 +203,11 @@ fn the_peak_of_this_process_follows_a_large_allocation() {
     let read = || peak_resident_bytes(&fs::read_to_string("/proc/self/status").unwrap()).unwrap();
     reset_peak_resident().unwrap();
     let before = read();
-    let block = vec![1_u8; 64 << 20];
-    assert!(read() >= before + (60 << 20), "{} then {}", before, read());
+    // `black_box` keeps the written block, which an optimized build could otherwise remove.
+    let block = std::hint::black_box(vec![1_u8; 64 << 20]);
+    let during = read();
+    assert!(during >= before + (60 << 20), "{before} then {during}");
+    assert_eq!(std::hint::black_box(&block)[(64 << 20) - 1], 1);
     drop(block);
     reset_peak_resident().unwrap();
     assert!(read() < before + (60 << 20));
