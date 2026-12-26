@@ -42,3 +42,17 @@ Run, on the clean commit 20d235f:
   "0 problems"; 0.22 s, maxrss 46,496 KiB, exit 0
   negative_results.py --check and report_figures.py --check: 0 problems each
   python3 -m unittest discover -s experiments: 68 tests, OK
+
+Codex review of b1c3408 (PR #87), one P2: C03 said 12 workers beat std only on inputs whose keys are spread, but
+the check compared only 1 with 12 workers, and constant keys beat std at 10,000,000 keys (1.56 times). C08 had the
+same qualifier: one of its six winning inputs is constant keys. Reproduced on the raw medians before the fix. Fixed
+in 5b33725: the scaling check gives the smallest size with a win ("only from 1,000,000 keys") and the inputs that
+win at the largest size, anchored on their count ("six inputs (constant, exponential, log-uniform, lognormal, normal
+and uniform keys)"), since a shorter list was a substring of the full one; C03 and C08 now state them, C08 is
+corrected, and note 25 no longer says "only on inputs whose keys are spread".
+  Review: 18 claims, 8 supported, 10 corrected.
+  python3 -m unittest discover -s experiments          71 passed (31 for the claim review)
+  mutants of review_claims.py                          34 of 34 killed (scaling mutants added: the workers
+                                                       compared, the winning sizes, the win threshold, the best
+                                                       speedup, the no-win guard, the threshold size, the list)
+  review_claims.py, negative_results.py and report_figures.py --check: 0 problems each

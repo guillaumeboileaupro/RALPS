@@ -1706,9 +1706,10 @@ Dependencies: P11; target docs/research.
   register and three notes, each with its exact text, a verdict, evidence and, for numbers, a check of
   `experiments/review_claims.py` that recomputes them from six raw files. `--check` fails when a claim left its
   document, a replaced text came back, a number differs, the raw files refute a claim, or the table of the note
-  differs; it runs in CI through `experiments/test_review_claims.py` (28 tests, 30 of 30 mutants killed). At
-  `20d235f`: 0 problems. 9 claims supported, 9 corrected: the README still called the GPU backend planned and
-  quoted the first CPU measurements; the GPU over std range of P09.7 left out sorted keys (467 times; 470 in the
+  differs; it runs in CI through `experiments/test_review_claims.py` (31 tests, 34 of 34 mutants killed). At
+  `20d235f`: 0 problems. 8 claims supported, 10 corrected: the README still called the GPU backend planned and
+  quoted the first CPU measurements, and said 12 workers win only on spread inputs, although constant keys win too
+  (found by Codex, fixed in `5b33725`); the GPU over std range of P09.7 left out sorted keys (467 times; 470 in the
   table came from rounded times); P12.2 gave P09.7 13 inputs instead of six
   ([note](docs/research/31-claim-review.md), [checks](docs/validation/p12-3-claim-review-checks.txt)).
   Not done: the other sentences of the research notes 14 to 30 were not reviewed one by one; a paraphrase of a
