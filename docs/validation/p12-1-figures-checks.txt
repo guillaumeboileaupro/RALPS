@@ -1,0 +1,39 @@
+P12.1 report figures: checks and run.
+
+Code commit: da5c925 (feat: reproduce four report figures from the raw results of P11), with the generated files in
+docs/research/figures.
+Sources (SHA-256 in docs/research/figures/manifest.json):
+  docs/validation/p11-2-scaling-matrix.jsonl   (P11.2, written at a252f98)
+  docs/validation/p11-3-ablation-matrix.jsonl  (P11.3, written at 56aaf43)
+  docs/validation/p11-5-uncertainty.jsonl      (P11.5, written at 2a19cd2 from the raw timings of e9fec2d)
+Python 3.7.3 locally, standard library only; CI runs the same tests with its own python3.
+
+Checks before the code commit:
+  python3 -m unittest discover -s experiments          17 passed (11 new)
+  python3 scripts/source_layout_guard.py               ok (SVG and CSV are not source files for the guard)
+  cargo test --workspace                               378 passed, 0 failed
+  layout and phase guards (pre-commit hook)            ok
+
+Mutants of experiments/report_figures.py, each run against experiments/test_report_figures.py: 16 of 16 killed
+(speedup direction, median, missing cells of the scaling and ablation data, the set of grids for the fastest, the
+count of fastest inputs, both bounds of the interval test, drift direction, the u64 filter, source hashes, early
+return on a changed source, byte comparison, unexpected files, number format, missing manifest, lines that are not
+JSON). A first pass left 3 alive: the skipped header of the uncertainty file was equivalent (it has no sorter) and
+was removed; tests were added for an earlier median above the interval and for an f64 cell of the earlier run.
+
+Visual inspection: each SVG converted with ImageMagick convert -density 110 and looked at. Corrections before the
+commit: opaque band instead of fill-opacity (drawn solid by the converter), a 0.02 tick on the first figure,
+labels of the ablation figure in a column of their own (one overflowed), ticks of that figure spaced out.
+
+Run, on the clean commit da5c925:
+  /usr/bin/time python3 experiments/report_figures.py --check
+  "0 problems"; 0.06 s, maxrss 16,288 KiB, exit 0
+  python3 -m unittest discover -s experiments: 17 tests, OK
+
+Values checked against the earlier notes:
+  sampled splitters fastest on 14 of 26 inputs, at worst 1.2641 the fastest grid (26-matched-ablations.md: 14, 1.26)
+  union fastest on 3, worst 1.7372 (1.74)
+  parallel-12 over std at 10,000,000 keys: best 1.7071, worst 0.0767 (25-scaling-matrix.md: up to 1.71, 13 times
+  slower on sorted keys)
+  drift: 45 of 91 inside, none above, smallest ratio 0.7611 (28-uncertainty.md: 45 of 91, 46 below)
+  undecided with 12 workers: u64 zipf and constant, f64 pareto and zipf (28-uncertainty.md)

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="438" viewBox="0 0 720 438" role="img" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title>Speedup of 12 workers over std with 95 % intervals, 1,000,000 keys</title><desc>Percentile bootstrap intervals of the ratio of medians from the raw timings of P11.4; an interval that crosses 1 is undecided.</desc>
+<rect width="720" height="438" fill="#ffffff"/>
+<text x="16" y="26" font-size="15" font-weight="600" fill="#191919">Speedup of 12 workers over std with 95 % intervals, 1,000,000 keys</text>
+<line x1="140.6" y1="68.0" x2="140.6" y2="388.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="140.6" y="404.0" font-size="12" text-anchor="middle" fill="#666666">0.05×</text>
+<line x1="229.0" y1="68.0" x2="229.0" y2="388.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="229.0" y="404.0" font-size="12" text-anchor="middle" fill="#666666">0.1×</text>
+<line x1="317.4" y1="68.0" x2="317.4" y2="388.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="317.4" y="404.0" font-size="12" text-anchor="middle" fill="#666666">0.2×</text>
+<line x1="434.4" y1="68.0" x2="434.4" y2="388.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="434.4" y="404.0" font-size="12" text-anchor="middle" fill="#666666">0.5×</text>
+<line x1="522.8" y1="68.0" x2="522.8" y2="388.0" stroke="#666666" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 3"/>
+<text x="522.8" y="404.0" font-size="12" text-anchor="middle" fill="#666666">1×</text>
+<line x1="611.2" y1="68.0" x2="611.2" y2="388.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="611.2" y="404.0" font-size="12" text-anchor="middle" fill="#666666">2×</text>
+<circle cx="120.0" cy="50.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="130.0" y="54.0" font-size="12" text-anchor="start" fill="#191919">u64</text>
+<circle cx="190.0" cy="50.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="200.0" y="54.0" font-size="12" text-anchor="start" fill="#191919">f64</text>
+<text x="270.0" y="54.0" font-size="12" text-anchor="start" fill="#666666">Dot: speedup. Line: 95 % interval. Dashed: as fast as std.</text>
+<text x="110.0" y="92.0" font-size="12" text-anchor="end" fill="#191919">lognormal</text>
+<line x1="554.3" y1="83.0" x2="591.7" y2="83.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="567.6" cy="83.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="603.2" y1="93.0" x2="633.6" y2="93.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="619.9" cy="93.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="116.0" font-size="12" text-anchor="end" fill="#191919">log-uniform</text>
+<line x1="562.1" y1="107.0" x2="604.3" y2="107.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="590.6" cy="107.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="601.1" y1="117.0" x2="632.5" y2="117.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="612.3" cy="117.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="140.0" font-size="12" text-anchor="end" fill="#191919">exponential</text>
+<line x1="537.3" y1="131.0" x2="586.6" y2="131.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="573.3" cy="131.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="597.2" y1="141.0" x2="621.8" y2="141.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="604.8" cy="141.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="164.0" font-size="12" text-anchor="end" fill="#191919">normal</text>
+<line x1="543.7" y1="155.0" x2="616.9" y2="155.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="564.1" cy="155.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="587.2" y1="165.0" x2="618.3" y2="165.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="603.0" cy="165.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="188.0" font-size="12" text-anchor="end" fill="#191919">uniform</text>
+<line x1="560.2" y1="179.0" x2="601.2" y2="179.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="573.7" cy="179.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="571.6" y1="189.0" x2="609.2" y2="189.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="580.2" cy="189.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="212.0" font-size="12" text-anchor="end" fill="#191919">multimodal</text>
+<line x1="448.6" y1="203.0" x2="500.8" y2="203.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="474.1" cy="203.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="534.9" y1="213.0" x2="564.6" y2="213.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="547.0" cy="213.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="236.0" font-size="12" text-anchor="end" fill="#191919">constant</text>
+<line x1="475.2" y1="227.0" x2="656.7" y2="227.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="500.2" cy="227.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="509.8" y1="237.0" x2="521.2" y2="237.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="515.4" cy="237.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="260.0" font-size="12" text-anchor="end" fill="#191919">pareto</text>
+<line x1="363.0" y1="251.0" x2="462.6" y2="251.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="386.0" cy="251.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="489.0" y1="261.0" x2="526.3" y2="261.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="506.1" cy="261.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="284.0" font-size="12" text-anchor="end" fill="#191919">zipf</text>
+<line x1="467.4" y1="275.0" x2="534.6" y2="275.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="492.6" cy="275.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="488.1" y1="285.0" x2="533.5" y2="285.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="503.7" cy="285.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="308.0" font-size="12" text-anchor="end" fill="#191919">clusters</text>
+<line x1="406.1" y1="299.0" x2="458.2" y2="299.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="432.0" cy="299.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="450.6" y1="309.0" x2="508.2" y2="309.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="472.1" cy="309.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="332.0" font-size="12" text-anchor="end" fill="#191919">duplicates</text>
+<line x1="301.2" y1="323.0" x2="342.5" y2="323.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="319.8" cy="323.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="297.5" y1="333.0" x2="373.4" y2="333.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="318.5" cy="333.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="356.0" font-size="12" text-anchor="end" fill="#191919">reverse</text>
+<line x1="240.9" y1="347.0" x2="266.1" y2="347.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="261.0" cy="347.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="257.1" y1="357.0" x2="287.1" y2="357.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="277.7" cy="357.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<text x="110.0" y="380.0" font-size="12" text-anchor="end" fill="#191919">sorted</text>
+<line x1="143.3" y1="371.0" x2="191.9" y2="371.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="154.3" cy="371.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<line x1="186.8" y1="381.0" x2="288.5" y2="381.0" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<circle cx="201.2" cy="381.0" r="4" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+</svg>

@@ -34,7 +34,7 @@ flowchart TD
     P09["P09 - GPU<br/>done"]:::done
     P10["P10 - Hybrid<br/>done"]:::done
     P11["P11 - Benchmarks<br/>done"]:::done
-    P12["P12 - Report<br/>not started"]:::open
+    P12["P12 - Report<br/>in progress"]:::active
     P01 --> P02
     P02 --> P03
     P03 --> P04

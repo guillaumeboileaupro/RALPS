@@ -64,6 +64,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `cargo run --release -p ralps-bench --bin uncertainty -- RAW.jsonl OUTPUT.jsonl` gives each median of such a file a 95 % interval and each speedup over the standard sort a bootstrap interval and a verdict ([uncertainty](docs/research/28-uncertainty.md)).
 
+`python3 experiments/report_figures.py --check` checks that the report figures in `docs/research/figures` are reproduced byte for byte from the raw results of P11 ([report figures](docs/research/29-report-figures.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

@@ -1650,12 +1650,23 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
 Dependencies: P11; target docs/research.
 
 - [ ] P12.1 Reproduce figures
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for reproduce figures.
-  - [ ] Implement or document the contract in docs/research.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for reproduce figures.
+  - [x] Implement or document the contract in docs/research.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `experiments/report_figures.py` (standard library only) draws four SVG figures with CSV tables in
+  `docs/research/figures` from the checked-in P11.2, P11.3 and P11.5 files: speedup of 12 workers by size, speedups
+  with 95 % intervals, the grid ablation and the drift between runs. Its manifest records the SHA-256 of every
+  source and output; `--check` fails on a missing or changed source, a missing cell, or a file that is missing,
+  unexpected or not reproduced byte for byte, and runs in CI through `experiments/test_report_figures.py`
+  (11 tests, 16 of 16 mutants killed). At `da5c925`: 0 problems; the plotted values match an independent reading of
+  the raw files and the numbers of the P11 notes. The figures were inspected as PNG files and corrected before the
+  commit ([figures](docs/research/figures/), [checks](docs/validation/p12-1-figures-checks.txt),
+  [note](docs/research/29-report-figures.md)).
+  Not done: hover and dark versions (static SVG, the CSV files are the table view), figures of the analytical
+  models and of the GPU phases, inspection in a browser.
 
 - [ ] P12.2 Analyze negative results
   - [ ] Review prerequisite evidence and current implementation.

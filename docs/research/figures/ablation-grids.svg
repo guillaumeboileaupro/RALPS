@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title>Time of each variant over the fastest grid of the same input</title><desc>Median and range across 26 inputs of 1,000,000 u64 and f64 keys, one thread; 1 is the fastest grid.</desc>
+<rect width="760" height="330" fill="#ffffff"/>
+<text x="16" y="26" font-size="15" font-weight="600" fill="#191919">Time of each variant over the fastest grid of the same input</text>
+<line x1="159.5" y1="62.0" x2="159.5" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="159.5" y="296.0" font-size="12" text-anchor="middle" fill="#666666">0.02×</text>
+<line x1="228.2" y1="62.0" x2="228.2" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="228.2" y="296.0" font-size="12" text-anchor="middle" fill="#666666">0.05×</text>
+<line x1="280.2" y1="62.0" x2="280.2" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="280.2" y="296.0" font-size="12" text-anchor="middle" fill="#666666">0.1×</text>
+<line x1="332.2" y1="62.0" x2="332.2" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="332.2" y="296.0" font-size="12" text-anchor="middle" fill="#666666">0.2×</text>
+<line x1="400.9" y1="62.0" x2="400.9" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="400.9" y="296.0" font-size="12" text-anchor="middle" fill="#666666">0.5×</text>
+<line x1="452.8" y1="62.0" x2="452.8" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="452.8" y="296.0" font-size="12" text-anchor="middle" fill="#666666">1×</text>
+<line x1="504.8" y1="62.0" x2="504.8" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="504.8" y="296.0" font-size="12" text-anchor="middle" fill="#666666">2×</text>
+<line x1="535.2" y1="62.0" x2="535.2" y2="280.0" stroke="#e3e3e3" stroke-width="1" stroke-linecap="round"/>
+<text x="535.2" y="296.0" font-size="12" text-anchor="middle" fill="#666666">3×</text>
+<text x="16.0" y="50.0" font-size="12" text-anchor="start" fill="#666666">Dot: median over inputs. Line: best to worst input. Right: the median, and the inputs where the grid was fastest.</text>
+<text x="140.0" y="89.0" font-size="12" text-anchor="end" fill="#191919">union</text>
+<line x1="452.8" y1="85.0" x2="494.3" y2="85.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="460.9" cy="85.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="89.0" font-size="12" text-anchor="start" fill="#666666">1.11×, fastest on 3</text>
+<text x="140.0" y="119.0" font-size="12" text-anchor="end" fill="#191919">linear</text>
+<line x1="452.8" y1="115.0" x2="549.5" y2="115.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="473.0" cy="115.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="119.0" font-size="12" text-anchor="start" fill="#666666">1.31×, fastest on 5</text>
+<text x="140.0" y="149.0" font-size="12" text-anchor="end" fill="#191919">geometric</text>
+<line x1="452.8" y1="145.0" x2="504.1" y2="145.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="468.9" cy="145.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="149.0" font-size="12" text-anchor="start" fill="#666666">1.24×, fastest on 1</text>
+<text x="140.0" y="179.0" font-size="12" text-anchor="end" fill="#191919">sampled-splitters</text>
+<line x1="452.8" y1="175.0" x2="470.4" y2="175.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="452.8" cy="175.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="179.0" font-size="12" text-anchor="start" fill="#666666">1.00×, fastest on 14</text>
+<text x="140.0" y="209.0" font-size="12" text-anchor="end" fill="#191919">prefix</text>
+<line x1="452.8" y1="205.0" x2="533.9" y2="205.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="472.9" cy="205.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="209.0" font-size="12" text-anchor="start" fill="#666666">1.31×, fastest on 3</text>
+<text x="140.0" y="239.0" font-size="12" text-anchor="end" fill="#191919">ralps</text>
+<line x1="430.6" y1="235.0" x2="503.5" y2="235.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="484.0" cy="235.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="239.0" font-size="12" text-anchor="start" fill="#666666">1.52×</text>
+<text x="140.0" y="269.0" font-size="12" text-anchor="end" fill="#191919">std</text>
+<line x1="157.1" y1="265.0" x2="409.0" y2="265.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="370.3" cy="265.0" r="4" fill="#257de0" stroke="#257de0" stroke-width="2"/>
+<text x="576.0" y="269.0" font-size="12" text-anchor="start" fill="#666666">0.33×</text>
+</svg>
