@@ -1598,13 +1598,13 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   CI evidence: PR #81 at `27948c5` passed phase-order, source-layout and tests; Codex did not review it (usage limit
   reached); merged without review as `226351b` at the user's request.
 
-- [ ] P11.4 Capture raw timings and hardware
+- [x] P11.4 Capture raw timings and hardware
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for capture raw timings and hardware.
   - [x] Implement or document the contract in crates/ralps-bench.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `raw_timings` writes one JSON line per measured repetition (input, dtype, n, seed, SHA-256, sorter,
   workers, repetition, elapsed_ns, peak_bytes, valid) and header lines with the commit, compiler, build flags (from a
   build script), CPU topology, caches, RAM, governor, frequencies, DRM cards, wgpu adapters, VRAM and RAPL energy;
@@ -1616,14 +1616,29 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   [checks](docs/validation/p11-4-raw-timings-checks.txt), [note](docs/research/27-raw-timings.md)).
   Not done: energy (RAPL needs root here), VRAM (integrated GPU), peak memory per sorter (the peak is per input),
   load balance per worker, confidence intervals (P11.5).
+  CI evidence: PR #82 at `90a834b` passed phase-order, source-layout and tests. Codex reviewed it and raised one P2
+  finding: the 64 MiB allocation of the peak-memory test was optimized away in release builds; fixed in `90a834b`
+  with `black_box`. Merged as `918617f` at the user's request.
 
 - [ ] P11.5 Compute uncertainty
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for compute uncertainty.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for compute uncertainty.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `uncertainty` reads the raw timings of P11.4 again (`RawTiming::parse`) and gives each of the 182 cells
+  its median, quartiles and a 95 % interval of order statistics of the median (exact binomial coverage, no shape
+  assumed), and each sorter its speedup over `std` with a 95 % percentile bootstrap interval (10,000 resamples, seed
+  42) and a verdict. It fails on an unreadable, invalid, missing or repeated repetition, a missing baseline, too few
+  repetitions or an empty file. `tests/uncertainty.rs` kills 29 of 29 mutants. At `2a19cd2`: 0 problems; scipy and
+  numpy give the same intervals of the median in 182 of 182 cells and the same verdict in 156 of 156. With 12
+  workers the recursion is faster than `std` on 5 u64 and 6 f64 inputs, slower on 6 and 5, undecided on 2 and 2.
+  Only 45 of the 91 u64 medians of P11.2 lie inside these intervals, all 46 others below: the intervals of one run
+  do not cover the drift between runs ([results](docs/validation/p11-5-uncertainty.jsonl),
+  [checks](docs/validation/p11-5-uncertainty-checks.txt), [note](docs/research/28-uncertainty.md)).
+  Not done: intervals between runs (one run per commit), correction for multiple comparisons, BCa or studentized
+  intervals, other machines and sizes.
 
 ## P12 - Report
 

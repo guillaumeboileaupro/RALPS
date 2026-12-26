@@ -62,6 +62,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --features gpu --bin raw_timings -- OUTPUT.jsonl` writes one JSON line per measured repetition with the commit, build flags, CPU topology, caches, GPU, driver and peak memory, and checks that no field or line is missing ([raw timings](docs/research/27-raw-timings.md)).
 
+`cargo run --release -p ralps-bench --bin uncertainty -- RAW.jsonl OUTPUT.jsonl` gives each median of such a file a 95 % interval and each speedup over the standard sort a bootstrap interval and a verdict ([uncertainty](docs/research/28-uncertainty.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 
