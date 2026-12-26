@@ -2,7 +2,7 @@
 
 | ID | Question | Evidence |
 |---|---|---|
-| E01 | Scaling | Raw times and alpha. Partial: [CPU worker scaling](14-worker-scaling.md) and [scaling matrix](25-scaling-matrix.md), without alpha |
+| E01 | Scaling | Raw times and alpha. Partial: [CPU worker scaling](14-worker-scaling.md), [scaling matrix](25-scaling-matrix.md) and [raw timings with hardware](27-raw-timings.md), without alpha |
 | E02 | Log-uniform balance | Exact bin masses |
 | E03 | Recursive overload | Depth and occupancy |
 | E04 | Union correctness | Boundary oracle |
