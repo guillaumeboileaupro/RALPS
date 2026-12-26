@@ -1630,8 +1630,9 @@ Dependencies: P03 P08 P10; target crates/ralps-bench.
   Evidence: `uncertainty` reads the raw timings of P11.4 again (`RawTiming::parse`) and gives each of the 182 cells
   its median, quartiles and a 95 % interval of order statistics of the median (exact binomial coverage, no shape
   assumed), and each sorter its speedup over `std` with a 95 % percentile bootstrap interval (10,000 resamples, seed
-  42) and a verdict. It fails on an unreadable, invalid, missing or repeated repetition, a missing baseline, too few
-  repetitions or an empty file. `tests/uncertainty.rs` kills 29 of 29 mutants. At `2a19cd2`: 0 problems; scipy and
+  42) and a verdict. It fails on a line that is not JSON, an unreadable, invalid, missing or repeated repetition
+  (against the count of the header), a missing sorter or baseline, too few repetitions or an empty file.
+  `tests/uncertainty.rs` kills 35 of 35 mutants. At `2a19cd2` and again at `49f882c`: 0 problems; scipy and
   numpy give the same intervals of the median in 182 of 182 cells and the same verdict in 156 of 156. With 12
   workers the recursion is faster than `std` on 5 u64 and 6 f64 inputs, slower on 6 and 5, undecided on 2 and 2.
   Only 45 of the 91 u64 medians of P11.2 lie inside these intervals, all 46 others below: the intervals of one run

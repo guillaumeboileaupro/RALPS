@@ -1,6 +1,7 @@
 P11.5 uncertainty: checks, oracle and run.
 
-Code commit: 2a19cd2 (feat: compute order-statistic intervals of medians and bootstrap intervals of speedups).
+Code commits: 2a19cd2 (feat: compute order-statistic intervals of medians and bootstrap intervals of speedups) and
+49f882c (fix: require the declared repetitions and find repetition lines by their keys).
 Input: docs/validation/p11-4-raw-timings.jsonl, written at e9fec2d (1,820 repetition lines, 26 inputs of
 1,000,000 u64 and f64 keys, 7 sorters, 10 repetitions).
 Machine: Intel Core i7-10850H, 12 logical processors, rustc 1.98.0, release.
@@ -42,3 +43,20 @@ with numpy (default_rng(7), 20,000 resamples):
 
 The two endpoints beyond 3 % come from the few values that a median of 10 resampled times can take: the quantiles
 of the ratios fall between them.
+
+Review of PR #83 at 667e21a by Codex, two P2 findings, both reproduced on the checked-in raw file before the fix:
+  1. A cell that lost its last repetitions was accepted: the expected range came from the lines left. Removing
+     repetition 9 of the first cell gave 9 samples and "0 problems". The count now comes from the "repetitions" of
+     the header; after the fix the same file gives "u64 uniform std: 9 repetitions, not 0 to 10 - 1 once each",
+     exit 1. A header without that count is a problem.
+  2. Repetition lines were found by the text "repetition": without spaces, so `"repetition" :0` was skipped: with
+     that spacing in every non-std line the program reported 26 cells, no speedup and "0 problems". Lines are now
+     read as JSON objects and found by their key; after the fix the same file gives 182 cells, 0 problems. A line
+     that is not a JSON object is a problem.
+  Also added: an input that lacks a sorter of another input is a problem.
+  Mutants of the fix: 7 of 7 killed; the earlier mutants: 28 of 28 (one of the 29 was on the replaced line).
+  Checks at 49f882c: fmt, clippy with and without all features, cargo test --workspace (378 passed, 0 failed,
+  18 ignored), layout and phase guards: ok.
+
+Run again on the clean commit 49f882c: the output file and the program output are identical, byte for byte, to
+those of 2a19cd2.

@@ -59,10 +59,11 @@ Results: [p11-5-uncertainty.jsonl](../validation/p11-5-uncertainty.jsonl), one l
   97.5 % quantiles of the resampled ratios. A file always gives the same intervals. A time of zero for the sorter is
   refused, because a resampled ratio would be infinite.
 - **Checks.** The program fails when:
-  - a repetition line cannot be read;
+  - a line is not a JSON object, or a repetition line (a line with a `repetition` key) cannot be read;
   - an output was invalid;
-  - the repetitions of a cell are not 0 to n - 1 exactly once each;
-  - a cell has no `std` baseline;
+  - the header declares no number of repetitions, or the repetitions of a cell are not 0 to that number - 1,
+    exactly once each;
+  - an input lacks a sorter that another input has, or a cell has no `std` baseline;
   - an interval cannot be computed;
   - the file has no repetition.
 
@@ -79,9 +80,11 @@ Results: [p11-5-uncertainty.jsonl](../validation/p11-5-uncertainty.jsonl), one l
 - that the result depends only on the seed;
 - the verdict at a ratio of exactly 1;
 - the reading of raw lines, including broken lines: wrong types, escapes, repeated or missing fields, trailing text;
-- the program on good and broken files.
+- the program on good and broken files, including a cell that lost its last repetition, spaces around a colon and a
+  missing sorter.
 
-The tests kill 29 of 29 mutants.
+The tests kill 35 of 35 mutants. Codex found the last two cases in the review of PR #83: before the fix, a cell
+with 9 of its 10 repetitions was accepted, and repetition lines with a space before the colon were skipped.
 
 An independent script recomputed the file with scipy and numpy:
 - the median, the quartiles, the ranks and the coverages are equal in all 182 cells;
