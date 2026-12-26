@@ -1670,13 +1670,13 @@ Dependencies: P11; target docs/research.
   CI evidence: PR #85 at `20c4f13` passed phase-order, source-layout and tests (17 Python tests ran in CI);
   Codex reviewed it with no finding; merged as `98fc632` at the user's request.
 
-- [ ] P12.2 Analyze negative results
+- [x] P12.2 Analyze negative results
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for analyze negative results.
   - [x] Implement or document the contract in docs/research.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `experiments/negative_results.py` (standard library only) recomputes six negative findings from the
   checked-in raw files of P10.5, P11.2, P11.3 and P11.5 and writes them, with the SHA-256 of each source, between two
   markers of the note: the union grid is fastest on 3 of 26 inputs against 14 for sampled splitters; the recursion is
@@ -1691,14 +1691,28 @@ Dependencies: P11; target docs/research.
   Not done: the remedies the note proposes (a sampled third grid, a presortedness check, a size threshold, a smaller
   grid for cells just above the GPU leaf capacity) are not measured; the bandwidth answer is quoted from P08.5, not
   recomputed.
+  CI evidence: PR #86 at `4fc73f8` passed phase-order, source-layout and tests. Codex reviewed `d6700b5` and raised
+  one P2 finding: a lost cell was dropped from the counts instead of failing the check; fixed in `81fb7d8`. Codex did
+  not review the fix; merged as `568b702` at the user's request.
 
 - [ ] P12.3 Review claims
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for review claims.
-  - [ ] Implement or document the contract in docs/research.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for review claims.
+  - [x] Implement or document the contract in docs/research.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `docs/research/claims.json` registers 18 claims of the top documents, the GPU chapter, the experiment
+  register and three notes, each with its exact text, a verdict, evidence and, for numbers, a check of
+  `experiments/review_claims.py` that recomputes them from six raw files. `--check` fails when a claim left its
+  document, a replaced text came back, a number differs, the raw files refute a claim, or the table of the note
+  differs; it runs in CI through `experiments/test_review_claims.py` (28 tests, 30 of 30 mutants killed). At
+  `20d235f`: 0 problems. 9 claims supported, 9 corrected: the README still called the GPU backend planned and
+  quoted the first CPU measurements; the GPU over std range of P09.7 left out sorted keys (467 times; 470 in the
+  table came from rounded times); P12.2 gave P09.7 13 inputs instead of six
+  ([note](docs/research/31-claim-review.md), [checks](docs/validation/p12-3-claim-review-checks.txt)).
+  Not done: the other sentences of the research notes 14 to 30 were not reviewed one by one; a paraphrase of a
+  replaced text is not detected.
 
 - [ ] P12.4 Publish commands and raw manifests
   - [ ] Review prerequisite evidence and current implementation.

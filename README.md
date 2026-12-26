@@ -68,6 +68,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `python3 experiments/negative_results.py --check` checks that the table of negative results is recomputed from the raw files ([negative results](docs/research/30-negative-results.md)).
 
+`python3 experiments/review_claims.py --check` checks each registered claim of the documents against its text and the raw files ([claim review](docs/research/31-claim-review.md)).
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 

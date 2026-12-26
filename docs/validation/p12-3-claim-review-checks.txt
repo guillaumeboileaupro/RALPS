@@ -1,0 +1,44 @@
+P12.3 claim review: checks and run.
+
+Code commit: 20d235f (feat: check the claims of the top documents against the raw files), with the register
+docs/research/claims.json, the generated table of docs/research/31-claim-review.md and the corrected documents.
+Raw files read by the checks:
+  docs/validation/p09-7-gpu-baselines-1m.jsonl      (P09.7)
+  docs/validation/p10-5-gpu-crossover.jsonl         (P10.5)
+  docs/validation/p11-1-correctness-matrix.jsonl.gz (P11.1)
+  docs/validation/p11-2-scaling-matrix.jsonl        (P11.2)
+  docs/validation/p11-3-ablation-matrix.jsonl       (P11.3)
+  docs/validation/p11-5-uncertainty.jsonl           (P11.5)
+Python 3.7.3 locally, standard library only; CI runs the same tests with its own python3.
+
+Review: 18 claims registered, 9 supported, 9 corrected.
+  Stale: README called the GPU backend planned and the GPU engine not implemented (device_sort since P09.6); it
+  quoted the first CPU measurements of P07.6 ("about as fast as the Rust standard sort on one thread"), replaced by
+  P11.2: 3.8 to 5.6 times from 1 to 12 workers at 10,000,000 keys, faster than std only from 1,000,000 keys on
+  spread inputs. RESEARCH.md listed only P07 and P08 as empirical results, and its index stopped at note 18.
+  Wrong range: README, 04-gpu.md and 19-gpu-baselines.md said 9 to 33 times slower than std; the raw medians give
+  9.37 to 32.99 on five inputs and 466.82 on sorted keys. The table of note 19 gave 470 and 30.2 (ratios of times
+  rounded to 0.01 ms); the raw medians give 467 and 30.1.
+  Wrong count: 30-negative-results.md (P12.2) gave P09.7 13 inputs; it has six.
+  Checked again: the crossover range 14 to 276 corrected in P12.2.
+
+Checks before the code commit:
+  python3 -m unittest discover -s experiments          68 passed (28 new)
+  python3 scripts/source_layout_guard.py               exit 0
+  pre-commit hook (tests and guards)                   ok
+
+Mutants of experiments/review_claims.py, each run against experiments/test_review_claims.py: 30 of 30 killed
+(white space, number words, the workers compared, the win threshold, best and worst speedup, the refutation of the
+ablation, both halves of the crossover refutation, the GPU range, sorted keys among the baselines, the refutation of
+the baselines, failed correctness cells, the refutation of the drift, the review note left out of the scan, unknown
+and missing fields, verdicts, claim text, replaced text on a supported claim, replaced text that comes back, missing
+evidence, check without facts, unknown fact, stated fact, repeated ids, table comparison, marker count and order,
+missing raw file). A first pass left 7 alive: the real raw files refute none of the claims, so tests with refuting
+raw files were added (GPU faster than one CPU sorter only, GPU faster on one input, union grid as fast as sampled
+splitters, no drift), and tests for a missing field and a repeated marker.
+
+Run, on the clean commit 20d235f:
+  /usr/bin/time python3 experiments/review_claims.py --check
+  "0 problems"; 0.22 s, maxrss 46,496 KiB, exit 0
+  negative_results.py --check and report_figures.py --check: 0 problems each
+  python3 -m unittest discover -s experiments: 68 tests, OK
