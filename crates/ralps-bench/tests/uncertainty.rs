@@ -318,12 +318,15 @@ fn scratch(name: &str) -> PathBuf {
     path
 }
 
-/// Run the program on `lines` and return its status and standard output.
-fn run_program(name: &str, lines: &[String]) -> (bool, String, String) {
+/// The environment line of `raw_timings`, which declares the number of repetitions.
+const HEADER: &str = r#"{"commit":"abc123","compiler":"rustc","repetitions":"10"}"#;
+
+/// Run the program on `header` and `lines`.
+fn run_with_header(name: &str, header: &str, lines: &[String]) -> (bool, String, String) {
     let directory = scratch(name);
     let raw = directory.join("raw.jsonl");
     let output = directory.join("out.jsonl");
-    let mut text = String::from("{\"commit\":\"abc123\",\"compiler\":\"rustc\"}\n");
+    let mut text = format!("{header}\n");
     for line in lines {
         text.push_str(line);
         text.push('\n');
@@ -343,6 +346,11 @@ fn run_program(name: &str, lines: &[String]) -> (bool, String, String) {
     )
 }
 
+/// Run the program on `lines` after [`HEADER`] and return its status, standard output and output file.
+fn run_program(name: &str, lines: &[String]) -> (bool, String, String) {
+    run_with_header(name, HEADER, lines)
+}
+
 fn cell(sorter: &str, times: impl IntoIterator<Item = u64>) -> Vec<String> {
     times
         .into_iter()
@@ -354,7 +362,13 @@ fn cell(sorter: &str, times: impl IntoIterator<Item = u64>) -> Vec<String> {
 #[test]
 fn the_program_writes_one_line_per_cell() {
     let mut lines = cell("std", [100, 104, 98, 101, 99, 103, 97, 102, 100, 96]);
-    lines.extend(cell("parallel-2", [50, 52, 49, 51, 48, 50, 53, 47, 50, 51]));
+    // Spaces around a colon are valid JSON: these lines are still repetitions.
+    let spaced = cell("parallel-2", [50, 52, 49, 51, 48, 50, 53, 47, 50, 51]);
+    lines.extend(
+        spaced
+            .iter()
+            .map(|line| line.replace("\"repetition\":", "\"repetition\" : ")),
+    );
     let (success, stdout, written) = run_program("nominal", &lines);
     assert!(success, "{stdout}");
     assert!(
@@ -395,6 +409,16 @@ fn the_program_fails_on_a_broken_raw_file() {
     let std_times = [100, 104, 98, 101, 99, 103, 97, 102, 100, 96];
     let mut missing = cell("std", std_times);
     missing.remove(4);
+    // Losing the last repetition leaves 0 to 8, which only the declared count reveals.
+    let mut truncated = cell("std", std_times);
+    truncated.pop();
+    let mut other_input = cell("std", std_times);
+    other_input.extend(cell("parallel-2", std_times));
+    other_input.extend(
+        cell("std", std_times)
+            .iter()
+            .map(|line| line.replace("\"uniform\"", "\"zipf\"")),
+    );
     let mut repeated = cell("std", std_times);
     repeated.push(timing("std", 3, 100));
     let mut invalid = cell("std", std_times);
@@ -402,19 +426,37 @@ fn the_program_fails_on_a_broken_raw_file() {
     let mut unreadable = cell("std", std_times);
     unreadable[0] = unreadable[0].replace("\"elapsed_ns\":100", "\"elapsed_ns\":\"100\"");
     let cases = [
-        ("missing", missing, "repetitions are not 0 to n - 1"),
-        ("repeated", repeated, "repetitions are not 0 to n - 1"),
+        (
+            "missing",
+            missing,
+            "std: 9 repetitions, not 0 to 10 - 1 once each",
+        ),
+        (
+            "truncated",
+            truncated,
+            "std: 9 repetitions, not 0 to 10 - 1 once each",
+        ),
+        (
+            "repeated",
+            repeated,
+            "std: 11 repetitions, not 0 to 10 - 1 once each",
+        ),
+        (
+            "missing-sorter",
+            other_input,
+            "u64 zipf: no parallel-2 with 1 workers",
+        ),
+        (
+            "not-json",
+            vec!["garbage".to_string()],
+            "line 2: not a JSON object",
+        ),
         ("invalid", invalid, "invalid output"),
         ("unreadable", unreadable, "not a raw timing"),
         (
             "no-baseline",
             cell("parallel-2", std_times),
             "no std baseline",
-        ),
-        (
-            "too-few",
-            cell("std", [1, 2, 3, 4, 5]),
-            "cover the median with only 0.9375",
         ),
         ("empty", Vec::new(), "no repetition in the raw file"),
     ];
@@ -423,4 +465,19 @@ fn the_program_fails_on_a_broken_raw_file() {
         assert!(!success, "{name}: {stdout}");
         assert!(stdout.contains(problem), "{name}: {stdout}");
     }
+    let five = r#"{"commit":"abc123","repetitions":"5"}"#;
+    let (success, stdout, _) = run_with_header("too-few", five, &cell("std", [1, 2, 3, 4, 5]));
+    assert!(
+        !success && stdout.contains("cover the median with only 0.9375"),
+        "{stdout}"
+    );
+    let (success, stdout, _) = run_with_header(
+        "undeclared",
+        "{\"commit\":\"abc123\"}",
+        &cell("std", std_times),
+    );
+    assert!(
+        !success && stdout.contains("no declared number of repetitions"),
+        "{stdout}"
+    );
 }

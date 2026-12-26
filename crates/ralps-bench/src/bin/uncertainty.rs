@@ -8,11 +8,15 @@
 //! percentile bootstrap interval (10,000 resamples, seed 42) and a verdict: faster, slower or undecided.
 //!
 //! The file OUTPUT must not exist. Its first line names the source, its commit and the method; then one line per
-//! cell. The program exits with status 1 when a repetition line cannot be read, an output was invalid, the
-//! repetitions of a cell are not 0, 1, 2... once each, a cell has no `std` baseline, an interval cannot be computed
-//! or RAW has no repetition.
+//! cell. A repetition line is a JSON object with a `repetition` key. The program exits with status 1 when:
+//! - a line is not a JSON object, or a repetition line cannot be read;
+//! - an output was invalid;
+//! - RAW declares no number of repetitions, or the repetitions of a cell are not 0 to that number - 1, once each;
+//! - an input lacks a sorter that another input has, or has no `std` baseline;
+//! - an interval cannot be computed;
+//! - RAW has no repetition.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fmt::Write as _;
 use std::fs::{self, File};
@@ -51,6 +55,8 @@ struct Report {
     cells: BTreeMap<CellKey, Cell>,
     problems: Vec<String>,
     source_commit: Option<String>,
+    /// The `repetitions` of the environment line of `raw_timings`.
+    declared: Option<usize>,
 }
 
 fn read_raw(text: &str) -> Report {
@@ -58,15 +64,27 @@ fn read_raw(text: &str) -> Report {
         cells: BTreeMap::new(),
         problems: Vec::new(),
         source_commit: None,
+        declared: None,
     };
     for (number, line) in text.lines().enumerate() {
+        let Some(fields) = top_level_fields(line) else {
+            report
+                .problems
+                .push(format!("line {}: not a JSON object", number + 1));
+            continue;
+        };
+        let field = |name: &str| {
+            let (_, value) = fields.iter().find(|(key, _)| *key == name)?;
+            Some(value.trim_matches('"'))
+        };
         if report.source_commit.is_none() {
-            report.source_commit = top_level_fields(line).and_then(|fields| {
-                let (_, commit) = fields.into_iter().find(|(key, _)| *key == "commit")?;
-                Some(commit.trim_matches('"').to_string())
-            });
+            report.source_commit = field("commit").map(str::to_string);
         }
-        if !line.contains("\"repetition\":") {
+        if report.declared.is_none() {
+            report.declared = field("repetitions").and_then(|count| count.parse().ok());
+        }
+        // The key, not the text: spaces around the colon are valid JSON.
+        if field("repetition").is_none() {
             continue;
         }
         let Some(timing) = RawTiming::parse(line) else {
@@ -107,11 +125,16 @@ fn cell_line(
     key: &CellKey,
     cell: &Cell,
     baseline: Option<&Cell>,
+    declared: usize,
 ) -> Result<(String, Option<Verdict>, f64), String> {
     let name = format!("{} {} {}", key.dtype, key.input, key.sorter);
-    let complete = cell.times.keys().copied().eq(0..cell.times.len());
+    // A capture that lost its last repetitions still has 0 to n - 1, so the count comes from the header.
+    let complete = cell.times.keys().copied().eq(0..declared);
     if cell.duplicates > 0 || !complete {
-        return Err(format!("{name}: repetitions are not 0 to n - 1 once each"));
+        let count = cell.times.len() + cell.duplicates;
+        return Err(format!(
+            "{name}: {count} repetitions, not 0 to {declared} - 1 once each"
+        ));
     }
     let times: Vec<u64> = cell.times.values().copied().collect();
     let interval =
@@ -145,6 +168,32 @@ fn cell_line(
     }
     line.push('}');
     Ok((line, verdict, half_width))
+}
+
+/// Key type, input and SHA-256 of an input.
+type InputKey<'a> = (&'a str, &'a str, &'a str);
+/// Sorter and number of workers.
+type SorterKey<'a> = (&'a str, usize);
+
+/// The sorters that an input lacks while another input has them.
+fn missing_sorters(cells: &BTreeMap<CellKey, Cell>) -> Vec<String> {
+    let mut sorters_of: BTreeMap<InputKey, BTreeSet<SorterKey>> = BTreeMap::new();
+    for key in cells.keys() {
+        sorters_of
+            .entry((&key.dtype, &key.input, &key.sha256))
+            .or_default()
+            .insert((&key.sorter, key.workers));
+    }
+    let all: BTreeSet<SorterKey> = sorters_of.values().flatten().copied().collect();
+    let mut problems = Vec::new();
+    for ((dtype, input, _), sorters) in &sorters_of {
+        for (sorter, workers) in all.difference(sorters) {
+            problems.push(format!(
+                "{dtype} {input}: no {sorter} with {workers} workers"
+            ));
+        }
+    }
+    problems
 }
 
 /// Half the width of the interval of the median, relative to the median.
@@ -201,13 +250,18 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut verdicts: BTreeMap<(String, String), [usize; 3]> = BTreeMap::new();
     let mut half_widths = Vec::new();
     let mut problems = Vec::new();
+    let declared = report.declared.unwrap_or_else(|| {
+        problems.push("no declared number of repetitions".to_string());
+        0
+    });
+    problems.extend(missing_sorters(&report.cells));
     for (key, cell) in &order {
         let baseline_key = CellKey {
             sorter: BASELINE.to_string(),
             workers: 1,
             ..(*key).clone()
         };
-        match cell_line(key, cell, report.cells.get(&baseline_key)) {
+        match cell_line(key, cell, report.cells.get(&baseline_key), declared) {
             Ok((line, verdict, half_width)) => {
                 writeln!(file, "{line}")?;
                 half_widths.push(half_width);
