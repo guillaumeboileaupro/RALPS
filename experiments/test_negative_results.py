@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 import negative_results
-from negative_results import (BEGIN, END, NOTE, SOURCES, FigureError, block, check, drift, gpu, one_thread, small_sizes,
-                              twelve_workers)
+from negative_results import (BEGIN, END, NOTE, PROJECT_SORTERS, SOURCES, FigureError, block, check, drift, gpu,
+                              one_thread, small_sizes, twelve_workers)
 
 ROOT = negative_results.ROOT
 
@@ -105,6 +105,30 @@ class Copy(unittest.TestCase):
         self.note().unlink()
         self.assertEqual(check(self.root), [f"missing {NOTE}"])
 
+    def remove(self, name, dropped):
+        path = self.root / SOURCES[name]
+        kept = [line for line in path.read_text().splitlines() if not dropped(json.loads(line))]
+        path.write_text("".join(line + "\n" for line in kept))
+
+    def test_a_missing_cell_of_a_project_sorter_fails(self):
+        # Codex, PR #86: a lost record below 1,000,000 keys changed 234 cells to 233 and passed.
+        self.remove("scaling", lambda row: row.get("sorter") == "parallel-12" and row.get("input") == "uniform"
+                    and row.get("manifest", {}).get("count") == 1_000)
+        self.assertEqual(check(self.root), ["scaling: no 1000 uniform parallel-12"])
+
+    def test_a_missing_verdict_fails(self):
+        for sorter in ("sequential", "parallel-12"):
+            with self.subTest(sorter=sorter):
+                self.setUp()
+                self.remove("uncertainty", lambda row: row.get("sorter") == sorter and row.get("input") == "zipf"
+                            and row.get("dtype") == "f64")
+                self.assertEqual(check(self.root), [f"uncertainty: no f64 zipf {sorter}"])
+
+    def test_a_missing_cell_of_the_later_run_fails(self):
+        self.remove("uncertainty", lambda row: row.get("sorter") == "parallel-4" and row.get("input") == "zipf"
+                    and row.get("dtype") == "u64")
+        self.assertEqual(check(self.root), ["drift: the raw timings have no u64 zipf parallel-4 at 1000000 keys"])
+
     def test_a_line_that_is_not_json_fails(self):
         path = self.root / SOURCES["scaling"]
         path.write_text(path.read_text() + "not json\n")
@@ -119,17 +143,18 @@ def timing(count, name, sorter, nanoseconds):
 
 class Findings(unittest.TestCase):
     def test_small_sizes_count_only_the_project_sorters_below_one_million(self):
-        records = [timing(1_000, "sorted", "std", 10), timing(1_000, "sorted", "parallel-12", 5),
-                   timing(1_000, "sorted", "other", 1), timing(1_000_000, "sorted", "std", 10),
-                   timing(1_000_000, "sorted", "parallel-12", 20)]
+        records = [timing(1_000, "sorted", "std", 10), timing(1_000, "sorted", "other", 1),
+                   timing(1_000_000, "sorted", "std", 10), timing(1_000_000, "sorted", "parallel-12", 20)]
+        records += [timing(1_000, "sorted", sorter, 5 if sorter == "parallel-12" else 10)
+                    for sorter in PROJECT_SORTERS]
         _, result, _ = small_sizes(records)
-        self.assertEqual(result, "Faster than std in 1 of 1 cells from 1,000 to 1,000 keys; "
+        self.assertEqual(result, "Faster than std in 1 of 6 cells from 1,000 to 1,000 keys; "
                                  "12 workers on sorted keys at 1,000,000: speedup 0.50")
 
     def test_a_tie_with_std_is_not_a_win(self):
-        records = [timing(1_000, "sorted", "std", 10), timing(1_000, "sorted", "sequential", 10),
-                   timing(1_000_000, "sorted", "std", 10), timing(1_000_000, "sorted", "parallel-12", 10)]
-        self.assertIn("in 0 of 1 cells", small_sizes(records)[1])
+        records = [timing(1_000, "sorted", sorter, 10) for sorter in ["std"] + PROJECT_SORTERS]
+        records += [timing(1_000_000, "sorted", "std", 10), timing(1_000_000, "sorted", "parallel-12", 10)]
+        self.assertIn("in 0 of 6 cells", small_sizes(records)[1])
 
     def test_a_missing_baseline_is_reported(self):
         with self.assertRaisesRegex(FigureError, "scaling: no 1000 sorted std"):
@@ -140,8 +165,8 @@ class Findings(unittest.TestCase):
             small_sizes([timing(1_000_000, "sorted", "std", 10)])
 
     def test_one_thread_counts_only_the_slower_cells(self):
-        rows = [{"dtype": "u64", "sorter": "sequential", "verdict": verdict, "speedup": speedup}
-                for verdict, speedup in (("slower", 0.5), ("faster", 1.5), ("undecided", 1.0))]
+        rows = [{"dtype": "u64", "input": name, "sorter": "sequential", "verdict": verdict, "speedup": speedup}
+                for name, verdict, speedup in (("a", "slower", 0.5), ("b", "faster", 1.5), ("c", "undecided", 1.0))]
         self.assertEqual(one_thread(rows)[1], "Slower than std on 1 of 3 cells of 1,000,000 keys; speedup 0.50 to 1.50")
 
     def test_a_size_where_the_gpu_wins_is_not_counted(self):

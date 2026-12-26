@@ -77,6 +77,10 @@ def verdicts(uncertainty, sorter):
     rows = [record for record in uncertainty if record.get("sorter") == sorter]
     if not rows:
         raise FigureError(f"uncertainty: no {sorter} cell")
+    present = {(record["dtype"], record["input"]) for record in rows}
+    for dtype, name in sorted({(record["dtype"], record["input"]) for record in uncertainty if "sorter" in record}):
+        if (dtype, name) not in present:
+            raise FigureError(f"uncertainty: no {dtype} {name} {sorter}")
     by_type = {}
     for record in rows:
         by_type.setdefault(record["dtype"], {verdict: 0 for verdict in VERDICTS})[record["verdict"]] += 1
@@ -110,10 +114,11 @@ def small_sizes(scaling):
     if not sizes:
         raise FigureError(f"scaling: no size below {LARGE}")
     wins = cells = 0
-    for size, name, sorter in sorted(times):
-        if size < LARGE and sorter in PROJECT_SORTERS:
+    for size, name in sorted({(size, name) for size, name, _ in times if size < LARGE}):
+        baseline = cell(times, (size, name, "std"), "scaling")
+        for sorter in PROJECT_SORTERS:
             cells += 1
-            wins += times[(size, name, sorter)] < cell(times, (size, name, "std"), "scaling")
+            wins += cell(times, (size, name, sorter), "scaling") < baseline
     largest = max(size for size, _, _ in times)
     sorted_keys = (cell(times, (largest, "sorted", "std"), "scaling")
                    / cell(times, (largest, "sorted", "parallel-12"), "scaling"))

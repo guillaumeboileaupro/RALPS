@@ -136,6 +136,10 @@ def drift_rows(scaling, uncertainty):
                      "inside": record["median_low_ns"] <= before <= record["median_high_ns"]})
     if not rows:
         raise FigureError("drift: no common cell")
+    later = {(row["input"], row["sorter"]) for row in rows}
+    missing = sorted(key for key in earlier if key[1] in DRIFT_SORTERS and key not in later)
+    if missing:
+        raise FigureError(f"drift: the raw timings have no u64 {missing[0][0]} {missing[0][1]} at {DRIFT_SIZE} keys")
     return rows
 
 
