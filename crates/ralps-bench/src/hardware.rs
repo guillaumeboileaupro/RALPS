@@ -4,7 +4,8 @@
 //! system does not give is `None`, and the programs write it as `null` with the reason, never as a guess.
 //!
 //! [`RawTiming`] is one measured repetition with every field that BENCHMARKS.md asks for. [`missing_fields`] checks
-//! a written line against [`RAW_TIMING_FIELDS`], so that a program can verify its own output.
+//! a written line against [`RAW_TIMING_FIELDS`], so that a program can verify its own output, and
+//! [`RawTiming::parse`] reads the line again for the statistics of P11.5.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -389,6 +390,105 @@ fn top_level_keys(line: &str) -> Vec<String> {
         }
     }
     keys
+}
+
+/// The keys and raw values of the top-level object of `line`, in order: a string value keeps its quotes, and a
+/// nested object or array is one value. `None` when `line` is not one complete object or a string is not closed.
+pub fn top_level_fields(line: &str) -> Option<Vec<(&str, &str)>> {
+    let line = line.trim();
+    let bytes = line.as_bytes();
+    if bytes.first() != Some(&b'{') || bytes.last() != Some(&b'}') {
+        return None;
+    }
+    let mut fields = Vec::new();
+    let mut depth = 0_usize;
+    let mut key = None;
+    let mut value_start = None;
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'"' => {
+                let end = string_end(bytes, index)?;
+                if depth == 1 && key.is_none() {
+                    key = Some(&line[index + 1..end]);
+                }
+                index = end;
+            }
+            b':' if depth == 1 => value_start = Some(index + 1),
+            b'{' | b'[' => depth += 1,
+            separator @ (b',' | b'}') if depth == 1 => {
+                match (key.take(), value_start.take()) {
+                    (Some(name), Some(start)) => fields.push((name, line[start..index].trim())),
+                    // Only `{}` may close without a field.
+                    (None, None) if separator == b'}' && fields.is_empty() => {}
+                    _ => return None,
+                }
+                if separator == b'}' {
+                    // The object must end here.
+                    return (index + 1 == bytes.len()).then_some(fields);
+                }
+            }
+            b'}' | b']' => depth = depth.checked_sub(1)?,
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
+/// The index of the quote that closes the string opened at `start`.
+fn string_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut index = start + 1;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'\\' => index += 2,
+            b'"' => return Some(index),
+            _ => index += 1,
+        }
+    }
+    None
+}
+
+impl<'a> RawTiming<'a> {
+    /// Read a line written by [`RawTiming::json`]. `None` when a field of [`RAW_TIMING_FIELDS`] is missing, repeated or
+    /// of the wrong type, or when a string has an escape: the programs write names without one.
+    pub fn parse(line: &'a str) -> Option<Self> {
+        let fields = top_level_fields(line)?;
+        let value = |name: &str| {
+            let mut found = fields
+                .iter()
+                .filter(|(key, _)| *key == name)
+                .map(|(_, value)| *value);
+            let first = found.next()?;
+            found.next().is_none().then_some(first)
+        };
+        let text = |name: &str| {
+            let inner = value(name)?.strip_prefix('"')?.strip_suffix('"')?;
+            (!inner.contains(['"', '\\'])).then_some(inner)
+        };
+        let number = |name: &str| value(name)?.parse::<u64>().ok();
+        let count = |name: &str| value(name)?.parse::<usize>().ok();
+        Some(Self {
+            input: text("input")?,
+            dtype: text("dtype")?,
+            n: count("n")?,
+            seed: number("seed")?,
+            sha256: text("sha256")?,
+            sorter: text("sorter")?,
+            workers: count("workers")?,
+            repetition: count("repetition")?,
+            elapsed_ns: number("elapsed_ns")?,
+            peak_bytes: match value("peak_bytes")? {
+                "null" => None,
+                bytes => Some(bytes.parse().ok()?),
+            },
+            valid: match value("valid")? {
+                "true" => true,
+                "false" => false,
+                _ => return None,
+            },
+        })
+    }
 }
 
 /// A graphics card of `/sys/class/drm`.

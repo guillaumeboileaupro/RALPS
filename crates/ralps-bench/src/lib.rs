@@ -41,6 +41,7 @@ mod random;
 mod scaling;
 mod sha256;
 mod skewed;
+mod uncertainty;
 mod uniform;
 
 pub use ablation::{
@@ -52,8 +53,8 @@ pub use correctness::{check_output, matrix_distributions, run_cell, CellFailure,
 pub use error::GeneratorError;
 pub use hardware::{
     cpu_list_len, json_string, missing_fields, parse_size, peak_resident_bytes, read_caches,
-    read_drm_cards, read_energy, reset_peak_resident, BuildInfo, Cache, CpuTopology, DrmCard,
-    RawTiming, Reading, BUILD, RAW_TIMING_FIELDS,
+    read_drm_cards, read_energy, reset_peak_resident, top_level_fields, BuildInfo, Cache,
+    CpuTopology, DrmCard, RawTiming, Reading, BUILD, RAW_TIMING_FIELDS,
 };
 pub use host_memory::{available_bytes, gpu_run_fits, GPU_BYTES_PER_KEY, GPU_RESERVE_BYTES};
 pub use input::{hash_keys, Distribution, Input, InputSpec, Order};
@@ -70,4 +71,8 @@ pub use scaling::{
     measure, quartiles, time_root_split, Measurement, RootSplit, ScalingError, Sorter,
 };
 pub use skewed::{exponential, pareto, zipf};
+pub use uncertainty::{
+    median_interval, speedup_interval, MedianInterval, SpeedupInterval, UncertaintyError, Verdict,
+    BOOTSTRAP_RESAMPLES, CONFIDENCE,
+};
 pub use uniform::{log_uniform, uniform};
