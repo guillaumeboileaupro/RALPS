@@ -77,8 +77,8 @@ these cells measure the method, not a tuned product.
 **N5. The GPU.** Each submission costs about 3 ms on the integrated Intel UHD ([crossover](23-gpu-crossover.md),
 consistent with the [GPU costs](20-gpu-costs.md)). Above
 about 1,000,000 keys some cells exceed the leaf capacity of 4,096 keys, and a second level of the recursion multiplies
-the submissions by about 80. The GPU sort was 9 to 33 times slower than `std` on the 13 inputs of P09.7
-([GPU baselines](19-gpu-baselines.md)). A discrete GPU, or CUDA, was not available, so this result says nothing
+the submissions by about 80. The GPU sort was 9 to 33 times slower than `std` on five of the six inputs of P09.7, and
+467 times on sorted keys ([GPU baselines](19-gpu-baselines.md)). A discrete GPU, or CUDA, was not available, so this result says nothing
 about them.
 
 **N6. Drift between runs.** The scaling matrix ran a day before the raw timings, on the same machine. Half of its medians fall outside the intervals of the later run, and all of those
@@ -111,5 +111,5 @@ python3 -m unittest discover -s experiments
 - The table restates measurements. It does not test the remedies it proposes: a sampled third grid, a presortedness
   check, a size threshold, or a smaller grid for cells just above the GPU leaf capacity.
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
-- Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, by 1.38 to 1.71
+- Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
   times at 10,000,000 keys.

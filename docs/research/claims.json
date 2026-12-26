@@ -1,0 +1,255 @@
+[
+ {
+  "id": "C01",
+  "file": "README.md",
+  "verdict": "supported",
+  "text": "No performance superiority has been established.",
+  "evidence": [
+   "docs/research/30-negative-results.md",
+   "docs/research/25-scaling-matrix.md"
+  ],
+  "reason": "12 workers beat std only from 1,000,000 keys on spread inputs; no baseline other than std was measured."
+ },
+ {
+  "id": "C02",
+  "file": "README.md",
+  "verdict": "corrected",
+  "text": "A GPU backend on wgpu (Vulkan) exists behind the `gpu` feature, and the public sort does not use it",
+  "old": "A GPU backend on wgpu (Vulkan) is planned",
+  "evidence": [
+   "docs/research/04-gpu.md",
+   "docs/research/22-gpu-routing.md"
+  ],
+  "reason": "The GPU crate of P09 and P10 sorts a block; the README still called it planned."
+ },
+ {
+  "id": "C03",
+  "file": "README.md",
+  "verdict": "corrected",
+  "text": "12 workers on 6 cores are 3.8 to 5.6 times faster than one at 10,000,000 keys, and faster than the Rust standard sort only from 1,000,000 keys: at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys)",
+  "old": "only on inputs whose keys are spread",
+  "check": "scaling",
+  "facts": [
+   "range",
+   "threshold",
+   "winners"
+  ],
+  "evidence": [
+   "docs/research/25-scaling-matrix.md"
+  ],
+  "reason": "The status quoted the first measurements of P07.6, superseded by P11.2; constant keys also win at 10,000,000 (Codex, PR #87)."
+ },
+ {
+  "id": "C04",
+  "file": "README.md",
+  "verdict": "corrected",
+  "text": "The GPU engine sorts a block, but it is slower than the CPU at every measured size",
+  "old": "The GPU engine is not implemented.",
+  "check": "crossover",
+  "facts": [],
+  "evidence": [
+   "docs/research/23-gpu-crossover.md"
+  ],
+  "reason": "device_sort exists since P09.6; the README said the engine was not implemented."
+ },
+ {
+  "id": "C05",
+  "file": "README.md",
+  "verdict": "corrected",
+  "text": "it is 9 to 33 times slower than the standard sort for 1,000,000 keys on five inputs, and 467 times on sorted keys",
+  "check": "gpu_baselines",
+  "facts": [
+   "spread",
+   "spread_count",
+   "sorted"
+  ],
+  "evidence": [
+   "docs/research/19-gpu-baselines.md"
+  ],
+  "reason": "The range 9 to 33 left out the sorted input, where the ratio is 467."
+ },
+ {
+  "id": "C06",
+  "file": "README.md",
+  "verdict": "supported",
+  "text": "`gpu_crossover` finds no size, from 256 to 2,097,152 keys, at which the GPU sort is faster on the development laptop",
+  "check": "crossover",
+  "facts": [
+   "sizes"
+  ],
+  "evidence": [
+   "docs/research/23-gpu-crossover.md"
+  ],
+  "reason": "Slower than std and 12 workers at 8 of 8 sizes."
+ },
+ {
+  "id": "C07",
+  "file": "README.md",
+  "verdict": "supported",
+  "text": "on the development laptop all 22,176 cells pass",
+  "check": "correctness",
+  "facts": [
+   "cells"
+  ],
+  "evidence": [
+   "docs/research/24-correctness-matrix.md"
+  ],
+  "reason": "Every cell of the raw matrix is valid."
+ },
+ {
+  "id": "C08",
+  "file": "README.md",
+  "verdict": "corrected",
+  "text": "with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys), by up to 1.71 times, and loses on the seven others",
+  "old": "on six inputs whose keys are spread",
+  "check": "scaling",
+  "facts": [
+   "wins",
+   "best",
+   "losses",
+   "winners"
+  ],
+  "evidence": [
+   "docs/research/25-scaling-matrix.md"
+  ],
+  "reason": "One of the six winning inputs is constant keys, which are not spread (Codex, PR #87)."
+ },
+ {
+  "id": "C09",
+  "file": "README.md",
+  "verdict": "supported",
+  "text": "sampled splitters are fastest on 14 of 26 inputs and the union grid on 3, a negative result for the union grid",
+  "check": "ablation",
+  "facts": [
+   "sampled",
+   "union"
+  ],
+  "evidence": [
+   "docs/research/26-matched-ablations.md"
+  ],
+  "reason": "Recomputed from the medians of the raw times."
+ },
+ {
+  "id": "C10",
+  "file": "RESEARCH.md",
+  "verdict": "corrected",
+  "text": "They are mostly unfavorable; see the [negative results](docs/research/30-negative-results.md).",
+  "old": "They are not favorable yet.",
+  "evidence": [
+   "docs/research/30-negative-results.md"
+  ],
+  "reason": "The dossier listed only the results of P07 and P08 as empirical."
+ },
+ {
+  "id": "C11",
+  "file": "METHOD.md",
+  "verdict": "supported",
+  "text": "This does not prove novelty.",
+  "evidence": [
+   "docs/research/13-prior-art.md"
+  ],
+  "reason": "A targeted review, not a systematic search, found related work."
+ },
+ {
+  "id": "C12",
+  "file": "BENCHMARKS.md",
+  "verdict": "supported",
+  "text": "These intervals describe one run: they do not cover the drift between runs.",
+  "check": "drift",
+  "facts": [],
+  "evidence": [
+   "docs/research/28-uncertainty.md",
+   "docs/research/30-negative-results.md"
+  ],
+  "reason": "45 of 91 earlier medians fall inside."
+ },
+ {
+  "id": "C13",
+  "file": "docs/research/04-gpu.md",
+  "verdict": "corrected",
+  "text": "the GPU sort is 9 to 33 times slower than the standard sort for 1,000,000 u64 keys on five inputs and 467 times on sorted keys",
+  "check": "gpu_baselines",
+  "facts": [
+   "spread",
+   "spread_count",
+   "sorted"
+  ],
+  "evidence": [
+   "docs/research/19-gpu-baselines.md"
+  ],
+  "reason": "Same omission as C05."
+ },
+ {
+  "id": "C14",
+  "file": "docs/research/19-gpu-baselines.md",
+  "verdict": "corrected",
+  "text": "the GPU sort of P09.6 is 9 to 33 times slower than the standard sort for 1,000,000 u64 keys on five inputs, and 467 times on sorted keys.",
+  "check": "gpu_baselines",
+  "facts": [
+   "spread",
+   "spread_count",
+   "sorted"
+  ],
+  "evidence": [
+   "docs/validation/p09-7-gpu-baselines-1m.jsonl"
+  ],
+  "reason": "Its own raw times give 467 on sorted keys; the table said 470, from rounded times."
+ },
+ {
+  "id": "C15",
+  "file": "docs/research/23-gpu-crossover.md",
+  "verdict": "corrected",
+  "text": "It is 14 to 276 times slower than the standard sort.",
+  "old": "It is 20 to 280 times slower than the standard sort.",
+  "check": "gpu_ratio",
+  "facts": [
+   "range"
+  ],
+  "evidence": [
+   "docs/research/30-negative-results.md"
+  ],
+  "reason": "Corrected in P12.2: its own table gives 14 at 262,144 keys."
+ },
+ {
+  "id": "C16",
+  "file": "docs/research/30-negative-results.md",
+  "verdict": "corrected",
+  "text": "The GPU sort was 9 to 33 times slower than `std` on five of the six inputs of P09.7, and 467 times on sorted keys",
+  "old": "on the 13 inputs of P09.7",
+  "check": "gpu_baselines",
+  "facts": [
+   "spread",
+   "sorted"
+  ],
+  "evidence": [
+   "docs/research/19-gpu-baselines.md"
+  ],
+  "reason": "P09.7 has six inputs, not 13, and the range left out sorted keys."
+ },
+ {
+  "id": "C17",
+  "file": "docs/research/07-experiment-register.md",
+  "verdict": "supported",
+  "text": "22,176 cells up to 1,000,000 keys, no failure",
+  "check": "correctness",
+  "facts": [
+   "cells"
+  ],
+  "evidence": [
+   "docs/research/24-correctness-matrix.md"
+  ],
+  "reason": "Every cell of the raw matrix is valid."
+ },
+ {
+  "id": "C18",
+  "file": "docs/research/07-experiment-register.md",
+  "verdict": "supported",
+  "text": "sampled splitters beat the union grid",
+  "check": "ablation",
+  "facts": [],
+  "evidence": [
+   "docs/research/26-matched-ablations.md"
+  ],
+  "reason": "14 of 26 against 3."
+ }
+]

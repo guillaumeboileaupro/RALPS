@@ -3,7 +3,7 @@
 ## Result
 
 On the development laptop, the GPU sort of P09.6 is 9 to 33 times slower than the standard sort for 1,000,000 u64
-keys. It is slower than the sequential CPU recursion on every input. The parallel CPU recursion on 12 threads is the
+keys on five inputs, and 467 times on sorted keys. It is slower than the sequential CPU recursion on every input. The parallel CPU recursion on 12 threads is the
 fastest sort on the uniform and log-uniform inputs. The GPU sort is correct on every input; it is not fast.
 
 | Input | std ms | sequential ms | parallel-12 ms | gpu ms | gpu / std |
@@ -12,8 +12,8 @@ fastest sort on the uniform and log-uniform inputs. The GPU sort is correct on e
 | log-uniform | 22.65 | 74.85 | 15.99 | 254.40 | 11.2 |
 | zipf | 15.64 | 94.63 | 18.89 | 305.41 | 19.5 |
 | clusters | 14.77 | 100.80 | 20.85 | 487.10 | 33.0 |
-| constant | 0.71 | 3.17 | 0.89 | 21.42 | 30.2 |
-| sorted | 0.66 | 54.77 | 11.23 | 310.28 | 470 |
+| constant | 0.71 | 3.17 | 0.89 | 21.42 | 30.1 |
+| sorted | 0.66 | 54.77 | 11.23 | 310.28 | 467 |
 
 Medians of 10 repetitions after 3 warmups. Raw times, interquartile ranges and input hashes:
 [p09-7-gpu-baselines-1m.jsonl](../validation/p09-7-gpu-baselines-1m.jsonl), table:

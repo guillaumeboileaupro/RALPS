@@ -15,8 +15,20 @@
 - [16-cell-search](docs/research/16-cell-search.md)
 - [17-node-workers](docs/research/17-node-workers.md)
 - [18-cache-bandwidth](docs/research/18-cache-bandwidth.md)
+- [19-gpu-baselines](docs/research/19-gpu-baselines.md)
+- [20-gpu-costs](docs/research/20-gpu-costs.md)
+- [21-gpu-memory](docs/research/21-gpu-memory.md)
+- [22-gpu-routing](docs/research/22-gpu-routing.md)
+- [23-gpu-crossover](docs/research/23-gpu-crossover.md)
+- [24-correctness-matrix](docs/research/24-correctness-matrix.md)
+- [25-scaling-matrix](docs/research/25-scaling-matrix.md)
+- [26-matched-ablations](docs/research/26-matched-ablations.md)
+- [27-raw-timings](docs/research/27-raw-timings.md)
+- [28-uncertainty](docs/research/28-uncertainty.md)
+- [29-report-figures](docs/research/29-report-figures.md)
 - [30-negative-results](docs/research/30-negative-results.md)
-Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. The only empirical results are the [CPU worker scaling](docs/research/14-worker-scaling.md) its [profile on one thread](docs/research/15-scalar-profile.md) the [faster cell search](docs/research/16-cell-search.md) the [score of each node](docs/research/17-node-workers.md) and the [cache and bandwidth limits](docs/research/18-cache-bandwidth.md) on one laptop. They are not favorable yet.
+- [31-claim-review](docs/research/31-claim-review.md)
+Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. The empirical results come from one laptop: the CPU phases P07 and P08 (notes 14 to 18), the GPU phases P09 and P10 on an integrated GPU (notes 19 to 23) and the benchmark matrices of P11 (notes 24 to 28). They are mostly unfavorable; see the [negative results](docs/research/30-negative-results.md). Each claim of the top documents is checked in the [claim review](docs/research/31-claim-review.md).
 
 ## Scientific method and design rationale
 - [Normative method and integrated diagrams](METHOD.md)
