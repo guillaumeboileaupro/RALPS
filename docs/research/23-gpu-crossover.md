@@ -3,8 +3,8 @@
 ## Result
 
 On the development laptop the GPU sort has no crossover. For uniform u64 keys from 256 to 2,097,152, its median time
-is above both the standard sort and the parallel CPU recursion at every size, in 16 of 16 comparisons. It is 20 to
-280 times slower than the standard sort.
+is above both the standard sort and the parallel CPU recursion at every size, in 16 of 16 comparisons. It is 14 to
+276 times slower than the standard sort.
 
 | Keys | std ms | parallel-12 ms | gpu ms | GPU split nodes | GPU submissions |
 |---:|---:|---:|---:|---:|---:|
