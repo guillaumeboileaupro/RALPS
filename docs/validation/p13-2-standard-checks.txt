@@ -1,0 +1,48 @@
+# P13.2 checks at e56253d plus the docs and the constant of the task
+
+$ cargo test --release -p ralps-core --test standard_threshold
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test --release -p ralps-cpu --test parallel_recursion
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+$ cargo clippy --workspace --all-targets -- -D warnings
+exit 0
+
+$ python3 experiments/standard_threshold.py
+1000 keys: parallel-12 beats std on 0 of 13 inputs
+10000 keys: parallel-12 beats std on 0 of 13 inputs
+100000 keys: parallel-12 beats std on 0 of 13 inputs
+200000 keys: parallel-12 beats std on 1 of 13 inputs
+300000 keys: parallel-12 beats std on 0 of 13 inputs
+500000 keys: parallel-12 beats std on 5 of 13 inputs
+700000 keys: parallel-12 beats std on 5 of 13 inputs
+1000000 keys: parallel-12 beats std on 5 of 13 inputs
+threshold: 100000
+
+$ python3 experiments/standard_threshold.py --check
+0 problems
+
+$ python3 experiments/raw_manifest.py --check
+0 problems
+
+$ python3 experiments/review_claims.py --check
+0 problems
+
+$ python3 experiments/negative_results.py --check
+0 problems
+
+$ python3 experiments/report_figures.py --check
+0 problems
+
+$ hand mutation of the threshold (scratchpad script)
+KILLED node.rs '!matches!(self, Self::AtMostOneKey | Self::Constant | Self::Sorted)' -> '!matches!(self, Self::AtMostOneKey | Self::Constant | Self:
+KILLED recursion.rs '(keys.len() > 1 && keys.len() <= settings.standard_max_keys)' -> '(keys.len() > 0 && keys.len() <= settings.standard_max_keys
+KILLED recursion.rs '(keys.len() > 1 && keys.len() <= settings.standard_max_keys)' -> '(keys.len() > 2 && keys.len() <= settings.standard_max_keys
+KILLED recursion.rs '(keys.len() > 1 && keys.len() <= settings.standard_max_keys)' -> '(keys.len() > 1 && keys.len() < settings.standard_max_keys)
+KILLED recursion.rs '(keys.len() > 1 && keys.len() <= settings.standard_max_keys)' -> '(keys.len() > 1 || keys.len() <= settings.standard_max_keys
+KILLED recursion.rs '.then_some(LeafReason::Standard)' -> '.then_some(LeafReason::Small)'
+KILLED recursion.rs 'standard_leaf(keys, settings).or_else(|| presorted_leaf(keys, settings))' -> 'presorted_leaf(keys, settings).or_else(|| standard_leaf(key
+KILLED recursion.rs 'standard_leaf(keys, settings).or_else(|| presorted_leaf(keys, settings))' -> 'presorted_leaf(keys, settings)'
+KILLED schedule.rs '    if let Some(reason) = standard_leaf(keys, settings) {' -> '    if let Some(reason) = None::<LeafReason> {'
+9 of 9

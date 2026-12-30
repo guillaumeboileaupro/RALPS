@@ -4,9 +4,9 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use ralps_core::{
-    key_order, open_block, presorted_leaf_by, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode,
-    BlockSettings, BlockStats, Bounds, Buffers, ContractViolation, Histogram, LeafReason,
-    MemoryPlan, NodeSteps, SortConfig, SortKey, TargetLoad, WorkerOffsets,
+    key_order, open_block, presorted_leaf_by, sort_single_leaf, standard_leaf, BlockGrid,
+    BlockLeaf, BlockNode, BlockSettings, BlockStats, Bounds, Buffers, ContractViolation, Histogram,
+    LeafReason, MemoryPlan, NodeSteps, SortConfig, SortKey, TargetLoad, WorkerOffsets,
 };
 use rayon::prelude::*;
 use rayon::Scope;
@@ -39,6 +39,10 @@ pub fn sort_block<K: SortKey>(
     on_leaf: impl Fn(BlockLeaf) + Sync,
 ) -> Result<BlockStats, ContractViolation> {
     let on_leaf = &on_leaf;
+    if let Some(reason) = standard_leaf(keys, settings) {
+        on_leaf(sort_single_leaf(keys, reason));
+        return Ok(BlockStats::default());
+    }
     pool.run(|| {
         let chunk_keys = settings.config.chunk_keys();
         if let Some(reason) =
@@ -466,6 +470,7 @@ mod tests {
             fallback: None,
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
+            standard_max_keys: 0,
         };
         let pool = CpuPool::new(NonZeroUsize::MIN).unwrap();
         let schedule = Schedule {
@@ -522,6 +527,7 @@ mod tests {
             fallback: None,
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
+            standard_max_keys: 0,
         };
         let pool = CpuPool::new(NonZeroUsize::new(2).unwrap()).unwrap();
         let mut keys = random_values(3, 20_000);

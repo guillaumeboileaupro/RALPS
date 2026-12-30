@@ -30,6 +30,7 @@
 - [31-claim-review](docs/research/31-claim-review.md)
 - [32-reproduction](docs/research/32-reproduction.md)
 - [33-presorted-input](docs/research/33-presorted-input.md)
+- [34-standard-threshold](docs/research/34-standard-threshold.md)
 Research questions: does dual profiling improve balance, does recursion pay for itself, when does bandwidth dominate, and when does GPU residency justify routing? Distinguish analytical derivations, illustrative scenarios, measured results and literature evidence. The empirical results come from one laptop: the CPU phases P07 and P08 (notes 14 to 18), the GPU phases P09 and P10 on an integrated GPU (notes 19 to 23) and the benchmark matrices of P11 (notes 24 to 28). They are mostly unfavorable; see the [negative results](docs/research/30-negative-results.md). Each claim of the top documents is checked in the [claim review](docs/research/31-claim-review.md).
 
 ## Scientific method and design rationale

@@ -36,6 +36,10 @@ pub struct BlockSettings {
     /// then finish it as one [`LeafReason::Sorted`] or [`LeafReason::Reversed`] leaf (P13.1; see
     /// [`presorted_leaf`]). Off, the block is split as before.
     pub detect_presorted: bool,
+    /// Sort a block of more than one key and at most this many keys with [`reference_sort`], as one
+    /// [`LeafReason::Standard`] leaf, before any other check (P13.2; see [`standard_leaf`]). 0 turns it
+    /// off, and the block is then sorted as before.
+    pub standard_max_keys: usize,
 }
 
 impl BlockSettings {
@@ -148,6 +152,13 @@ pub fn open_block<K: SortKey>(
     }
     let plan = plan().ok_or(LeafReason::MemoryBudget)?;
     reserve_scratch(&plan, settings.budget, keys[0])
+}
+
+/// [`LeafReason::Standard`] when the block has more than one key and at most `standard_max_keys` keys,
+/// and `None` otherwise, so a block of at most one key keeps [`LeafReason::AtMostOneKey`]. It reads only
+/// the length of the block and comes before [`presorted_leaf`] and the bounds.
+pub fn standard_leaf<K>(keys: &[K], settings: &BlockSettings) -> Option<LeafReason> {
+    (keys.len() > 1 && keys.len() <= settings.standard_max_keys).then_some(LeafReason::Standard)
 }
 
 /// The leaf of an ordered block, found before its bounds, or `None` when the block must be opened.
@@ -370,7 +381,7 @@ pub fn sort_block<K: SortKey>(
     mut on_leaf: impl FnMut(BlockLeaf),
 ) -> Result<BlockStats, ContractViolation> {
     let mut stats = BlockStats::default();
-    if let Some(reason) = presorted_leaf(keys, settings) {
+    if let Some(reason) = standard_leaf(keys, settings).or_else(|| presorted_leaf(keys, settings)) {
         on_leaf(sort_single_leaf(keys, reason));
         return Ok(stats);
     }
@@ -486,6 +497,7 @@ mod tests {
             fallback: None,
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
+            standard_max_keys: 0,
         }
     }
 

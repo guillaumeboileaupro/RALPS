@@ -101,7 +101,8 @@ The allocator does not explain the results.
 - Sorted and reverse inputs pay a full split and leaf sorts while `std` runs in linear time. A presortedness check
   before the split recovers them; it was added after this run by P13.1 ([presorted input](33-presorted-input.md)).
 - Between 10,000 and 100,000 keys every sorter of the project is 4 to 8 times slower than `std`. 10,000 keys exceed
-  the node threshold, so one split runs, and its cost is not repaid at that size.
+  the node threshold, so one split runs, and its cost is not repaid at that size. A size threshold below which the standard
+  sort runs was added after this run by P13.2 ([standard threshold](34-standard-threshold.md)).
 
 ## Limits
 

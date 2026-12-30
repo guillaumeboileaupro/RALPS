@@ -24,6 +24,10 @@ pub enum LeafReason {
     /// The block is in descending order, so it is one leaf that reversing sorts. Only the presortedness
     /// check of a block gives it (see [`presorted`]).
     Reversed,
+    /// The block has at most `standard_max_keys` keys, so the standard sort is faster than a split and
+    /// sorts it as one leaf. Only the size check of a block gives it (see
+    /// [`crate::standard_leaf`]).
+    Standard,
 }
 
 impl LeafReason {

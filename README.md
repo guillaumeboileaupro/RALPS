@@ -56,7 +56,7 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `cargo run --release -p ralps-bench --features gpu --bin correctness_matrix -- OUTPUT.jsonl` checks every sorter, the GPU included, on six key types, eleven distributions, three orders and sizes up to 1,000,000 keys against two oracles; on the development laptop all 22,176 cells pass ([correctness matrix](docs/research/24-correctness-matrix.md)).
 
-`MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --bin scaling_matrix -- OUTPUT.jsonl` times the standard sort and the CPU recursions with 1 to 12 workers on thirteen inputs from 1,000 to 10,000,000 keys; with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys), by up to 1.71 times, and loses on the seven others, sorted keys most of all ([scaling matrix](docs/research/25-scaling-matrix.md)). With `--detect-presorted` before OUTPUT, a block already in order is one leaf: 12 workers then beat the standard sort on sorted and reverse keys at 10,000,000 keys ([presorted input](docs/research/33-presorted-input.md)).
+`MALLOC_ARENA_MAX=1 cargo run --release -p ralps-bench --bin scaling_matrix -- OUTPUT.jsonl` times the standard sort and the CPU recursions with 1 to 12 workers on thirteen inputs from 1,000 to 10,000,000 keys; with 12 workers the recursion beats the standard sort at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys), by up to 1.71 times, and loses on the seven others, sorted keys most of all ([scaling matrix](docs/research/25-scaling-matrix.md)). With `--detect-presorted` before OUTPUT, a block already in order is one leaf: 12 workers then beat the standard sort on sorted and reverse keys at 10,000,000 keys ([presorted input](docs/research/33-presorted-input.md)). With `--standard-max-keys N`, a block of at most N keys is sorted by the standard sort; at the measured N of 100,000 (`ralps_cpu::MEASURED_STANDARD_MAX_KEYS`) every sorter ties with it up to that size ([standard threshold](docs/research/34-standard-threshold.md)). `python3 experiments/standard_threshold.py --check` recomputes N from the raw file.
 
 `cargo run --release -p ralps-bench --bin ablation_matrix -- OUTPUT.jsonl` compares the union grid with linear, geometric, sampled-splitter and prefix grids of the same number of cells in one recursion; on 1,000,000 u64 and f64 keys sampled splitters are fastest on 14 of 26 inputs and the union grid on 3, a negative result for the union grid ([matched ablations](docs/research/26-matched-ablations.md)).
 
@@ -70,7 +70,7 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `python3 experiments/review_claims.py --check` checks each registered claim of the documents against its text and the raw files ([claim review](docs/research/31-claim-review.md)).
 
-`python3 experiments/raw_manifest.py --check` checks the manifest of the 24 raw result files and the command that wrote each one ([commands and manifest](docs/research/32-reproduction.md)); `--history` also checks each commit in a full clone.
+`python3 experiments/raw_manifest.py --check` checks the manifest of the 26 raw result files and the command that wrote each one ([commands and manifest](docs/research/32-reproduction.md)); `--history` also checks each commit in a full clone.
 
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.

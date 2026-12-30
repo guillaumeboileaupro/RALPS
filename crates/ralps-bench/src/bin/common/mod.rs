@@ -102,6 +102,7 @@ pub fn settings(processors: NonZeroUsize) -> Result<BlockSettings, Box<dyn Error
         }),
         budget: MemoryBudget::Unlimited,
         detect_presorted: false,
+        standard_max_keys: 0,
     })
 }
 
