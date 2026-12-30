@@ -1770,14 +1770,25 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   limit); merged as `2f193d8` without Codex at the user's request.
 
 - [ ] P13.2 Call the standard sort below a measured size
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for call the standard sort below a measured size.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for call the standard sort below a measured size.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Remedy for: N4 of the negative results: from 1,000 to 100,000 keys no sorter of the project beats `std` (0 of 234
   cells).
+  Evidence: with `BlockSettings::standard_max_keys`, both `sort_block` first sort a block of more than one key and
+  at most that many keys as one `Standard` leaf with `reference_sort`, before the presortedness check and outside
+  the pool. `experiments/standard_threshold.py` takes the threshold from a scaling matrix without it (the largest
+  size below the first size at which 12 workers beat `std` on one input): 100,000 keys, recorded as
+  `ralps_cpu::MEASURED_STANDARD_MAX_KEYS` and checked in CI. At `e56253d`, clean tree, from 1,000 to 100,000 keys the
+  median speedup over `std` of the sequential sort and of 12 workers goes from 0.11-0.70 to 0.98-1.00; above, no
+  change beyond noise. 5 tests in `standard_threshold.rs`, 1 in `parallel_recursion.rs`, 10 Python tests, 9 of 9
+  mutants killed ([note](docs/research/34-standard-threshold.md),
+  [checks](docs/validation/p13-2-standard-checks.txt)).
+  Not done: off by default; one threshold for every input and number of workers; a coarse grid between 100,000 and
+  500,000 keys; one run for each setting on a busy machine; it gives a tie with `std`, not a gain.
 
 - [ ] P13.3 Add sampled splitters as a candidate grid
   - [ ] Review prerequisite evidence and current implementation.

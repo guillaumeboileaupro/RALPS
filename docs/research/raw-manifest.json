@@ -291,5 +291,29 @@
   "bytes": 89046,
   "lines": 210,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p13-2-standard-before.jsonl",
+  "task": "P13.2",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- docs/validation/p13-2-standard-before.jsonl 1000 10000 100000 200000 300000 500000 700000 1000000",
+  "note": "docs/research/34-standard-threshold.md",
+  "commit": "e56253d1797bcded3f6d7b9412ae5bc2f66c81da",
+  "sha256": "6690e86f403be6a492abcbc7247b19cea479e7575ea6e609de5d3e5f41ea08f3",
+  "bytes": 342384,
+  "lines": 834,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-2-standard-after.jsonl",
+  "task": "P13.2",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- --standard-max-keys 100000 docs/validation/p13-2-standard-after.jsonl 1000 10000 100000 200000 300000 500000 700000 1000000",
+  "note": "docs/research/34-standard-threshold.md",
+  "commit": "e56253d1797bcded3f6d7b9412ae5bc2f66c81da",
+  "sha256": "1a81182c6cce81c20c1f1c1049cef7726362a11ae2fba853402edce6b1577131",
+  "bytes": 340725,
+  "lines": 834,
+  "changes": false
  }
 ]
