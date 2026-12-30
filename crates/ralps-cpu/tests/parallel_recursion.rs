@@ -47,6 +47,7 @@ fn settings(parts: usize, max_depth: usize, fallback: Option<Fallback>) -> Block
         tolerance_percent: 10,
         fallback,
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 
@@ -318,4 +319,38 @@ fn concurrent_blocks_share_one_pool() {
             });
         }
     });
+}
+
+#[test]
+fn a_presorted_block_is_one_leaf_on_every_pool() {
+    let pools = [1, 3, 8].map(pool);
+    let ascending: Vec<u64> = (0..20_000).map(|value| value * 7).collect();
+    let descending: Vec<u64> = ascending.iter().rev().copied().collect();
+    let mut almost = ascending.clone();
+    almost.swap(19_998, 19_999);
+    for (keys, reason) in [
+        (&ascending, Some(LeafReason::Sorted)),
+        (&descending, Some(LeafReason::Reversed)),
+        (&almost, None),
+    ] {
+        let detect = BlockSettings {
+            detect_presorted: true,
+            ..settings(8, 8, None)
+        };
+        let expected = sequential(keys, &detect);
+        for pool in &pools {
+            let (stats, leaves) = sort(pool, keys, &detect);
+            assert_eq!((stats, leaves.clone()), expected);
+            match reason {
+                Some(reason) => {
+                    assert_eq!(leaves.len(), 1);
+                    assert_eq!(
+                        (leaves[0].range.clone(), leaves[0].reason),
+                        (0..keys.len(), reason)
+                    );
+                }
+                None => assert!(leaves.len() > 1),
+            }
+        }
+    }
 }

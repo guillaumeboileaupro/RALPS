@@ -26,6 +26,7 @@ fn settings(parameters: SortParameters, fallback: Option<Fallback>) -> BlockSett
         tolerance_percent: 10,
         fallback,
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 

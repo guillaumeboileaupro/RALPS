@@ -2,7 +2,7 @@ use std::num::NonZeroUsize;
 use std::ops::Range;
 
 use crate::{
-    check_node, choose_split, max_union_cells, quantile_candidates, radix_candidates,
+    check_node, choose_split, max_union_cells, presorted, quantile_candidates, radix_candidates,
     reference_sort, reserve_scratch, sample_keys, scatter, BinOffsets, BlockGrid, Bounds, Buffer,
     Buffers, ContractViolation, CostModel, Histogram, LeafReason, MemoryBudget, MemoryPlan,
     Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
@@ -32,6 +32,10 @@ pub struct BlockSettings {
     /// Without a fallback, only the union grid and its groups of cells compete.
     pub fallback: Option<Fallback>,
     pub budget: MemoryBudget,
+    /// Check, before the first split, whether the block is already in ascending or descending order, and
+    /// then finish it as one [`LeafReason::Sorted`] or [`LeafReason::Reversed`] leaf (P13.1). Off, the block
+    /// is split as before.
+    pub detect_presorted: bool,
 }
 
 impl BlockSettings {
@@ -132,7 +136,8 @@ impl NodeSteps for Sequential {}
 /// Check the root of a block and allocate its scratch array.
 ///
 /// The result is a [`LeafReason`] when the block must be one leaf: for the reasons of [`check_node`],
-/// when there is no `plan`, or when the plan does not fit in the budget.
+/// when `detect_presorted` is set and the keys are in order (see [`presorted`]), when there is no `plan`,
+/// or when the plan does not fit in the budget.
 pub fn open_block<K: SortKey>(
     keys: &[K],
     bounds: &Bounds<K>,
@@ -142,13 +147,20 @@ pub fn open_block<K: SortKey>(
     if let Some(reason) = check_node(bounds, keys.len(), 0, &settings.config) {
         return Err(reason);
     }
+    if settings.detect_presorted {
+        if let Some(reason) = presorted(keys) {
+            return Err(reason);
+        }
+    }
     let plan = plan().ok_or(LeafReason::MemoryBudget)?;
     reserve_scratch(&plan, settings.budget, keys[0])
 }
 
-/// Sort a block that is one leaf, without scratch.
+/// Sort a block that is one leaf, without scratch. A [`LeafReason::Reversed`] block is reversed.
 pub fn sort_single_leaf<K: SortKey>(keys: &mut [K], reason: LeafReason) -> BlockLeaf {
-    if reason.needs_sort() {
+    if reason == LeafReason::Reversed {
+        keys.reverse();
+    } else if reason.needs_sort() {
         reference_sort(keys);
     }
     BlockLeaf {
@@ -441,6 +453,7 @@ mod tests {
             tolerance_percent: 10,
             fallback: None,
             budget: MemoryBudget::Unlimited,
+            detect_presorted: false,
         }
     }
 

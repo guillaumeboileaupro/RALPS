@@ -18,14 +18,46 @@ pub enum LeafReason {
     /// The scratch array and the metadata exceed the memory budget, or the memory is not available, so
     /// the whole block is one leaf (R14).
     MemoryBudget,
+    /// The block is already in ascending order, so it is one leaf that is not sorted again. Only the
+    /// presortedness check of a block gives it (see [`presorted`]).
+    Sorted,
+    /// The block is in descending order, so it is one leaf that reversing sorts. Only the presortedness
+    /// check of a block gives it (see [`presorted`]).
+    Reversed,
 }
 
 impl LeafReason {
-    /// True when the keys of the leaf must still be sorted. A leaf with at most one key or with
-    /// constant keys is already sorted.
+    /// True when the keys of the leaf must still be sorted. A leaf with at most one key, with constant
+    /// keys or in ascending order is already sorted. A reversed leaf needs sorting; reversing it is enough.
     pub fn needs_sort(self) -> bool {
-        !matches!(self, Self::AtMostOneKey | Self::Constant)
+        !matches!(self, Self::AtMostOneKey | Self::Constant | Self::Sorted)
     }
+}
+
+/// Return [`LeafReason::Sorted`] when the keys are in ascending order, [`LeafReason::Reversed`] when they
+/// are in descending order, and `None` otherwise. Keys with at most one value are ascending.
+///
+/// The order is [`SortKey::total_order`], under which two keys are equal only when their bits are equal,
+/// so reversing a descending block gives exactly the output of [`crate::reference_sort`]. The pass reads
+/// the keys in order and stops at the first pair that rules out both directions, so an unordered block
+/// costs a few comparisons and an ordered one a single read.
+pub fn presorted<K: SortKey>(keys: &[K]) -> Option<LeafReason> {
+    let (mut ascending, mut descending) = (true, true);
+    for pair in keys.windows(2) {
+        match pair[0].total_order(&pair[1]) {
+            std::cmp::Ordering::Less => descending = false,
+            std::cmp::Ordering::Greater => ascending = false,
+            std::cmp::Ordering::Equal => {}
+        }
+        if !ascending && !descending {
+            return None;
+        }
+    }
+    Some(if ascending {
+        LeafReason::Sorted
+    } else {
+        LeafReason::Reversed
+    })
 }
 
 /// Return why a node must be a leaf before it is profiled, or `None` when it may be split.

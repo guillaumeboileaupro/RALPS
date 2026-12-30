@@ -2,7 +2,10 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--detect-presorted] OUTPUT [KEYS...]`
+//!
+//! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). The
+//! setting is recorded in the environment line, with the other settings.
 //!
 //! The inputs are the eleven distributions of the correctness matrix in generated order, and uniform keys in
 //! ascending and descending order. The sizes default to 1,000 to 100,000,000 keys. Before each input the program
@@ -30,7 +33,7 @@ mod common;
 
 use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
 
-const USAGE: &str = "usage: scaling_matrix OUTPUT [KEYS...]";
+const USAGE: &str = "usage: scaling_matrix [--detect-presorted] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -59,7 +62,10 @@ fn not_run_line(name: &str, count: usize, reason: NotRun) -> String {
 }
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
-    let mut arguments = std::env::args().skip(1);
+    let mut arguments = std::env::args().skip(1).peekable();
+    let detect_presorted = arguments
+        .next_if(|argument| argument == "--detect-presorted")
+        .is_some();
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
         .map(|size| size.parse::<usize>())
@@ -68,7 +74,8 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         sizes = SIZES.to_vec();
     }
     let processors = thread::available_parallelism()?;
-    let settings = settings(processors)?;
+    let mut settings = settings(processors)?;
+    settings.detect_presorted = detect_presorted;
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
 

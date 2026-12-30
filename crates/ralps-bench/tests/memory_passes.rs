@@ -20,6 +20,7 @@ fn settings(chunk_keys: usize) -> BlockSettings {
         tolerance_percent: 10,
         fallback: None,
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 

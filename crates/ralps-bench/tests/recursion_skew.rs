@@ -50,6 +50,7 @@ fn settings(kind: Candidates) -> BlockSettings {
         tolerance_percent: 10,
         fallback: (kind == Candidates::GridsAndFallback).then_some(fallback),
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 

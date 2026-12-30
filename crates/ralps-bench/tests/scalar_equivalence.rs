@@ -43,6 +43,7 @@ fn settings(grid_intervals: usize) -> BlockSettings {
             digit_bits: 6,
         }),
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 

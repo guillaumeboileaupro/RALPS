@@ -27,6 +27,7 @@ fn settings() -> BlockSettings {
         tolerance_percent: 10,
         fallback: None,
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 
