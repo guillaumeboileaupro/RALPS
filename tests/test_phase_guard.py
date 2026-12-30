@@ -51,8 +51,9 @@ class PhaseGuardTests(unittest.TestCase):
         texts = [(ROOT / name).read_text(encoding="utf-8") for name in ("DEV_PLAN.md", "TODO.md")]
         self.assertEqual(document_errors(*texts), [])
         phases = parse_phases(texts[0])
-        self.assertEqual(len(phases), 12)
+        self.assertEqual(len(phases), 13)
         self.assertEqual(phases["P04"][1], {"P03"})
+        self.assertEqual(phases["P13"][1], {"P12"})
 
     def test_allowed_transitions(self):
         self.assertEqual(self.start("P03.1", EARLY), [])
