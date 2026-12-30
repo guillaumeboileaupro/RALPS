@@ -1718,13 +1718,13 @@ Dependencies: P11; target docs/research.
   one P2 finding: the scaling claims said spread inputs only and the check did not compare with `std`; fixed in
   `5b33725`. Codex did not review the fix; merged as `cf6d171` at the user's request.
 
-- [ ] P12.4 Publish commands and raw manifests
+- [x] P12.4 Publish commands and raw manifests
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for publish commands and raw manifests.
   - [x] Implement or document the contract in docs/research.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `docs/research/raw-manifest.json` lists the 22 raw result files of `docs/validation` (P07.6 to P11.5)
   with the command, program, note, commit, tree changes, SHA-256, size and lines of each, and
   `docs/research/32-reproduction.md` publishes the commands as a table generated from it. `experiments/raw_manifest.py
@@ -1739,3 +1739,6 @@ Dependencies: P11; target docs/research.
   Not done: the programs did not record their own command lines, so a command is taken from its note; files with a
   changed tree cannot be rebuilt from a commit alone; rerunning gives new times, not the same bytes; the `.md` tables
   and `.txt` logs are not in the manifest.
+  CI evidence: PR #88 at `3ffe7a8` passed phase-order, source-layout and tests (105 Python tests, 7 history tests
+  skipped in the one-commit clone of CI); Codex reviewed it with no finding; merged as `90ad7b5` at the user's
+  request.
