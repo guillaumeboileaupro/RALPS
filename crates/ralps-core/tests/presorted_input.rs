@@ -27,6 +27,7 @@ fn settings(detect_presorted: bool) -> BlockSettings {
         fallback: None,
         budget: MemoryBudget::Unlimited,
         detect_presorted,
+        standard_max_keys: 0,
     }
 }
 

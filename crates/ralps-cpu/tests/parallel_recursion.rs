@@ -48,6 +48,7 @@ fn settings(parts: usize, max_depth: usize, fallback: Option<Fallback>) -> Block
         fallback,
         budget: MemoryBudget::Unlimited,
         detect_presorted: false,
+        standard_max_keys: 0,
     }
 }
 
@@ -350,6 +351,32 @@ fn a_presorted_block_is_one_leaf_on_every_pool() {
                     );
                 }
                 None => assert!(leaves.len() > 1),
+            }
+        }
+    }
+}
+
+#[test]
+fn a_block_up_to_the_standard_size_is_one_leaf_on_every_pool() {
+    let pools = [1, 3, 8].map(pool);
+    let keys = random_values(17, 3_001);
+    for (max_keys, standard) in [(0, false), (3_000, false), (3_001, true), (1_000_000, true)] {
+        let below = BlockSettings {
+            standard_max_keys: max_keys,
+            detect_presorted: true,
+            ..settings(8, 8, None)
+        };
+        let expected = sequential(&keys, &below);
+        for pool in &pools {
+            let (stats, leaves) = sort(pool, &keys, &below);
+            assert_eq!((stats, leaves.clone()), expected);
+            let one = leaves.len() == 1 && leaves[0].reason == LeafReason::Standard;
+            assert_eq!(one, standard, "{max_keys}");
+            if standard {
+                assert_eq!(
+                    (stats, leaves[0].range.clone()),
+                    (BlockStats::default(), 0..3_001)
+                );
             }
         }
     }

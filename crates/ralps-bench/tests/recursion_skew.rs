@@ -51,6 +51,7 @@ fn settings(kind: Candidates) -> BlockSettings {
         fallback: (kind == Candidates::GridsAndFallback).then_some(fallback),
         budget: MemoryBudget::Unlimited,
         detect_presorted: false,
+        standard_max_keys: 0,
     }
 }
 

@@ -33,6 +33,7 @@ fn settings() -> BlockSettings {
         fallback: None,
         budget: MemoryBudget::Unlimited,
         detect_presorted: false,
+        standard_max_keys: 0,
     }
 }
 

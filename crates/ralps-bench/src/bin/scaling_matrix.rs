@@ -2,10 +2,11 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--detect-presorted] OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
 //!
-//! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). The
-//! setting is recorded in the environment line, with the other settings.
+//! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). With
+//! `--standard-max-keys N`, every recursion sorts a block of at most N keys with the standard sort (P13.2). The
+//! settings are recorded in the environment line, with the other settings.
 //!
 //! The inputs are the eleven distributions of the correctness matrix in generated order, and uniform keys in
 //! ascending and descending order. The sizes default to 1,000 to 100,000,000 keys. Before each input the program
@@ -33,7 +34,8 @@ mod common;
 
 use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
 
-const USAGE: &str = "usage: scaling_matrix [--detect-presorted] OUTPUT [KEYS...]";
+const USAGE: &str =
+    "usage: scaling_matrix [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -66,6 +68,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let detect_presorted = arguments
         .next_if(|argument| argument == "--detect-presorted")
         .is_some();
+    let standard_max_keys = match arguments.next_if(|argument| argument == "--standard-max-keys") {
+        Some(_) => arguments.next().ok_or(USAGE)?.parse::<usize>()?,
+        None => 0,
+    };
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
         .map(|size| size.parse::<usize>())
@@ -76,6 +82,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let processors = thread::available_parallelism()?;
     let mut settings = settings(processors)?;
     settings.detect_presorted = detect_presorted;
+    settings.standard_max_keys = standard_max_keys;
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
 
