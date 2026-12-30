@@ -12,7 +12,7 @@ Provisional estimate of cumulative active agent work, as of 2026-12-24; not meas
 | P12 - Scientific report | 1 h |
 | Total | 6-8 h |
 
-70 of 70 top-level tasks are checked in the current TODO. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
+70 of 75 top-level tasks are checked in the current TODO; the 5 open tasks are the remedies of P13, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
 
 Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
 
@@ -35,6 +35,7 @@ flowchart TD
     P10["P10 - Hybrid<br/>done"]:::done
     P11["P11 - Benchmarks<br/>done"]:::done
     P12["P12 - Report<br/>done"]:::done
+    P13["P13 - Remedies<br/>not started"]:::open
     P01 --> P02
     P02 --> P03
     P03 --> P04
@@ -49,6 +50,7 @@ flowchart TD
     P08 --> P11
     P10 --> P11
     P11 --> P12
+    P12 --> P13
     classDef done fill:#d4edda,stroke:#1e7e34,color:#000
     classDef active fill:#cce5ff,stroke:#004085,color:#000
     classDef suspended fill:#fff3cd,stroke:#b8860b,color:#000
@@ -776,6 +778,64 @@ Dependencies: P11. Target: docs/research. Estimate: 4 hours.
 - Prerequisite: P12.3 evidence reviewed.
 - Implementation: isolate the smallest testable contract; preserve the reference implementation and document configuration.
 - Verification: add a positive case and a boundary or failure case specific to this contract; compare numeric outputs against an independent oracle where applicable.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
+
+## P13 - Remedies
+
+Dependencies: P12. Target: crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu and crates/ralps-bench. Estimate: not estimated.
+
+The tasks test the remedies proposed by the [negative results](docs/research/30-negative-results.md) of P12.2. None of them is required for the result of P12; each may come out negative.
+
+### P13.1 Detect presorted input
+
+- Scope: Check in one pass, before the first split, whether a block is already sorted or reverse sorted, and finish it without a split (a reverse block is reversed). Target: crates/ralps-cpu.
+- Prerequisite: P12 evidence reviewed.
+- Reason: N4 of the negative results: on sorted keys at 10,000,000 keys, 12 workers are 13 times slower than `std`, which detects the order.
+- Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
+- Verification: a sorted, a reverse, an almost sorted (one swap) and a random block, with the output equal to `reference_sort`; the scaling matrix of sorted and reverse inputs before and after.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P13.2 Call the standard sort below a measured size
+
+- Scope: Sort a block below a threshold with `std` instead of splitting it, with the threshold taken from the scaling matrix and recorded in the configuration. Target: crates/ralps-cpu.
+- Prerequisite: P13.1 evidence reviewed.
+- Reason: N4 of the negative results: from 1,000 to 100,000 keys no sorter of the project beats `std` (0 of 234 cells).
+- Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
+- Verification: blocks just below, at and above the threshold, and the speedup over `std` from 1,000 to 1,000,000 keys before and after.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P13.3 Add sampled splitters as a candidate grid
+
+- Scope: Offer the grid of sampled splitters as a third candidate next to the union grid, chosen per node by the same score. Target: crates/ralps-core.
+- Prerequisite: P13.2 evidence reviewed.
+- Reason: N1 of the negative results: sampled splitters are fastest on 14 of 26 inputs, the union grid on 3.
+- Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
+- Verification: the matched ablation of P11.3 with the new candidate, including the repeated keys where sampled splitters lose, and the correctness matrix.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P13.4 Split cells just above the GPU leaf capacity with a small grid
+
+- Scope: Split a cell slightly above the leaf capacity of the device with a small grid, or sort it in global memory, instead of a whole union grid. Target: crates/ralps-gpu.
+- Prerequisite: P13.3 evidence reviewed.
+- Reason: N5 of the negative results: from 1,048,576 keys a second level of the recursion multiplies the GPU submissions by about 80.
+- Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
+- Verification: the GPU crossover of P10.5 at 1,000,000 and 1,048,576 keys before and after, with the outputs equal to `reference_sort`; NOT RUN without the Intel UHD or another supported GPU.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P13.5 Measure the remedies again
+
+- Scope: Rerun the scaling matrix, the matched ablation, the raw timings with intervals and the GPU crossover with the remedies, and update the negative results, the claim review and the raw manifest. Target: crates/ralps-bench.
+- Prerequisite: P13.4 evidence reviewed.
+- Reason: the remedies of P13.1 to P13.4 are measured only by their own task.
+- Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
+- Verification: every speedup with its interval and verdict, from one run, against the earlier run, and every check of `experiments` at 0 problems.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 

@@ -2,9 +2,9 @@
 
 ## Status - 2026-12-30
 
-70 of 70 top-level tasks are checked on main, and the roadmap marks P01-P12 done; no task of this checklist remains. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+70 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; none is started. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
-**[Roadmap of the 12 phases](DEV_PLAN.md#roadmap)**
+**[Roadmap of the 13 phases](DEV_PLAN.md#roadmap)**
 
 Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
 
@@ -1742,3 +1742,56 @@ Dependencies: P11; target docs/research.
   CI evidence: PR #88 at `3ffe7a8` passed phase-order, source-layout and tests (105 Python tests, 7 history tests
   skipped in the one-commit clone of CI); Codex reviewed it with no finding; merged as `90ad7b5` at the user's
   request.
+
+## P13 - Remedies
+
+Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu and crates/ralps-bench.
+
+- [ ] P13.1 Detect presorted input
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for detect presorted input.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Remedy for: N4 of the negative results: on sorted keys at 10,000,000 keys, 12 workers are 13 times slower than `std`,
+  which detects the order.
+
+- [ ] P13.2 Call the standard sort below a measured size
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for call the standard sort below a measured size.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Remedy for: N4 of the negative results: from 1,000 to 100,000 keys no sorter of the project beats `std` (0 of 234
+  cells).
+
+- [ ] P13.3 Add sampled splitters as a candidate grid
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for add sampled splitters as a candidate grid.
+  - [ ] Implement or document the contract in crates/ralps-core.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Remedy for: N1 of the negative results: sampled splitters are fastest on 14 of 26 inputs, the union grid on 3.
+
+- [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for split cells just above the GPU leaf capacity with a small
+  grid.
+  - [ ] Implement or document the contract in crates/ralps-gpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Remedy for: N5 of the negative results: from 1,048,576 keys a second level of the recursion multiplies the GPU
+  submissions by about 80.
+
+- [ ] P13.5 Measure the remedies again
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the measurements of the remedies.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: the remedies of P13.1 to P13.4 are measured only by their own task.
