@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-70 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; none is started. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+71 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input) is done. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 13 phases](DEV_PLAN.md#roadmap)**
 
@@ -1747,13 +1747,13 @@ Dependencies: P11; target docs/research.
 
 Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu and crates/ralps-bench.
 
-- [ ] P13.1 Detect presorted input
+- [x] P13.1 Detect presorted input
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for detect presorted input.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Remedy for: N4 of the negative results: on sorted keys at 10,000,000 keys, 12 workers are 13 times slower than `std`,
   which detects the order.
   Evidence: with `BlockSettings::detect_presorted`, `sort_block` checks the root before its bounds (`presorted_leaf`,
@@ -1766,6 +1766,8 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   [checks](docs/validation/p13-1-presorted-checks.txt)).
   Not done: off by default in the benchmarks; only the root is checked, so a nearly sorted block is split as before;
   12 workers stay slower than `std` on sorted and reverse keys at 1,000,000 keys; one run for each setting.
+  CI evidence: PR #92 at `6d19afd` passed phase-order, source-layout and tests; Codex could not review it (usage
+  limit); merged as `2f193d8` without Codex at the user's request.
 
 - [ ] P13.2 Call the standard sort below a measured size
   - [ ] Review prerequisite evidence and current implementation.
