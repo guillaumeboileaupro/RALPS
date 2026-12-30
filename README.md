@@ -70,6 +70,8 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `python3 experiments/review_claims.py --check` checks each registered claim of the documents against its text and the raw files ([claim review](docs/research/31-claim-review.md)).
 
+`python3 experiments/raw_manifest.py --check` checks the manifest of the 22 raw result files and the command that wrote each one ([commands and manifest](docs/research/32-reproduction.md)); `--history` also checks each commit in a full clone.
+
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.
 
