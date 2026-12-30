@@ -12,11 +12,13 @@
 //! transfer and of a submission (P10.2). [`DeviceMemoryPlan`] bounds the device memory of a sort before it runs, and
 //! [`GpuDevice::peak_device_bytes`] measures it from the allocator of the backend (P10.3). [`choose_route`] sends a
 //! block to the GPU or to the CPU, and [`hybrid_sort`] falls back to the CPU when the GPU fails (P10.4).
-//! [`crossover`] gives the sizes at which the GPU is cheaper (P10.5).
+//! [`crossover`] gives the sizes at which the GPU is cheaper (P10.5). [`device_sort_with`] can sort a node slightly
+//! above the leaf capacity in global memory instead of splitting it (P13.4).
 
 mod adapter;
 mod bounds;
 mod costs;
+mod global;
 mod histogram;
 mod leaves;
 mod memory;
@@ -39,6 +41,7 @@ pub use costs::{
     time_download, time_launch, time_pass_dispatch, time_upload, CostError, LaunchPipeline,
     LinearCost,
 };
+pub use global::{network_steps, GLOBAL_WORKGROUP};
 pub use histogram::{device_histogram, FlatGrid, HISTOGRAM_WORKGROUP};
 pub use leaves::{
     check_leaves, device_sort_leaves, leaf_capacity, LEAF_WORKGROUP, LEAVES_PER_DISPATCH,
@@ -53,7 +56,9 @@ pub use route::{
 pub use run::grid_shape;
 pub use scan::{device_exclusive_scan, SCAN_WORKGROUP};
 pub use scatter::{device_scatter, MAX_SCATTER_BINS, SCATTER_TILE, TILES_PER_DISPATCH};
-pub use sort::{device_sort, DeviceSortStats, FALLBACK_DIGIT_BITS};
+pub use sort::{
+    device_sort, device_sort_with, DeviceSortOptions, DeviceSortStats, FALLBACK_DIGIT_BITS,
+};
 pub use toolchain::{
     parse_compiler, parse_devices, probe, CudaToolchain, Devices, Runner, SystemRunner,
     ToolchainError, ToolchainReport, Version, COMPILER, DRIVER,

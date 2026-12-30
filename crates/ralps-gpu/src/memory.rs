@@ -8,7 +8,8 @@
 //! that a pass writes, the model counts the buffer, its staging copy and [`ALLOCATION_SLACK`] bytes of alignment;
 //! for each buffer read back, the readback buffer and the slack. Every buffer has at least 16 bytes. The node of a
 //! pass has at most every key, at most `max(max_union_cells, 2^FALLBACK_DIGIT_BITS + 1)` cells, and at most
-//! [`MAX_SCATTER_BINS`] bins; a leaf has at least two keys.
+//! [`MAX_SCATTER_BINS`] bins; a leaf has at least two keys. The leaves pass also holds the global leaves of
+//! [`crate::DeviceSortOptions`].
 
 use ralps_core::{max_union_cells, Region, SortConfig};
 
@@ -200,6 +201,11 @@ impl DeviceMemoryPlan {
         let leaves = keys / 2;
         pass.written_times(leaves.div_ceil(LEAVES_PER_DISPATCH as u64), MIN_BUFFER)?;
         pass.written(leaves.checked_mul(8)?)?;
+        // The global leaves of P13.4: their own table, whose entries and those of the table above are at most one
+        // per two keys, and one uniform per step of a network of at most the keys rounded up to a power of two.
+        let bits = u64::from(u64::BITS - keys.saturating_sub(1).leading_zeros());
+        pass.written(MIN_BUFFER)?;
+        pass.written_times(bits * (bits + 1) / 2, MIN_BUFFER)?;
         pass.written(keys.checked_mul(8)?)?;
         pass.read_back(keys.checked_mul(8)?)?;
         Some(pass)

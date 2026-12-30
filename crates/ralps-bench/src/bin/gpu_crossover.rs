@@ -1,7 +1,10 @@
 //! Measures where the GPU sort becomes cheaper than the CPU sorts, and checks the router of P10.4 against the measured
 //! winner (P10.5, BENCHMARKS.md).
 //!
-//! Usage: `gpu_crossover [--allow-software] OUTPUT [KEYS...]`
+//! Usage: `gpu_crossover [--allow-software] [--global-leaf-keys N] OUTPUT [KEYS...]`
+//!
+//! With `--global-leaf-keys N`, `device_sort_with` sorts a node above the leaf capacity and of at most N keys in
+//! global memory instead of splitting it (P13.4). N is recorded in the line of the adapter.
 //!
 //! For each size (256 to 2,097,152 uniform u64 keys by default), the standard sort and the parallel CPU recursion
 //! are measured by `measure`, in a random order in each round, then `device_sort`. A `LinearCost` line is fitted to
@@ -27,15 +30,16 @@ use ralps_bench::{
 };
 use ralps_core::reference_sort;
 use ralps_gpu::{
-    choose_route, crossover, device_sort, open, vulkan_adapters, Crossover, LinearCost,
-    Requirement, Route, RoutePolicy,
+    choose_route, crossover, device_sort_with, open, vulkan_adapters, Crossover, DeviceSortOptions,
+    LinearCost, Requirement, Route, RoutePolicy,
 };
 
 #[path = "common/mod.rs"]
 mod common;
 use common::{environment, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
 
-const USAGE: &str = "usage: gpu_crossover [--allow-software] OUTPUT [KEYS...]";
+const USAGE: &str =
+    "usage: gpu_crossover [--allow-software] [--global-leaf-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 8] = [
     256, 1_024, 4_096, 16_384, 65_536, 262_144, 1_048_576, 2_097_152,
 ];
@@ -102,7 +106,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if allow_software {
         arguments.remove(0);
     }
-    let mut arguments = arguments.into_iter();
+    let mut arguments = arguments.into_iter().peekable();
+    let global_leaf_keys = match arguments.next_if(|argument| argument == "--global-leaf-keys") {
+        Some(_) => arguments.next().ok_or(USAGE)?.parse::<usize>()?,
+        None => 0,
+    };
+    let options = DeviceSortOptions { global_leaf_keys };
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
         .map(|size| size.parse::<usize>())
@@ -149,7 +158,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     writeln!(
         file,
         "{{\"adapter\":{:?},\"kind\":\"{:?}\",\"driver\":{:?},\"driver_info\":{:?},\
-         \"available_bytes_before\":{available}}}",
+         \"available_bytes_before\":{available},\"global_leaf_keys\":{global_leaf_keys}}}",
         adapter.name, adapter.kind, adapter.driver, adapter.driver_info
     )?;
 
@@ -185,7 +194,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             let mut work = input.keys().to_vec();
             let before = gpu.counters();
             let begin = Instant::now();
-            let stats = device_sort(&gpu, &mut work, &settings.config)?;
+            let stats = device_sort_with(&gpu, &mut work, &settings.config, &options)?;
             let elapsed = begin.elapsed().as_nanos() as u64;
             // The recursion is the same in every round, so the last one describes them all.
             shape = Some((stats, gpu.counters().since(before)));
@@ -201,10 +210,11 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         eprintln!("{count} keys: other programs used {load}% of the machine");
         writeln!(
             file,
-            "{{\"count\":{count},\"sorter\":\"gpu\",\"nodes\":{},\"leaves\":{},\"max_depth\":{},\
+            "{{\"count\":{count},\"sorter\":\"gpu\",\"nodes\":{},\"leaves\":{},\"global_leaves\":{},\"max_depth\":{},\
              \"submissions\":{},\"pipelines\":{},\"record_ns\":{},\"wait_ns\":{}}}",
             stats.nodes,
             stats.leaves,
+            stats.global_leaves,
             stats.max_depth,
             counted.submissions,
             counted.pipelines,
