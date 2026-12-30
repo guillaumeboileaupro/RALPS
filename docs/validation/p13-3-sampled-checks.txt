@@ -1,0 +1,46 @@
+# P13.3 checks at 7e9dcf2 plus the docs of the task
+
+$ cargo test --release -p ralps-core --test sampled_splitters
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+$ cargo test --release -p ralps-cpu --test parallel_recursion
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+$ cargo clippy --workspace --all-targets --features ralps-bench/gpu -- -D warnings
+exit 0
+
+$ cat docs/validation/p13-3-correctness-matrix.md
+| Key | Cells | Failures |
+|---|---:|---:|
+| u32 | 3696 | 0 |
+| u64 | 3696 | 0 |
+| i32 | 3696 | 0 |
+| i64 | 3696 | 0 |
+| f32 | 3696 | 0 |
+| f64 | 3696 | 0 |
+| all | 22176 | 0 |
+
+$ python3 experiments/raw_manifest.py --check
+0 problems
+
+$ python3 experiments/review_claims.py --check
+0 problems
+
+$ python3 experiments/negative_results.py --check
+0 problems
+
+$ python3 experiments/report_figures.py --check
+0 problems
+
+$ python3 experiments/standard_threshold.py --check
+0 problems
+
+$ hand mutation of the sample grid (scratchpad script)
+KILLED recursion.rs '    if settings.sampled_splitters {\n        let sample' -> '    if false {\n        let sample'
+KILLED recursion.rs '    if settings.sampled_splitters {\n        let sample' -> '    if true {\n        let sample'
+SURVIVED recursion.rs 'sample_keys(source, union_cells.saturating_mul(SAMPLE_KEYS_PER_CELL))' -> 'sample_keys(source, union_cells)'
+KILLED recursion.rs 'quantile_candidates(&sample, union_cells)' -> 'quantile_candidates(&sample, 2)'
+KILLED recursion.rs '        if self.sampled_splitters {\n            // At most' -> '        if false {\n            // At most'
+KILLED recursion.rs 'cells = cells.checked_add(Region::ALL.len())?;' -> 'cells = cells.checked_add(1)?;'
+KILLED recursion.rs '    let (grid, rows) = profiles.swap_remove((index + 1).saturating_sub(grid_par -> '    let (grid, rows) = profiles.swap_remove(index.saturating_sub(grid
+6 of 7

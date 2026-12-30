@@ -1793,13 +1793,24 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   limit); merged as `d01dc67` without Codex at the user's request.
 
 - [ ] P13.3 Add sampled splitters as a candidate grid
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for add sampled splitters as a candidate grid.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for add sampled splitters as a candidate grid.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Remedy for: N1 of the negative results: sampled splitters are fastest on 14 of 26 inputs, the union grid on 3.
+  Evidence: with `BlockSettings::sampled_splitters`, every node also counts a grid of quantiles from a sample of
+  16 keys per cell, with as many bins as the union grid has cells, and its partition competes under the same score;
+  `max_cells` covers it. At `7e9dcf2`, clean tree, the matched ablation of P11.3 at 1,000,000 keys gives a negative
+  result: the recursion of RALPS is 1.50 times slower in the median (0.74 to 1.82), faster only on multimodal keys,
+  because the extra candidate costs one more full count of the node. The correctness matrix with the setting passes
+  22,176 of 22,176 cells, GPU included. 6 tests in `sampled_splitters.rs`, 1 in `parallel_recursion.rs`, 6 of 7
+  mutants killed, the survivor a sample size ([note](docs/research/35-sampled-splitters.md),
+  [checks](docs/validation/p13-3-sampled-checks.txt)).
+  Not done: off by default, so N1 is not remedied; replacing the union count by the sample grid, instead of adding
+  it, is a change of the method and was not tested; the score does not price the count of a candidate; the
+  parallel recursion was not timed with the setting; one run of each setting.
 
 - [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
   - [ ] Review prerequisite evidence and current implementation.

@@ -315,5 +315,41 @@
   "bytes": 340725,
   "lines": 834,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p13-3-ablation-before.jsonl",
+  "task": "P13.3",
+  "program": "crates/ralps-bench/src/bin/ablation_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin ablation_matrix -- docs/validation/p13-3-ablation-before.jsonl",
+  "note": "docs/research/35-sampled-splitters.md",
+  "commit": "7e9dcf22a2de143c071b2b512d528cb9849104e6",
+  "sha256": "9b1b14ac2ce7cdd815d45aaba429c0ebd09ae0a84743bc9a8a79deccf7a82f53",
+  "bytes": 100862,
+  "lines": 210,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-3-ablation-after.jsonl",
+  "task": "P13.3",
+  "program": "crates/ralps-bench/src/bin/ablation_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin ablation_matrix -- --sampled-splitters docs/validation/p13-3-ablation-after.jsonl",
+  "note": "docs/research/35-sampled-splitters.md",
+  "commit": "7e9dcf22a2de143c071b2b512d528cb9849104e6",
+  "sha256": "61dd13d52b17b35049c03113435b6c01732e8de65d2443205d04fcb94e0ec8de",
+  "bytes": 100963,
+  "lines": 210,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-3-correctness-matrix.jsonl.gz",
+  "task": "P13.3",
+  "program": "crates/ralps-bench/src/bin/correctness_matrix.rs",
+  "command": "cargo run --release --locked -p ralps-bench --features gpu --bin correctness_matrix -- --sampled-splitters docs/validation/p13-3-correctness-matrix.jsonl && gzip -9 docs/validation/p13-3-correctness-matrix.jsonl",
+  "note": "docs/research/35-sampled-splitters.md",
+  "commit": "7e9dcf22a2de143c071b2b512d528cb9849104e6",
+  "sha256": "8a87f1f3f3ef9470dc0c7e646786c701e47dd64cc2a1eea88e9486ba5e03fd60",
+  "bytes": 130810,
+  "lines": 23763,
+  "changes": false
  }
 ]
