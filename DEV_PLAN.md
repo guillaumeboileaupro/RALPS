@@ -35,7 +35,7 @@ flowchart TD
     P10["P10 - Hybrid<br/>done"]:::done
     P11["P11 - Benchmarks<br/>done"]:::done
     P12["P12 - Report<br/>done"]:::done
-    P13["P13 - Remedies<br/>not started"]:::open
+    P13["P13 - Remedies<br/>in progress"]:::active
     P01 --> P02
     P02 --> P03
     P03 --> P04
