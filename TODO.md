@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-73 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input) and P13.2 (standard sort below a measured size) are done, and P13.3 (sampled splitters as a candidate) was measured as a negative result. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+74 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, and P13.3 (sampled splitters as a candidate) was measured as a negative result. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 13 phases](DEV_PLAN.md#roadmap)**
 
@@ -1814,14 +1814,14 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   CI evidence: PR #94 at `05b8064` passed phase-order, source-layout and tests; Codex could not review it (usage
   limit); merged as `49ad3b3` without Codex at the user's request.
 
-- [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
+- [x] P13.4 Split cells just above the GPU leaf capacity with a small grid
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for split cells just above the GPU leaf capacity with a small
   grid.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Remedy for: N5 of the negative results: from 1,048,576 keys a second level of the recursion multiplies the GPU
   submissions by about 80.
   Evidence: with `DeviceSortOptions::global_leaf_keys`, `device_sort_with` sorts a node above the leaf capacity and
@@ -1833,6 +1833,8 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   ([note](docs/research/36-gpu-global-leaves.md), [checks](docs/validation/p13-4-gpu-checks.txt)).
   Not done: off by default; one GPU, one input and one run per setting; 16,384 was not tuned; the network does not
   use shared memory for its early steps; the GPU still loses at every size.
+  CI evidence: PR #95 at `ae26c62` passed phase-order, source-layout and tests; Codex reviewed it with no finding;
+  merged as `4509ec6` at the user's request.
 
 - [ ] P13.5 Measure the remedies again
   - [ ] Review prerequisite evidence and current implementation.
