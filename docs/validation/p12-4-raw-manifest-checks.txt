@@ -1,0 +1,42 @@
+P12.4 commands and raw manifests: checks and run.
+
+Code commit: 8f1657e (feat: publish the commands and the manifest of the raw results), with
+docs/research/raw-manifest.json, the generated table of docs/research/32-reproduction.md, and a link from note 25 to
+its control run.
+Python 3.7.3 locally, standard library only; CI runs the same tests with its own python3, in a clone of one commit.
+
+Review of the published raw results:
+  22 raw files in docs/validation (21 .jsonl, 1 .jsonl.gz), from P07.6 to P11.5; 21 measured, 1 derived
+  (p11-5-uncertainty.jsonl, from p11-4-raw-timings.jsonl, at 2a19cd2).
+  Commands taken from the notes and from the arguments of each program (size from the file name where the program
+  takes one).
+  Tree: 8 files ran with changes in the sort code recorded in their header (P08.3 and P08.6, before and after;
+  "before" was built from the commit, but the header records the working tree), 2 with a changed Cargo.lock (P07.6).
+  Found by --history: the programs of P07.6 (worker_scaling), P08.1 (scalar_profile) and P08.5 (cache_profile) are
+  not in the commit of their header; each ran before it was committed. First commits that hold them: d592a04,
+  c7e746c, 0e6cd90. Each descends from the header commit, and git diff of crates/ralps-core, ralps-cpu and ralps-gpu
+  between them is empty; Cargo.lock gains one line from 16207e3 to d592a04, as the P07.6 headers record. The manifest
+  names them as program_commit.
+  Found by the note check: p11-2-default-allocator-1m.jsonl was linked by no note, only by a check log; note 25 now
+  links it and its table.
+
+Checks before the code commit:
+  python3 -m unittest discover -s experiments          105 passed (33 new)
+  python3 scripts/source_layout_guard.py               exit 0
+  pre-commit hook (tests and guards)                   ok
+
+Mutants of experiments/raw_manifest.py, each run against experiments/test_raw_manifest.py: 33 of 33 killed
+(file selection, gzip reading, line count, tree changes, header, unknown and missing fields, program_commit form,
+measured fields, missing program, --release, --locked, the program run, the compressed output name, the written
+file, missing note, note link, source of a derived file (missing, different, unlisted, other commit), source on a
+measured file, repeated entries, unlisted files, table comparison, marker count and order, shallow history, unknown
+commit, program in its commit, ancestry, sort code changes, program_commit used, tree label). A first pass left 2
+alive: a test for a missing field and one for a source that differs from the header were added.
+
+Run, on the clean commit 8f1657e:
+  /usr/bin/time python3 experiments/raw_manifest.py --check
+  "0 problems"; 0.08 s, maxrss 22,764 KiB, exit 0
+  /usr/bin/time python3 experiments/raw_manifest.py --history
+  "0 problems"; 0.41 s, maxrss 22,888 KiB, exit 0
+  review_claims.py, negative_results.py and report_figures.py --check: 0 problems each
+  python3 -m unittest discover -s experiments: 105 tests, OK (the history tests run here; CI skips them)

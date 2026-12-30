@@ -1695,13 +1695,13 @@ Dependencies: P11; target docs/research.
   one P2 finding: a lost cell was dropped from the counts instead of failing the check; fixed in `81fb7d8`. Codex did
   not review the fix; merged as `568b702` at the user's request.
 
-- [ ] P12.3 Review claims
+- [x] P12.3 Review claims
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for review claims.
   - [x] Implement or document the contract in docs/research.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Evidence: `docs/research/claims.json` registers 18 claims of the top documents, the GPU chapter, the experiment
   register and three notes, each with its exact text, a verdict, evidence and, for numbers, a check of
   `experiments/review_claims.py` that recomputes them from six raw files. `--check` fails when a claim left its
@@ -1714,11 +1714,28 @@ Dependencies: P11; target docs/research.
   ([note](docs/research/31-claim-review.md), [checks](docs/validation/p12-3-claim-review-checks.txt)).
   Not done: the other sentences of the research notes 14 to 30 were not reviewed one by one; a paraphrase of a
   replaced text is not detected.
+  CI evidence: PR #87 at `f31c1d3` passed phase-order, source-layout and tests. Codex reviewed `b1c3408` and raised
+  one P2 finding: the scaling claims said spread inputs only and the check did not compare with `std`; fixed in
+  `5b33725`. Codex did not review the fix; merged as `cf6d171` at the user's request.
 
 - [ ] P12.4 Publish commands and raw manifests
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for publish commands and raw manifests.
-  - [ ] Implement or document the contract in docs/research.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for publish commands and raw manifests.
+  - [x] Implement or document the contract in docs/research.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
+  Evidence: `docs/research/raw-manifest.json` lists the 22 raw result files of `docs/validation` (P07.6 to P11.5)
+  with the command, program, note, commit, tree changes, SHA-256, size and lines of each, and
+  `docs/research/32-reproduction.md` publishes the commands as a table generated from it. `experiments/raw_manifest.py
+  --check` fails on an unlisted or missing file, a field that differs from the file or its header, a command that
+  does not run the program with `--release --locked` or does not write the file, a note that does not link it, or a
+  derived file without its source; it runs in CI through `experiments/test_raw_manifest.py` (33 tests, 33 of 33
+  mutants killed). `--history` checks each commit and program in a full clone. At `8f1657e`: 0 problems for both.
+  The review found that the programs of P07.6, P08.1 and P08.5 ran before they were committed (first commits
+  `d592a04`, `c7e746c`, `0e6cd90`, with the same sort code as the header commits), and that the default-allocator
+  control run of P11.2 was linked by no note ([note](docs/research/32-reproduction.md),
+  [checks](docs/validation/p12-4-raw-manifest-checks.txt)).
+  Not done: the programs did not record their own command lines, so a command is taken from its note; files with a
+  changed tree cannot be rebuilt from a commit alone; rerunning gives new times, not the same bytes; the `.md` tables
+  and `.txt` logs are not in the manifest.

@@ -76,7 +76,8 @@ default and 64 with one arena. With the default allocator 10,000,000 keys would 
 matrix ran with one arena; it peaked at 351 MB.
 
 A control run of 1,000,000 keys with the default allocator gave medians from 0.80 to 1.25 times those with one arena
-(median 1.03 over 91 cells). The allocator does not explain the results.
+(median 1.03 over 91 cells; [raw data](../validation/p11-2-default-allocator-1m.jsonl), [table](../validation/p11-2-default-allocator-1m.md)).
+The allocator does not explain the results.
 
 ## Verification
 
