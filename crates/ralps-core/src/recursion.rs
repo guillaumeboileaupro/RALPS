@@ -32,9 +32,9 @@ pub struct BlockSettings {
     /// Without a fallback, only the union grid and its groups of cells compete.
     pub fallback: Option<Fallback>,
     pub budget: MemoryBudget,
-    /// Check, before the first split, whether the block is already in ascending or descending order, and
-    /// then finish it as one [`LeafReason::Sorted`] or [`LeafReason::Reversed`] leaf (P13.1). Off, the block
-    /// is split as before.
+    /// Check, before the bounds of a block, whether it is already in ascending or descending order, and
+    /// then finish it as one [`LeafReason::Sorted`] or [`LeafReason::Reversed`] leaf (P13.1; see
+    /// [`presorted_leaf`]). Off, the block is split as before.
     pub detect_presorted: bool,
 }
 
@@ -136,8 +136,7 @@ impl NodeSteps for Sequential {}
 /// Check the root of a block and allocate its scratch array.
 ///
 /// The result is a [`LeafReason`] when the block must be one leaf: for the reasons of [`check_node`],
-/// when `detect_presorted` is set and the keys are in order (see [`presorted`]), when there is no `plan`,
-/// or when the plan does not fit in the budget.
+/// when there is no `plan`, or when the plan does not fit in the budget.
 pub fn open_block<K: SortKey>(
     keys: &[K],
     bounds: &Bounds<K>,
@@ -147,13 +146,31 @@ pub fn open_block<K: SortKey>(
     if let Some(reason) = check_node(bounds, keys.len(), 0, &settings.config) {
         return Err(reason);
     }
-    if settings.detect_presorted {
-        if let Some(reason) = presorted(keys) {
-            return Err(reason);
-        }
-    }
     let plan = plan().ok_or(LeafReason::MemoryBudget)?;
     reserve_scratch(&plan, settings.budget, keys[0])
+}
+
+/// The leaf of an ordered block, found before its bounds, or `None` when the block must be opened.
+///
+/// Only with `detect_presorted`, and only for a block above `small_node_keys` at a depth limit above 0,
+/// so that the reasons of [`check_node`] for at most one key, a small node and the depth limit are
+/// unchanged. An ascending block whose first and last keys are equal is [`LeafReason::Constant`], as
+/// [`check_node`] would find. Otherwise the reason is the one of [`presorted`]. The check reads the keys
+/// once and stops at the first pair that rules out both directions, without the pass of the bounds.
+pub fn presorted_leaf<K: SortKey>(keys: &[K], settings: &BlockSettings) -> Option<LeafReason> {
+    let config = &settings.config;
+    if !settings.detect_presorted
+        || keys.len() <= config.small_node_keys()
+        || config.max_depth() == 0
+    {
+        return None;
+    }
+    match presorted(keys)? {
+        LeafReason::Sorted if keys[0].total_order(&keys[keys.len() - 1]).is_eq() => {
+            Some(LeafReason::Constant)
+        }
+        reason => Some(reason),
+    }
 }
 
 /// Sort a block that is one leaf, without scratch. A [`LeafReason::Reversed`] block is reversed.
@@ -342,6 +359,10 @@ pub fn sort_block<K: SortKey>(
     mut on_leaf: impl FnMut(BlockLeaf),
 ) -> Result<BlockStats, ContractViolation> {
     let mut stats = BlockStats::default();
+    if let Some(reason) = presorted_leaf(keys, settings) {
+        on_leaf(sort_single_leaf(keys, reason));
+        return Ok(stats);
+    }
     let bounds = Bounds::of(keys);
     let mut scratch = match open_block(keys, &bounds, settings, || settings.memory_plan(keys.len()))
     {

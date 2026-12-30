@@ -4,8 +4,8 @@
 use std::num::NonZeroUsize;
 
 use ralps_core::{
-    presorted, reference_sort, sort_block, BlockLeaf, BlockSettings, CostModel, LeafReason,
-    MemoryBudget, SortKey, SortParameters,
+    presorted, presorted_leaf, reference_sort, sort_block, BlockLeaf, BlockSettings, CostModel,
+    LeafReason, MemoryBudget, SortKey, SortParameters,
 };
 
 fn settings(detect_presorted: bool) -> BlockSettings {
@@ -158,4 +158,52 @@ fn the_checks_of_a_node_come_first() {
     );
     assert_eq!(one_leaf(&sort(&[9_u64, 8, 7], true), 3), LeafReason::Small);
     assert_eq!(one_leaf(&sort(&[1_u64], true), 1), LeafReason::AtMostOneKey);
+}
+
+#[test]
+fn the_leaf_of_an_ordered_block_is_found_before_its_bounds_only_above_a_small_node() {
+    let on = settings(true);
+    let small = on.config.small_node_keys();
+    let keys = ascending(small as u64 + 1);
+    assert_eq!(presorted_leaf(&keys, &on), Some(LeafReason::Sorted));
+    assert_eq!(presorted_leaf(&keys[..small], &on), None);
+    assert_eq!(presorted_leaf(&keys, &settings(false)), None);
+    let mut reverse = keys.clone();
+    reverse.reverse();
+    assert_eq!(presorted_leaf(&reverse, &on), Some(LeafReason::Reversed));
+    let mut unordered = keys.clone();
+    unordered.swap(0, 1);
+    assert_eq!(presorted_leaf(&unordered, &on), None);
+    // A constant block keeps its reason, and an ascending block with distinct ends is sorted.
+    assert_eq!(
+        presorted_leaf(&[6_u64; 20], &on),
+        Some(LeafReason::Constant)
+    );
+    let mut ends = vec![6_u64; 20];
+    ends[19] = 7;
+    assert_eq!(presorted_leaf(&ends, &on), Some(LeafReason::Sorted));
+    // At a depth limit of 0 the block is a depth-limit leaf, as before.
+    let parameters = SortParameters {
+        grid_intervals: 4,
+        small_node_keys: 8,
+        chunk_keys: 64,
+        max_depth: 0,
+    };
+    let flat = BlockSettings {
+        config: parameters.validate().unwrap(),
+        ..on
+    };
+    assert_eq!(presorted_leaf(&keys, &flat), None);
+    assert_eq!(
+        one_leaf(
+            &{
+                let mut leaves = Vec::new();
+                let mut sorted = keys.clone();
+                sort_block(&mut sorted, &flat, |leaf| leaves.push(leaf)).unwrap();
+                leaves
+            },
+            keys.len()
+        ),
+        LeafReason::DepthLimit
+    );
 }

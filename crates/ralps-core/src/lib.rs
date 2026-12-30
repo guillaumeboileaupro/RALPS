@@ -41,7 +41,7 @@ pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
 pub use partition::{choose_partition, Partition};
 pub use recursion::{
-    open_block, sort_block, sort_single_leaf, BlockLeaf, BlockNode, BlockSettings, BlockStats,
-    Fallback, NodeSteps, Sequential,
+    open_block, presorted_leaf, sort_block, sort_single_leaf, BlockLeaf, BlockNode, BlockSettings,
+    BlockStats, Fallback, NodeSteps, Sequential,
 };
 pub use scatter::{check_scatter, scatter};

@@ -4,9 +4,9 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use ralps_core::{
-    open_block, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode, BlockSettings, BlockStats,
-    Bounds, Buffers, ContractViolation, Histogram, LeafReason, MemoryPlan, NodeSteps, SortConfig,
-    SortKey, TargetLoad, WorkerOffsets,
+    open_block, presorted_leaf, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode, BlockSettings,
+    BlockStats, Bounds, Buffers, ContractViolation, Histogram, LeafReason, MemoryPlan, NodeSteps,
+    SortConfig, SortKey, TargetLoad, WorkerOffsets,
 };
 use rayon::prelude::*;
 use rayon::Scope;
@@ -39,6 +39,10 @@ pub fn sort_block<K: SortKey>(
     on_leaf: impl Fn(BlockLeaf) + Sync,
 ) -> Result<BlockStats, ContractViolation> {
     let on_leaf = &on_leaf;
+    if let Some(reason) = presorted_leaf(keys, settings) {
+        on_leaf(sort_single_leaf(keys, reason));
+        return Ok(BlockStats::default());
+    }
     pool.run(|| {
         let steps = PoolSteps {
             pool,
