@@ -1,7 +1,9 @@
 //! Captures raw timings and the hardware of P11.4 (BENCHMARKS.md): one line per measured repetition with every field
 //! that the protocol asks for, and the machine, the build and the GPU on the header lines.
 //!
-//! Usage: `raw_timings OUTPUT [KEYS...]`
+//! Usage: `raw_timings [--remedies] OUTPUT [KEYS...]`
+//!
+//! `--remedies` turns on the remedies of P13.1 and P13.2 in every recursion (P13.5); the settings line records them.
 //!
 //! The sorters are `std`, the sequential recursion and the parallel recursion with 1, 2, 4, 8 and all the logical
 //! processors. The inputs are the thirteen of the matrices of P11, for u64 and f64 keys. The sizes default to
@@ -34,9 +36,11 @@ use ralps_core::{BlockSettings, SortKey};
 
 mod common;
 
-use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{
+    environment, matrix_inputs, settings, with_remedies, ProcessorTime, REPETITIONS, SEED, WARMUPS,
+};
 
-const USAGE: &str = "usage: raw_timings OUTPUT [KEYS...]";
+const USAGE: &str = "usage: raw_timings [--remedies] OUTPUT [KEYS...]";
 const ENERGY: &str = "/sys/class/powercap/intel-rapl:0/energy_uj";
 
 fn main() -> ExitCode {
@@ -323,7 +327,10 @@ fn check_file(path: &str, expected: usize) -> Result<Vec<String>, Box<dyn Error>
 }
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
-    let mut arguments = std::env::args().skip(1);
+    let mut arguments = std::env::args().skip(1).peekable();
+    let remedies = arguments
+        .next_if(|argument| argument == "--remedies")
+        .is_some();
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
         .map(|size| size.parse::<usize>())
@@ -332,7 +339,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         sizes = vec![1_000_000];
     }
     let processors = thread::available_parallelism()?;
-    let settings = settings(processors)?;
+    let mut settings = settings(processors)?;
+    if remedies {
+        settings = with_remedies(settings);
+    }
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
 

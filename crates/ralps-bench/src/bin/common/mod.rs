@@ -107,6 +107,19 @@ pub fn settings(processors: NonZeroUsize) -> Result<BlockSettings, Box<dyn Error
     })
 }
 
+/// Keys of a GPU global leaf with `--remedies` (P13.4): four times the leaf capacity of the Intel UHD, not tuned.
+pub const REMEDY_GLOBAL_LEAF_KEYS: usize = 16_384;
+
+/// `settings` with the CPU remedies that P13.5 measures together: the presortedness check of P13.1 and the standard
+/// sort up to the size measured by P13.2. The sample grid of P13.3 is left out, because it made the recursion slower.
+pub fn with_remedies(settings: BlockSettings) -> BlockSettings {
+    BlockSettings {
+        detect_presorted: true,
+        standard_max_keys: ralps_cpu::MEASURED_STANDARD_MAX_KEYS,
+        ..settings
+    }
+}
+
 /// Output of a command in one line, or "unknown".
 fn command(program: &str, arguments: &[&str]) -> String {
     let output = Command::new(program).args(arguments).output();
