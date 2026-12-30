@@ -1,8 +1,8 @@
 # Detailed execution checklist
 
-## Remaining work estimate - 2026-12-24
+## Status - 2026-12-30
 
-50 of 70 top-level tasks are checked on main. P01-P08 are complete in this checklist; P09-P12 remain. See the [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) for the provisional 6-8 h of cumulative active agent work. No checkbox, requirement, dependency or phase status is changed by this estimate. Real GPU and benchmark evidence remains to be collected.
+70 of 70 top-level tasks are checked on main, and the roadmap marks P01-P12 done; no task of this checklist remains. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 12 phases](DEV_PLAN.md#roadmap)**
 
