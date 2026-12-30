@@ -49,6 +49,7 @@ fn settings(parts: usize, max_depth: usize, fallback: Option<Fallback>) -> Block
         budget: MemoryBudget::Unlimited,
         detect_presorted: false,
         standard_max_keys: 0,
+        sampled_splitters: false,
     }
 }
 
@@ -377,6 +378,29 @@ fn a_block_up_to_the_standard_size_is_one_leaf_on_every_pool() {
                     (stats, leaves[0].range.clone()),
                     (BlockStats::default(), 0..3_001)
                 );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_sample_grid_gives_the_leaves_of_the_sequential_sort_on_every_pool() {
+    let pools = [1, 3, 8].map(pool);
+    let mut cluster: Vec<u64> = (0..19_800_u64)
+        .map(|i| 1_000_000 + i * 7_919 % 20_000)
+        .collect();
+    cluster.extend((0..100).map(|i| i * 3));
+    cluster.extend((0..100).map(|i| u64::MAX - i * 5));
+    cluster.rotate_left(4_321);
+    for keys in [cluster, random_values(23, 20_000)] {
+        for fallback in [None, Some(FALLBACK)] {
+            let sampled = BlockSettings {
+                sampled_splitters: true,
+                ..settings(8, 8, fallback)
+            };
+            let expected = sequential(&keys, &sampled);
+            for pool in &pools {
+                assert_eq!(sort(pool, &keys, &sampled), expected);
             }
         }
     }

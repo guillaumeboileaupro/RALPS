@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-71 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input) is done. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+72 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input) and P13.2 (standard sort below a measured size) are done. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 13 phases](DEV_PLAN.md#roadmap)**
 
@@ -1769,13 +1769,13 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   CI evidence: PR #92 at `6d19afd` passed phase-order, source-layout and tests; Codex could not review it (usage
   limit); merged as `2f193d8` without Codex at the user's request.
 
-- [ ] P13.2 Call the standard sort below a measured size
+- [x] P13.2 Call the standard sort below a measured size
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for call the standard sort below a measured size.
   - [x] Implement or document the contract in crates/ralps-cpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Remedy for: N4 of the negative results: from 1,000 to 100,000 keys no sorter of the project beats `std` (0 of 234
   cells).
   Evidence: with `BlockSettings::standard_max_keys`, both `sort_block` first sort a block of more than one key and
@@ -1789,15 +1789,28 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   [checks](docs/validation/p13-2-standard-checks.txt)).
   Not done: off by default; one threshold for every input and number of workers; a coarse grid between 100,000 and
   500,000 keys; one run for each setting on a busy machine; it gives a tie with `std`, not a gain.
+  CI evidence: PR #93 at `f361ee9` passed phase-order, source-layout and tests; Codex could not review it (usage
+  limit); merged as `d01dc67` without Codex at the user's request.
 
 - [ ] P13.3 Add sampled splitters as a candidate grid
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for add sampled splitters as a candidate grid.
-  - [ ] Implement or document the contract in crates/ralps-core.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for add sampled splitters as a candidate grid.
+  - [x] Implement or document the contract in crates/ralps-core.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Remedy for: N1 of the negative results: sampled splitters are fastest on 14 of 26 inputs, the union grid on 3.
+  Evidence: with `BlockSettings::sampled_splitters`, every node also counts a grid of quantiles from a sample of
+  16 keys per cell, with as many bins as the union grid has cells, and its partition competes under the same score;
+  `max_cells` covers it. At `7e9dcf2`, clean tree, the matched ablation of P11.3 at 1,000,000 keys gives a negative
+  result: the recursion of RALPS is 1.50 times slower in the median (0.74 to 1.82), faster only on multimodal keys,
+  because the extra candidate costs one more full count of the node. The correctness matrix with the setting passes
+  22,176 of 22,176 cells, GPU included. 6 tests in `sampled_splitters.rs`, 1 in `parallel_recursion.rs`, 6 of 7
+  mutants killed, the survivor a sample size ([note](docs/research/35-sampled-splitters.md),
+  [checks](docs/validation/p13-3-sampled-checks.txt)).
+  Not done: off by default, so N1 is not remedied; replacing the union count by the sample grid, instead of adding
+  it, is a change of the method and was not tested; the score does not price the count of a candidate; the
+  parallel recursion was not timed with the setting; one run of each setting.
 
 - [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
   - [ ] Review prerequisite evidence and current implementation.

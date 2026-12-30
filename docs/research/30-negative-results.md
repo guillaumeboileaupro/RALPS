@@ -58,7 +58,9 @@ the [raw timings with intervals](28-uncertainty.md) (P11.4 and P11.5, 1,000,000 
 inputs. Sampled splitters lose only on repeated keys, where they merge equal boundaries and leave one large leaf that
 `std` sorts fast. The full recursion of RALPS adds a score, coalescing and fallback grids, and these cost more than
 they save on one thread. Test of a remedy: a union of the two profiles with a sampled grid as a third candidate,
-measured by the same ablation.
+measured by the same ablation. P13.3 measured it and it failed: counting the sample grid beside the union grid made
+the recursion 1.50 times slower in the median, and faster only on multimodal keys
+([sampled splitters](35-sampled-splitters.md)).
 
 **N2. One thread.** The count and the scatter take most of the time, because each key is searched in the grid at
 every level ([profile](15-scalar-profile.md)). The faster cell search cut the recursion by 12 % to 41 %, but it stayed
@@ -110,7 +112,8 @@ python3 -m unittest discover -s experiments
 ## Limits
 
 - One laptop, one run per phase, one GPU (integrated). No result here generalizes to other machines.
-- The table restates measurements. It does not test the remedies it proposes: a sampled third grid, a presortedness
+- The table restates measurements. It does not test the remedies it proposes: a sampled third grid (measured since by P13.3,
+  [sampled splitters](35-sampled-splitters.md)), a presortedness
   check (measured since by P13.1, [presorted input](33-presorted-input.md)), a size threshold (P13.2,
   [standard threshold](34-standard-threshold.md)), or a smaller grid for cells just above the GPU leaf capacity.
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
