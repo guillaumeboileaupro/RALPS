@@ -83,7 +83,9 @@ consistent with the [GPU costs](20-gpu-costs.md)). Above
 about 1,000,000 keys some cells exceed the leaf capacity of 4,096 keys, and a second level of the recursion multiplies
 the submissions by about 80. The GPU sort was 9 to 33 times slower than `std` on five of the six inputs of P09.7, and
 467 times on sorted keys ([GPU baselines](19-gpu-baselines.md)). A discrete GPU, or CUDA, was not available, so this result says nothing
-about them.
+about them. P13.4 sorts the cells slightly above the leaf capacity in global memory: the jump at 1,048,576 keys is
+gone (316 submissions to 4, 1,046 to 260 ms), but the GPU stays 12 times slower than `std` there
+([global leaves](36-gpu-global-leaves.md)).
 
 **N6. Drift between runs.** The scaling matrix ran a day before the raw timings, on the same machine. Half of its medians fall outside the intervals of the later run, and all of those
 are faster. The CPU governor was `powersave`, and the thermal state was not controlled. Speedups
@@ -115,7 +117,8 @@ python3 -m unittest discover -s experiments
 - The table restates measurements. It does not test the remedies it proposes: a sampled third grid (measured since by P13.3,
   [sampled splitters](35-sampled-splitters.md)), a presortedness
   check (measured since by P13.1, [presorted input](33-presorted-input.md)), a size threshold (P13.2,
-  [standard threshold](34-standard-threshold.md)), or a smaller grid for cells just above the GPU leaf capacity.
+  [standard threshold](34-standard-threshold.md)), or a smaller grid for cells just above the GPU leaf capacity (measured since by
+  P13.4 as a sort in global memory, [global leaves](36-gpu-global-leaves.md)).
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
 - Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
   times at 10,000,000 keys.

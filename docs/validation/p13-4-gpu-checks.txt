@@ -1,0 +1,53 @@
+# P13.4 checks at e3b6f67 plus the docs of the task, on the Intel UHD Graphics
+
+$ cargo test --release -p ralps-gpu --test global_network
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+$ cargo test --release -p ralps-gpu --test gpu_global_leaves -- --ignored --test-threads=1 --nocapture
+global: DeviceSortStats { nodes: 1, radix_nodes: 0, equal_nodes: 0, adjacent_nodes: 0, leaves: 366, global_leaves: 92, max_depth: 1 }, 4 submissions
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+$ cargo test --release -p ralps-gpu --test gpu_device --test gpu_histogram --test gpu_scatter --test gpu_leaves --test gpu_sort --test gpu_resident --test gpu_costs --test gpu_memory --test gpu_route --test gpu_global_leaves -- --ignored --test-threads=1
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.40s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.78s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.13s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.93s
+
+$ cargo clippy --workspace --all-targets --features ralps-bench/gpu -- -D warnings
+exit 0
+
+$ python3 experiments/raw_manifest.py --check
+0 problems
+
+$ python3 experiments/review_claims.py --check
+0 problems
+
+$ python3 experiments/negative_results.py --check
+0 problems
+
+$ python3 experiments/report_figures.py --check
+0 problems
+
+$ python3 experiments/standard_threshold.py --check
+0 problems
+
+$ hand mutation of the global leaves (scratchpad script, GPU tests on the Intel UHD)
+KILLED sort.rs 'if node.len() <= options.global_leaf_keys {' -> 'if node.len() < options.global_leaf_keys {'
+KILLED sort.rs '        global.sort_unstable_by_key(|leaf| leaf.start);\n' -> ''
+KILLED sort.rs '        stats.global_leaves = global.len();\n' -> ''
+KILLED sort.rs '    if global.is_empty() {\n        device_sort_leaves' -> '    if !global.is_empty() {\n        device_sort_
+KILLED global.rs '        partner = index ^ (step.y - 1u);' -> '        partner = index | stride;'
+KILLED global.rs '    if (low > high) {' -> '    if (low < high) {'
+KILLED global.rs '    if (partner >= count) {' -> '    if (partner > count) {'
+KILLED global.rs '    let index = ((pair - below) << 1u) | below;' -> '    let index = (pair - below) | below;'
+KILLED global.rs '                    leaves.len() as u32,\n                    block a -> '                    leaves.len() as u32 - 1,\n   
+KILLED global.rs '            stride /= 2;' -> '            stride /= 4;'
+SURVIVED global.rs '    if (low > high) {' -> '    if (low >= high) {'
+SURVIVED memory.rs '        pass.written_times(bits * (bits + 1) / 2, MIN_BUFFER)?;\n' -> ''
+10 of 12
