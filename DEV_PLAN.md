@@ -12,7 +12,7 @@ Provisional estimate of cumulative active agent work, as of 2026-12-24; not meas
 | P12 - Scientific report | 1 h |
 | Total | 6-8 h |
 
-72 of 75 top-level tasks are checked in the current TODO; the 3 open tasks are the remedies of P13.3 to P13.5, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
+73 of 75 top-level tasks are checked in the current TODO; the 2 open tasks are P13.4 and P13.5, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
 
 Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
 
