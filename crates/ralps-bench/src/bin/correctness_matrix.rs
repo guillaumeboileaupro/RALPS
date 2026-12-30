@@ -1,7 +1,10 @@
 //! Runs the correctness matrix of P11.1 (BENCHMARKS.md): every sorter on every key type, distribution, order and
 //! size, each output checked by `check_sorted` and against the bits of `reference_sort`.
 //!
-//! Usage: `correctness_matrix OUTPUT [KEYS...]`
+//! Usage: `correctness_matrix [--sampled-splitters] OUTPUT [KEYS...]`
+//!
+//! With `--sampled-splitters`, every recursion also counts the grid of sampled splitters at every node and lets the
+//! score choose it (P13.3). The setting is recorded in the environment line.
 //!
 //! The sizes default to 0, 1, 2, 3, 1,000, 10,000, 100,000 and 1,000,000 keys. The sorters are the sequential
 //! recursion and the parallel recursion with 1, 2, 4, 8 and all the logical processors, with the default grid and
@@ -30,7 +33,7 @@ use ralps_cpu::CpuPool;
 mod common;
 use common::{environment, settings, SEED};
 
-const USAGE: &str = "usage: correctness_matrix OUTPUT [KEYS...]";
+const USAGE: &str = "usage: correctness_matrix [--sampled-splitters] OUTPUT [KEYS...]";
 const SIZES: [usize; 8] = [0, 1, 2, 3, 1_000, 10_000, 100_000, 1_000_000];
 
 fn main() -> ExitCode {
@@ -225,7 +228,10 @@ fn check_type<K: GeneratedKey>(
 }
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
-    let mut arguments = std::env::args().skip(1);
+    let mut arguments = std::env::args().skip(1).peekable();
+    let sampled_splitters = arguments
+        .next_if(|argument| argument == "--sampled-splitters")
+        .is_some();
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
         .map(|size| size.parse::<usize>())
@@ -234,7 +240,8 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         sizes = SIZES.to_vec();
     }
     let processors = thread::available_parallelism()?;
-    let default = settings(processors)?;
+    let mut default = settings(processors)?;
+    default.sampled_splitters = sampled_splitters;
     let small = small_grid(&default)?;
     let mut workers: Vec<usize> = [1, 2, 4, 8, processors.get()]
         .into_iter()

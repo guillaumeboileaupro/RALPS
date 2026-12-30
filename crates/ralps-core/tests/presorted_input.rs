@@ -28,6 +28,7 @@ fn settings(detect_presorted: bool) -> BlockSettings {
         budget: MemoryBudget::Unlimited,
         detect_presorted,
         standard_max_keys: 0,
+        sampled_splitters: false,
     }
 }
 

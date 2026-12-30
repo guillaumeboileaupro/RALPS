@@ -8,6 +8,10 @@ use crate::{
     MemoryPlan, Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
 };
 
+/// Keys of the sample per cell of the grid of [`BlockSettings::sampled_splitters`], as in the matched
+/// ablation of P11.3.
+pub const SAMPLE_KEYS_PER_CELL: usize = 16;
+
 /// Sizes of the quantile and radix grids (METHOD.md, Section 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fallback {
@@ -40,12 +44,21 @@ pub struct BlockSettings {
     /// [`LeafReason::Standard`] leaf, before any other check (P13.2; see [`standard_leaf`]). 0 turns it
     /// off, and the block is then sorted as before.
     pub standard_max_keys: usize,
+    /// At every node that may be split, also count the grid of sampled splitters: the quantiles of a sample
+    /// of [`SAMPLE_KEYS_PER_CELL`] keys per cell, with as many bins as the union grid has cells. Its
+    /// partition competes with those of the union grid under the same score (P13.3). Off, only the union
+    /// grid and the fallback compete, as before.
+    pub sampled_splitters: bool,
 }
 
 impl BlockSettings {
     /// Largest number of cells of a grid that these settings can build, or `None` on overflow.
     pub fn max_cells(&self) -> Option<usize> {
-        let cells = max_union_cells(&self.config)?;
+        let mut cells = max_union_cells(&self.config)?;
+        if self.sampled_splitters {
+            // At most one cell per boundary of the sample grid, and one more per region.
+            cells = cells.checked_add(Region::ALL.len())?;
+        }
         let Some(fallback) = self.fallback else {
             return Some(cells);
         };
@@ -426,8 +439,16 @@ fn scatter_best_split<K: SortKey>(
         Partition::coalesce(counts, &settings.target(source.len()))?,
     ];
     let grid_partitions = partitions.len();
+    let union_cells = union.cell_count();
     // Each grid with its exact counts in each chunk.
     let mut profiles = vec![(union, rows)];
+    if settings.sampled_splitters {
+        let sample = sample_keys(source, union_cells.saturating_mul(SAMPLE_KEYS_PER_CELL));
+        let grid = BlockGrid::from_candidates(bounds, &quantile_candidates(&sample, union_cells));
+        let (rows, total) = steps.count(&grid, source, config)?;
+        partitions.push(Partition::cells(&total));
+        profiles.push((grid, rows));
+    }
     // The workers that will really process this node.
     let model = settings.model.for_node(source.len() as u64, block_target);
     let mut choice = choose_split(&model, &partitions);
@@ -456,7 +477,8 @@ fn scatter_best_split<K: SortKey>(
         Ok((index, _)) => index,
         Err(reason) => return Ok(Err(reason)),
     };
-    // The first partitions all group the cells of the union grid. Each fallback grid has its own. The
+    // The first partitions all group the cells of the union grid. The sample grid and each fallback grid
+    // have their own, in that order. The
     // candidates that are not chosen are released before the offsets are allocated.
     let (grid, rows) = profiles.swap_remove((index + 1).saturating_sub(grid_partitions));
     let partition = partitions.swap_remove(index);
@@ -498,6 +520,7 @@ mod tests {
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
             standard_max_keys: 0,
+            sampled_splitters: false,
         }
     }
 

@@ -29,8 +29,8 @@ use ralps_core::{
 use crate::random::SplitMix64;
 use crate::{check_output, CellFailure};
 
-/// Keys of the sample of [`GridVariant::Sampled`] per bin.
-pub const SAMPLE_KEYS_PER_CELL: usize = 16;
+/// Keys of the sample of [`GridVariant::Sampled`] per bin, the same as the sample grid of the recursion.
+pub const SAMPLE_KEYS_PER_CELL: usize = ralps_core::SAMPLE_KEYS_PER_CELL;
 
 /// The grid of every node of [`ablation_sort`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

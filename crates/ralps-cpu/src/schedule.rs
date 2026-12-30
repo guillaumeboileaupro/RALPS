@@ -471,6 +471,7 @@ mod tests {
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
             standard_max_keys: 0,
+            sampled_splitters: false,
         };
         let pool = CpuPool::new(NonZeroUsize::MIN).unwrap();
         let schedule = Schedule {
@@ -528,6 +529,7 @@ mod tests {
             budget: MemoryBudget::Unlimited,
             detect_presorted: false,
             standard_max_keys: 0,
+            sampled_splitters: false,
         };
         let pool = CpuPool::new(NonZeroUsize::new(2).unwrap()).unwrap();
         let mut keys = random_values(3, 20_000);

@@ -43,5 +43,6 @@ pub use partition::{choose_partition, Partition};
 pub use recursion::{
     open_block, presorted_leaf, presorted_leaf_by, sort_block, sort_single_leaf, standard_leaf,
     BlockLeaf, BlockNode, BlockSettings, BlockStats, Fallback, NodeSteps, Sequential,
+    SAMPLE_KEYS_PER_CELL,
 };
 pub use scatter::{check_scatter, scatter};
