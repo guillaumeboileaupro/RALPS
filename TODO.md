@@ -1815,15 +1815,24 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   limit); merged as `49ad3b3` without Codex at the user's request.
 
 - [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for split cells just above the GPU leaf capacity with a small
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for split cells just above the GPU leaf capacity with a small
   grid.
-  - [ ] Implement or document the contract in crates/ralps-gpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Implement or document the contract in crates/ralps-gpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Remedy for: N5 of the negative results: from 1,048,576 keys a second level of the recursion multiplies the GPU
   submissions by about 80.
+  Evidence: with `DeviceSortOptions::global_leaf_keys`, `device_sort_with` sorts a node above the leaf capacity and
+  of at most that many keys in global memory with a bitonic network, in the submission of the other leaves, instead
+  of splitting it; off by default. At `e3b6f67`, clean tree, on the Intel UHD with 16,384 keys: at 1,048,576 keys
+  316 submissions become 4 and the GPU time goes from 1,045.6 to 259.7 ms; at 2,097,152 keys 751 become 4, 2,638.2
+  to 593.4 ms; the GPU stays 10 to 13 times slower than `std`. 3 CPU tests of the network (every 0-1 sequence up to
+  14 keys), 4 GPU tests, the other GPU tests passing, 10 of 12 mutants killed
+  ([note](docs/research/36-gpu-global-leaves.md), [checks](docs/validation/p13-4-gpu-checks.txt)).
+  Not done: off by default; one GPU, one input and one run per setting; 16,384 was not tuned; the network does not
+  use shared memory for its early steps; the GPU still loses at every size.
 
 - [ ] P13.5 Measure the remedies again
   - [ ] Review prerequisite evidence and current implementation.

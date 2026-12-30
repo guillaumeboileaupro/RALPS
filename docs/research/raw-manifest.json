@@ -351,5 +351,29 @@
   "bytes": 130810,
   "lines": 23763,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p13-4-gpu-before.jsonl",
+  "task": "P13.4",
+  "program": "crates/ralps-bench/src/bin/gpu_crossover.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --features gpu --bin gpu_crossover -- docs/validation/p13-4-gpu-before.jsonl 1000000 1048576 2097152",
+  "note": "docs/research/36-gpu-global-leaves.md",
+  "commit": "e3b6f67519bf3b7619d1691618832f326c0b5f6e",
+  "sha256": "8efcaba3dad8c29983fc36ce6d2ee9a6994684b182b3e357a2d524f42e2937f6",
+  "bytes": 6859,
+  "lines": 26,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-4-gpu-after.jsonl",
+  "task": "P13.4",
+  "program": "crates/ralps-bench/src/bin/gpu_crossover.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --features gpu --bin gpu_crossover -- --global-leaf-keys 16384 docs/validation/p13-4-gpu-after.jsonl 1000000 1048576 2097152",
+  "note": "docs/research/36-gpu-global-leaves.md",
+  "commit": "e3b6f67519bf3b7619d1691618832f326c0b5f6e",
+  "sha256": "a23c15084bf9d7c3677f5018b449ea746fe8fc596b6c0b8dac650b781e541715",
+  "bytes": 6816,
+  "lines": 26,
+  "changes": false
  }
 ]

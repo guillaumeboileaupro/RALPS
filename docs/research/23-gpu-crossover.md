@@ -71,5 +71,6 @@ cargo run --release --locked -p ralps-bench --features gpu --bin gpu_crossover -
 - The router of P10.4 should not be given a single line fitted over sizes that span three orders of magnitude. Two
   better inputs would be a table of measured costs, or a model of the GPU in submissions and leaves.
 - `device_sort` splits a cell that is slightly above the leaf capacity with a whole union grid. A sort of such cells
-  in global memory, or a smaller grid for them, would remove the jump at 1,048,576 keys.
+  in global memory, or a smaller grid for them, would remove the jump at 1,048,576 keys. P13.4 added the sort in
+  global memory behind an option, and it removes the jump ([global leaves](36-gpu-global-leaves.md)).
 - No CUDA and no discrete GPU.
