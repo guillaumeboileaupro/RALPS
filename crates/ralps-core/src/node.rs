@@ -42,6 +42,15 @@ impl LeafReason {
 /// the keys in order and stops at the first pair that rules out both directions, so an unordered block
 /// costs a few comparisons and an ordered one a single read.
 pub fn presorted<K: SortKey>(keys: &[K]) -> Option<LeafReason> {
+    let (ascending, descending) = key_order(keys);
+    order_reason(ascending, descending)
+}
+
+/// Whether the keys are in ascending and whether they are in descending order, under
+/// [`SortKey::total_order`]. Both are true for keys with at most one value. The pass stops at the first
+/// pair that rules out both, so it can run on parts of a block: a block is ascending when each part, with
+/// the first key of the next part, is ascending.
+pub fn key_order<K: SortKey>(keys: &[K]) -> (bool, bool) {
     let (mut ascending, mut descending) = (true, true);
     for pair in keys.windows(2) {
         match pair[0].total_order(&pair[1]) {
@@ -50,14 +59,20 @@ pub fn presorted<K: SortKey>(keys: &[K]) -> Option<LeafReason> {
             std::cmp::Ordering::Equal => {}
         }
         if !ascending && !descending {
-            return None;
+            break;
         }
     }
-    Some(if ascending {
-        LeafReason::Sorted
-    } else {
-        LeafReason::Reversed
-    })
+    (ascending, descending)
+}
+
+/// The leaf reason of the order found by [`key_order`]: [`LeafReason::Sorted`] when ascending,
+/// [`LeafReason::Reversed`] when only descending, and `None` otherwise.
+pub fn order_reason(ascending: bool, descending: bool) -> Option<LeafReason> {
+    match (ascending, descending) {
+        (true, _) => Some(LeafReason::Sorted),
+        (false, true) => Some(LeafReason::Reversed),
+        (false, false) => None,
+    }
 }
 
 /// Return why a node must be a leaf before it is profiled, or `None` when it may be split.

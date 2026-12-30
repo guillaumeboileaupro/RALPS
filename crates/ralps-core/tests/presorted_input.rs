@@ -4,8 +4,9 @@
 use std::num::NonZeroUsize;
 
 use ralps_core::{
-    presorted, presorted_leaf, reference_sort, sort_block, BlockLeaf, BlockSettings, CostModel,
-    LeafReason, MemoryBudget, SortKey, SortParameters,
+    key_order, order_reason, presorted, presorted_leaf, presorted_leaf_by, reference_sort,
+    sort_block, BlockLeaf, BlockSettings, CostModel, LeafReason, MemoryBudget, SortKey,
+    SortParameters,
 };
 
 fn settings(detect_presorted: bool) -> BlockSettings {
@@ -206,4 +207,26 @@ fn the_leaf_of_an_ordered_block_is_found_before_its_bounds_only_above_a_small_no
         ),
         LeafReason::DepthLimit
     );
+}
+
+#[test]
+fn the_order_of_a_block_gives_its_reason() {
+    assert_eq!(key_order::<u64>(&[]), (true, true));
+    assert_eq!(key_order(&[2_u64, 2]), (true, true));
+    assert_eq!(key_order(&[1_u64, 2, 2]), (true, false));
+    assert_eq!(key_order(&[2_u64, 2, 1]), (false, true));
+    assert_eq!(key_order(&[1_u64, 3, 2, 4]), (false, false));
+    assert_eq!(order_reason(true, true), Some(LeafReason::Sorted));
+    assert_eq!(order_reason(true, false), Some(LeafReason::Sorted));
+    assert_eq!(order_reason(false, true), Some(LeafReason::Reversed));
+    assert_eq!(order_reason(false, false), None);
+    // The order given by the caller decides, and it is not read for a small block.
+    let on = settings(true);
+    let keys = ascending(100);
+    assert_eq!(
+        presorted_leaf_by(&keys, &on, |_| (false, true)),
+        Some(LeafReason::Reversed)
+    );
+    assert_eq!(presorted_leaf_by(&keys, &on, |_| (false, false)), None);
+    assert_eq!(presorted_leaf_by(&keys[..8], &on, |_| unreachable!()), None);
 }

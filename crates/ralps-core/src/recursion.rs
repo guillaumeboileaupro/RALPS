@@ -2,10 +2,10 @@ use std::num::NonZeroUsize;
 use std::ops::Range;
 
 use crate::{
-    check_node, choose_split, max_union_cells, presorted, quantile_candidates, radix_candidates,
-    reference_sort, reserve_scratch, sample_keys, scatter, BinOffsets, BlockGrid, Bounds, Buffer,
-    Buffers, ContractViolation, CostModel, Histogram, LeafReason, MemoryBudget, MemoryPlan,
-    Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
+    check_node, choose_split, key_order, max_union_cells, order_reason, quantile_candidates,
+    radix_candidates, reference_sort, reserve_scratch, sample_keys, scatter, BinOffsets, BlockGrid,
+    Bounds, Buffer, Buffers, ContractViolation, CostModel, Histogram, LeafReason, MemoryBudget,
+    MemoryPlan, Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
 };
 
 /// Sizes of the quantile and radix grids (METHOD.md, Section 5).
@@ -158,6 +158,16 @@ pub fn open_block<K: SortKey>(
 /// [`check_node`] would find. Otherwise the reason is the one of [`presorted`]. The check reads the keys
 /// once and stops at the first pair that rules out both directions, without the pass of the bounds.
 pub fn presorted_leaf<K: SortKey>(keys: &[K], settings: &BlockSettings) -> Option<LeafReason> {
+    presorted_leaf_by(keys, settings, key_order)
+}
+
+/// [`presorted_leaf`] with `order`, which must give the result of [`key_order`] for the whole block, for
+/// instance from its parts on several workers.
+pub fn presorted_leaf_by<K: SortKey>(
+    keys: &[K],
+    settings: &BlockSettings,
+    order: impl FnOnce(&[K]) -> (bool, bool),
+) -> Option<LeafReason> {
     let config = &settings.config;
     if !settings.detect_presorted
         || keys.len() <= config.small_node_keys()
@@ -165,7 +175,8 @@ pub fn presorted_leaf<K: SortKey>(keys: &[K], settings: &BlockSettings) -> Optio
     {
         return None;
     }
-    match presorted(keys)? {
+    let (ascending, descending) = order(keys);
+    match order_reason(ascending, descending)? {
         LeafReason::Sorted if keys[0].total_order(&keys[keys.len() - 1]).is_eq() => {
             Some(LeafReason::Constant)
         }

@@ -16,4 +16,4 @@ pub use isa::{Isa, SupportedIsa, UnsupportedIsa};
 pub use pool::{CpuPool, PoolError};
 pub use reduce::reduce_counts;
 pub use scatter::scatter_chunks;
-pub use schedule::{block_plan, sort_block};
+pub use schedule::{block_plan, key_order_chunks, sort_block};
