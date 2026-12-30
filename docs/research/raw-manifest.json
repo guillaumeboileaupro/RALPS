@@ -267,5 +267,29 @@
   "sha256": "ea5f88c2d7629c3cfc019c20c5aca6ac6be774edafc268ac6db6edd97326e987",
   "bytes": 75269,
   "lines": 183
+ },
+ {
+  "path": "docs/validation/p13-1-presorted-before.jsonl",
+  "task": "P13.1",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- docs/validation/p13-1-presorted-before.jsonl 1000000 10000000",
+  "note": "docs/research/33-presorted-input.md",
+  "commit": "49c14755eafb3be0b2c3c8e645129fdee69dbe4e",
+  "sha256": "f128b0d61433c8a3094364f11517a60b1de32ad61d25f7ab744f970e873fb771",
+  "bytes": 89426,
+  "lines": 210,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-1-presorted-after.jsonl",
+  "task": "P13.1",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- --detect-presorted docs/validation/p13-1-presorted-after.jsonl 1000000 10000000",
+  "note": "docs/research/33-presorted-input.md",
+  "commit": "49c14755eafb3be0b2c3c8e645129fdee69dbe4e",
+  "sha256": "fb11e63f6360877309afcdaabcc55f225508e9a5cd352118848ae468d5ea7fc7",
+  "bytes": 89046,
+  "lines": 210,
+  "changes": false
  }
 ]

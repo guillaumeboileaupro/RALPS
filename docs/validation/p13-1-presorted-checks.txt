@@ -1,0 +1,43 @@
+# P13.1 checks at 49c1475 plus the docs of the task
+
+$ cargo test --release -p ralps-core --test presorted_input
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo test --release -p ralps-cpu --test parallel_recursion
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+$ cargo clippy --workspace --all-targets -- -D warnings
+exit 0
+
+$ python3 experiments/raw_manifest.py --check
+0 problems
+
+$ python3 experiments/review_claims.py --check
+0 problems
+
+$ python3 experiments/negative_results.py --check
+0 problems
+
+$ python3 experiments/report_figures.py --check
+0 problems
+
+$ hand mutation of the presorted check (scratchpad script)
+KILLED node.rs 'std::cmp::Ordering::Less => descending = false,'
+KILLED node.rs 'std::cmp::Ordering::Greater => ascending = false,'
+KILLED node.rs 'std::cmp::Ordering::Equal => {}'
+KILLED node.rs '        if !ascending && !descending {\n            break;'
+KILLED node.rs '(true, _) => Some(LeafReason::Sorted),'
+KILLED node.rs '(false, true) => Some(LeafReason::Reversed),'
+KILLED node.rs '!matches!(self, Self::AtMostOneKey | Self::Constant | Self::Sorted)'
+KILLED recursion.rs '    if !settings.detect_presorted\n'
+KILLED recursion.rs '        || keys.len() <= config.small_node_keys()\n'
+KILLED recursion.rs '        || config.max_depth() == 0\n'
+KILLED recursion.rs 'LeafReason::Sorted if keys[0].total_order(&keys[keys.len() - 1]).is_eq() => {'
+SURVIVED recursion.rs '    if reason == LeafReason::Reversed {\n        keys.reverse();'
+KILLED recursion.rs '    if let Some(reason) = presorted_leaf(keys, settings) {\n        on_leaf(sor
+SURVIVED schedule.rs '    if keys.len() <= chunk_keys {\n        return key_order(keys);'
+KILLED schedule.rs 'key_order(&keys[start..keys.len().min(start + chunk_keys + 1)])'
+KILLED schedule.rs '.reduce(|| (true, true), |(a, d), (b, e)| (a && b, d && e))'
+SURVIVED schedule.rs '    let chunk_keys = chunk_keys.max(1);'
+KILLED schedule.rs 'presorted_leaf_by(keys, settings, |keys| key_order_chunks(keys, chunk_keys))'
+15 of 18
