@@ -36,12 +36,12 @@ pub use grid::{geometric_candidates, linear_candidates, RegionGrid, INDEX_ENTRIE
 pub use histogram::{BlockGrid, Histogram};
 pub use key::SortKey;
 pub use memory::{max_union_cells, node_metadata_bytes, reserve_scratch, MemoryBudget, MemoryPlan};
-pub use node::{check_node, choose_split, LeafReason};
+pub use node::{check_node, choose_split, key_order, order_reason, presorted, LeafReason};
 pub use offsets::{BinOffsets, WorkerOffsets};
 pub use oracle::{check_sorted, reference_sort, OracleMismatch};
 pub use partition::{choose_partition, Partition};
 pub use recursion::{
-    open_block, sort_block, sort_single_leaf, BlockLeaf, BlockNode, BlockSettings, BlockStats,
-    Fallback, NodeSteps, Sequential,
+    open_block, presorted_leaf, presorted_leaf_by, sort_block, sort_single_leaf, BlockLeaf,
+    BlockNode, BlockSettings, BlockStats, Fallback, NodeSteps, Sequential,
 };
 pub use scatter::{check_scatter, scatter};

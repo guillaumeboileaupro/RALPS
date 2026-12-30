@@ -99,7 +99,7 @@ The allocator does not explain the results.
 - Pareto, Zipf, duplicates and clusters put many keys in few cells, so a few large leaves limit the parallel part,
   and `std` is fast on their repeated keys.
 - Sorted and reverse inputs pay a full split and leaf sorts while `std` runs in linear time. A presortedness check
-  before the split would recover them; it is not implemented.
+  before the split recovers them; it was added after this run by P13.1 ([presorted input](33-presorted-input.md)).
 - Between 10,000 and 100,000 keys every sorter of the project is 4 to 8 times slower than `std`. 10,000 keys exceed
   the node threshold, so one split runs, and its cost is not repaid at that size.
 

@@ -29,6 +29,7 @@ fn settings(max_depth: usize) -> BlockSettings {
             digit_bits: 3,
         }),
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 

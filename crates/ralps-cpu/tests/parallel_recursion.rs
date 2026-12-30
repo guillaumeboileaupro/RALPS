@@ -47,6 +47,7 @@ fn settings(parts: usize, max_depth: usize, fallback: Option<Fallback>) -> Block
         tolerance_percent: 10,
         fallback,
         budget: MemoryBudget::Unlimited,
+        detect_presorted: false,
     }
 }
 
@@ -318,4 +319,81 @@ fn concurrent_blocks_share_one_pool() {
             });
         }
     });
+}
+
+#[test]
+fn a_presorted_block_is_one_leaf_on_every_pool() {
+    let pools = [1, 3, 8].map(pool);
+    let ascending: Vec<u64> = (0..20_000).map(|value| value * 7).collect();
+    let descending: Vec<u64> = ascending.iter().rev().copied().collect();
+    let mut almost = ascending.clone();
+    almost.swap(19_998, 19_999);
+    for (keys, reason) in [
+        (&ascending, Some(LeafReason::Sorted)),
+        (&descending, Some(LeafReason::Reversed)),
+        (&almost, None),
+    ] {
+        let detect = BlockSettings {
+            detect_presorted: true,
+            ..settings(8, 8, None)
+        };
+        let expected = sequential(keys, &detect);
+        for pool in &pools {
+            let (stats, leaves) = sort(pool, keys, &detect);
+            assert_eq!((stats, leaves.clone()), expected);
+            match reason {
+                Some(reason) => {
+                    assert_eq!(leaves.len(), 1);
+                    assert_eq!(
+                        (leaves[0].range.clone(), leaves[0].reason),
+                        (0..keys.len(), reason)
+                    );
+                }
+                None => assert!(leaves.len() > 1),
+            }
+        }
+    }
+}
+
+#[test]
+fn the_order_of_a_block_from_its_chunks_is_the_order_of_the_block() {
+    use ralps_core::key_order;
+    use ralps_cpu::key_order_chunks;
+    let pools = [1, 4].map(pool);
+    let ascending: Vec<u64> = (0..1_000).collect();
+    let mut cases = vec![
+        ascending.clone(),
+        ascending.iter().rev().copied().collect(),
+        vec![5; 1_000],
+    ];
+    // One descent at each position near the boundaries of chunks of 100 keys, in both directions.
+    for position in [0, 98, 99, 100, 101, 199, 998] {
+        let mut keys = ascending.clone();
+        keys.swap(position, position + 1);
+        cases.push(keys.iter().rev().copied().collect());
+        cases.push(keys);
+    }
+    // A constant chunk inside a descending block, and a block that turns at a boundary.
+    let mut plateau: Vec<u64> = ascending.iter().rev().copied().collect();
+    plateau[100..200].fill(850);
+    plateau[200..]
+        .iter_mut()
+        .for_each(|key| *key = (*key).min(799));
+    cases.push(plateau);
+    let mut turn = ascending.clone();
+    turn[100..].reverse();
+    cases.push(turn);
+    for keys in &cases {
+        for chunk in [1, 2, 99, 100, 101, 1_000, 5_000] {
+            for pool in &pools {
+                assert_eq!(
+                    pool.run(|| key_order_chunks(keys, chunk)),
+                    key_order(keys),
+                    "chunk {chunk}"
+                );
+            }
+        }
+    }
+    assert_eq!(key_order_chunks::<u64>(&[], 10), (true, true));
+    assert_eq!(key_order_chunks(&[1_u64, 0], 0), (false, true));
 }

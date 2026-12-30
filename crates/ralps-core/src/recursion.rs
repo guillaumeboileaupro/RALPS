@@ -2,10 +2,10 @@ use std::num::NonZeroUsize;
 use std::ops::Range;
 
 use crate::{
-    check_node, choose_split, max_union_cells, quantile_candidates, radix_candidates,
-    reference_sort, reserve_scratch, sample_keys, scatter, BinOffsets, BlockGrid, Bounds, Buffer,
-    Buffers, ContractViolation, CostModel, Histogram, LeafReason, MemoryBudget, MemoryPlan,
-    Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
+    check_node, choose_split, key_order, max_union_cells, order_reason, quantile_candidates,
+    radix_candidates, reference_sort, reserve_scratch, sample_keys, scatter, BinOffsets, BlockGrid,
+    Bounds, Buffer, Buffers, ContractViolation, CostModel, Histogram, LeafReason, MemoryBudget,
+    MemoryPlan, Partition, Region, SortConfig, SortKey, TargetLoad, WorkerOffsets, MAX_DIGIT_BITS,
 };
 
 /// Sizes of the quantile and radix grids (METHOD.md, Section 5).
@@ -32,6 +32,10 @@ pub struct BlockSettings {
     /// Without a fallback, only the union grid and its groups of cells compete.
     pub fallback: Option<Fallback>,
     pub budget: MemoryBudget,
+    /// Check, before the bounds of a block, whether it is already in ascending or descending order, and
+    /// then finish it as one [`LeafReason::Sorted`] or [`LeafReason::Reversed`] leaf (P13.1; see
+    /// [`presorted_leaf`]). Off, the block is split as before.
+    pub detect_presorted: bool,
 }
 
 impl BlockSettings {
@@ -146,9 +150,45 @@ pub fn open_block<K: SortKey>(
     reserve_scratch(&plan, settings.budget, keys[0])
 }
 
-/// Sort a block that is one leaf, without scratch.
+/// The leaf of an ordered block, found before its bounds, or `None` when the block must be opened.
+///
+/// Only with `detect_presorted`, and only for a block above `small_node_keys` at a depth limit above 0,
+/// so that the reasons of [`check_node`] for at most one key, a small node and the depth limit are
+/// unchanged. An ascending block whose first and last keys are equal is [`LeafReason::Constant`], as
+/// [`check_node`] would find. Otherwise the reason is the one of [`presorted`]. The check reads the keys
+/// once and stops at the first pair that rules out both directions, without the pass of the bounds.
+pub fn presorted_leaf<K: SortKey>(keys: &[K], settings: &BlockSettings) -> Option<LeafReason> {
+    presorted_leaf_by(keys, settings, key_order)
+}
+
+/// [`presorted_leaf`] with `order`, which must give the result of [`key_order`] for the whole block, for
+/// instance from its parts on several workers.
+pub fn presorted_leaf_by<K: SortKey>(
+    keys: &[K],
+    settings: &BlockSettings,
+    order: impl FnOnce(&[K]) -> (bool, bool),
+) -> Option<LeafReason> {
+    let config = &settings.config;
+    if !settings.detect_presorted
+        || keys.len() <= config.small_node_keys()
+        || config.max_depth() == 0
+    {
+        return None;
+    }
+    let (ascending, descending) = order(keys);
+    match order_reason(ascending, descending)? {
+        LeafReason::Sorted if keys[0].total_order(&keys[keys.len() - 1]).is_eq() => {
+            Some(LeafReason::Constant)
+        }
+        reason => Some(reason),
+    }
+}
+
+/// Sort a block that is one leaf, without scratch. A [`LeafReason::Reversed`] block is reversed.
 pub fn sort_single_leaf<K: SortKey>(keys: &mut [K], reason: LeafReason) -> BlockLeaf {
-    if reason.needs_sort() {
+    if reason == LeafReason::Reversed {
+        keys.reverse();
+    } else if reason.needs_sort() {
         reference_sort(keys);
     }
     BlockLeaf {
@@ -330,6 +370,10 @@ pub fn sort_block<K: SortKey>(
     mut on_leaf: impl FnMut(BlockLeaf),
 ) -> Result<BlockStats, ContractViolation> {
     let mut stats = BlockStats::default();
+    if let Some(reason) = presorted_leaf(keys, settings) {
+        on_leaf(sort_single_leaf(keys, reason));
+        return Ok(stats);
+    }
     let bounds = Bounds::of(keys);
     let mut scratch = match open_block(keys, &bounds, settings, || settings.memory_plan(keys.len()))
     {
@@ -441,6 +485,7 @@ mod tests {
             tolerance_percent: 10,
             fallback: None,
             budget: MemoryBudget::Unlimited,
+            detect_presorted: false,
         }
     }
 

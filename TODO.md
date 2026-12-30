@@ -1748,14 +1748,24 @@ Dependencies: P11; target docs/research.
 Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu and crates/ralps-bench.
 
 - [ ] P13.1 Detect presorted input
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for detect presorted input.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for detect presorted input.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Remedy for: N4 of the negative results: on sorted keys at 10,000,000 keys, 12 workers are 13 times slower than `std`,
   which detects the order.
+  Evidence: with `BlockSettings::detect_presorted`, `sort_block` checks the root before its bounds (`presorted_leaf`,
+  on the pool with `key_order_chunks` in `ralps-cpu`): an ascending block is one `Sorted` leaf, or `Constant` when
+  its ends are equal, and a descending block one `Reversed` leaf that is reversed, with the bits of
+  `reference_sort`. At `49c1475`, clean tree, on 10,000,000 keys: sorted 480.5 to 16.5 ms sequential and 118.3 to
+  4.93 ms with 12 workers (1.47 times faster than `std`), reverse 138.8 to 16.8 ms with 12 workers (1.19 times);
+  the other inputs within the noise of the run. 9 tests in `presorted_input.rs`, 2 in `parallel_recursion.rs`, 15 of
+  18 mutants killed, the 3 others equivalent ([note](docs/research/33-presorted-input.md),
+  [checks](docs/validation/p13-1-presorted-checks.txt)).
+  Not done: off by default in the benchmarks; only the root is checked, so a nearly sorted block is split as before;
+  12 workers stay slower than `std` on sorted and reverse keys at 1,000,000 keys; one run for each setting.
 
 - [ ] P13.2 Call the standard sort below a measured size
   - [ ] Review prerequisite evidence and current implementation.

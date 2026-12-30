@@ -4,9 +4,9 @@ use std::ops::Range;
 use std::sync::{Mutex, PoisonError};
 
 use ralps_core::{
-    open_block, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode, BlockSettings, BlockStats,
-    Bounds, Buffers, ContractViolation, Histogram, LeafReason, MemoryPlan, NodeSteps, SortConfig,
-    SortKey, TargetLoad, WorkerOffsets,
+    key_order, open_block, presorted_leaf_by, sort_single_leaf, BlockGrid, BlockLeaf, BlockNode,
+    BlockSettings, BlockStats, Bounds, Buffers, ContractViolation, Histogram, LeafReason,
+    MemoryPlan, NodeSteps, SortConfig, SortKey, TargetLoad, WorkerOffsets,
 };
 use rayon::prelude::*;
 use rayon::Scope;
@@ -40,6 +40,13 @@ pub fn sort_block<K: SortKey>(
 ) -> Result<BlockStats, ContractViolation> {
     let on_leaf = &on_leaf;
     pool.run(|| {
+        let chunk_keys = settings.config.chunk_keys();
+        if let Some(reason) =
+            presorted_leaf_by(keys, settings, |keys| key_order_chunks(keys, chunk_keys))
+        {
+            on_leaf(sort_single_leaf(keys, reason));
+            return Ok(BlockStats::default());
+        }
         let steps = PoolSteps {
             pool,
             chunk_keys: settings.config.chunk_keys(),
@@ -68,6 +75,22 @@ pub fn sort_block<K: SortKey>(
         let totals = totals.unwrap_or_else(PoisonError::into_inner);
         totals.into_result()
     })
+}
+
+/// [`key_order`] of `keys`, from chunks of at most `chunk_keys` keys on the workers of the current pool.
+/// Each chunk is read with the first key of the next one, so every adjacent pair is compared once.
+pub fn key_order_chunks<K: SortKey>(keys: &[K], chunk_keys: usize) -> (bool, bool) {
+    let chunk_keys = chunk_keys.max(1);
+    if keys.len() <= chunk_keys {
+        return key_order(keys);
+    }
+    (0..keys.len().div_ceil(chunk_keys))
+        .into_par_iter()
+        .map(|chunk| {
+            let start = chunk * chunk_keys;
+            key_order(&keys[start..keys.len().min(start + chunk_keys + 1)])
+        })
+        .reduce(|| (true, true), |(a, d), (b, e)| (a && b, d && e))
 }
 
 /// Memory plan of [`sort_block`] for a block of `keys` keys on `workers` workers. `None` when a size does
@@ -442,6 +465,7 @@ mod tests {
             tolerance_percent: 0,
             fallback: None,
             budget: MemoryBudget::Unlimited,
+            detect_presorted: false,
         };
         let pool = CpuPool::new(NonZeroUsize::MIN).unwrap();
         let schedule = Schedule {
@@ -497,6 +521,7 @@ mod tests {
             tolerance_percent: 10,
             fallback: None,
             budget: MemoryBudget::Unlimited,
+            detect_presorted: false,
         };
         let pool = CpuPool::new(NonZeroUsize::new(2).unwrap()).unwrap();
         let mut keys = random_values(3, 20_000);

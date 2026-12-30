@@ -18,13 +18,60 @@ pub enum LeafReason {
     /// The scratch array and the metadata exceed the memory budget, or the memory is not available, so
     /// the whole block is one leaf (R14).
     MemoryBudget,
+    /// The block is already in ascending order, so it is one leaf that is not sorted again. Only the
+    /// presortedness check of a block gives it (see [`presorted`]).
+    Sorted,
+    /// The block is in descending order, so it is one leaf that reversing sorts. Only the presortedness
+    /// check of a block gives it (see [`presorted`]).
+    Reversed,
 }
 
 impl LeafReason {
-    /// True when the keys of the leaf must still be sorted. A leaf with at most one key or with
-    /// constant keys is already sorted.
+    /// True when the keys of the leaf must still be sorted. A leaf with at most one key, with constant
+    /// keys or in ascending order is already sorted. A reversed leaf needs sorting; reversing it is enough.
     pub fn needs_sort(self) -> bool {
-        !matches!(self, Self::AtMostOneKey | Self::Constant)
+        !matches!(self, Self::AtMostOneKey | Self::Constant | Self::Sorted)
+    }
+}
+
+/// Return [`LeafReason::Sorted`] when the keys are in ascending order, [`LeafReason::Reversed`] when they
+/// are in descending order, and `None` otherwise. Keys with at most one value are ascending.
+///
+/// The order is [`SortKey::total_order`], under which two keys are equal only when their bits are equal,
+/// so reversing a descending block gives exactly the output of [`crate::reference_sort`]. The pass reads
+/// the keys in order and stops at the first pair that rules out both directions, so an unordered block
+/// costs a few comparisons and an ordered one a single read.
+pub fn presorted<K: SortKey>(keys: &[K]) -> Option<LeafReason> {
+    let (ascending, descending) = key_order(keys);
+    order_reason(ascending, descending)
+}
+
+/// Whether the keys are in ascending and whether they are in descending order, under
+/// [`SortKey::total_order`]. Both are true for keys with at most one value. The pass stops at the first
+/// pair that rules out both, so it can run on parts of a block: a block is ascending when each part, with
+/// the first key of the next part, is ascending.
+pub fn key_order<K: SortKey>(keys: &[K]) -> (bool, bool) {
+    let (mut ascending, mut descending) = (true, true);
+    for pair in keys.windows(2) {
+        match pair[0].total_order(&pair[1]) {
+            std::cmp::Ordering::Less => descending = false,
+            std::cmp::Ordering::Greater => ascending = false,
+            std::cmp::Ordering::Equal => {}
+        }
+        if !ascending && !descending {
+            break;
+        }
+    }
+    (ascending, descending)
+}
+
+/// The leaf reason of the order found by [`key_order`]: [`LeafReason::Sorted`] when ascending,
+/// [`LeafReason::Reversed`] when only descending, and `None` otherwise.
+pub fn order_reason(ascending: bool, descending: bool) -> Option<LeafReason> {
+    match (ascending, descending) {
+        (true, _) => Some(LeafReason::Sorted),
+        (false, true) => Some(LeafReason::Reversed),
+        (false, false) => None,
     }
 }
 
