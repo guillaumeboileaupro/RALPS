@@ -2,8 +2,11 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
 //!
+//! `--rayon` adds `par_sort_unstable_by` of Rayon with the same numbers of workers after the other sorters, as the
+//! parallel standard sort (P13.6), and a column with the speedup of each parallel recursion over Rayon with as many
+//! workers.
 //! `--remedies` turns on the remedies of P13.1 and P13.2 together, with the measured size of P13.2 (P13.5).
 //! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). With
 //! `--standard-max-keys N`, every recursion sorts a block of at most N keys with the standard sort (P13.2). The
@@ -27,18 +30,19 @@ use std::process::ExitCode;
 use std::thread;
 
 use ralps_bench::{
-    available_bytes, host_bytes_per_key_byte, host_run_fits, matrix_workers, measure, quartiles,
-    speedup, InputSpec, NotRun, Sorter,
+    available_bytes, host_bytes_per_key_byte, host_run_fits, measure, quartiles, speedup,
+    InputSpec, NotRun, Sorter,
 };
 
 mod common;
 
 use common::{
-    environment, matrix_inputs, settings, with_remedies, ProcessorTime, REPETITIONS, SEED, WARMUPS,
+    environment, matrix_inputs, matrix_sorters, settings, with_remedies, ProcessorTime,
+    REPETITIONS, SEED, WARMUPS,
 };
 
 const USAGE: &str =
-    "usage: scaling_matrix [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
+    "usage: scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -66,8 +70,20 @@ fn not_run_line(name: &str, count: usize, reason: NotRun) -> String {
     format!("{{\"input\":\"{name}\",\"count\":{count},\"not_run\":{reason}}}")
 }
 
+/// The empty last cell of a row when the table has the column of Rayon.
+fn rayon_cell(rayon: bool) -> &'static str {
+    if rayon {
+        " |"
+    } else {
+        ""
+    }
+}
+
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let rayon = arguments
+        .next_if(|argument| argument == "--rayon")
+        .is_some();
     let remedies = arguments
         .next_if(|argument| argument == "--remedies")
         .is_some();
@@ -92,8 +108,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if remedies {
         settings = with_remedies(settings);
     }
-    let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
-    sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
+    let sorters = matrix_sorters(processors, rayon);
 
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;
@@ -106,17 +121,25 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         "{{\"malloc_arena_max\":{},\"host_bytes_per_key_byte\":{per_key_byte}}}",
         arenas.map_or("null".to_string(), |value| format!("{value:?}")),
     )?;
+    let (rayon_head, rayon_rule) = if rayon {
+        (" Speedup over Rayon |", "---:|")
+    } else {
+        ("", "")
+    };
     println!(
-        "| Input | Keys | Sorter | Median ms | IQR ms | Speedup over std | Speedup over 1 worker |"
+        "| Input | Keys | Sorter | Median ms | IQR ms | Speedup over std | Speedup over 1 worker |{rayon_head}"
     );
-    println!("|---|---:|---|---:|---:|---:|---:|");
+    println!("|---|---:|---|---:|---:|---:|---:|{rayon_rule}");
     let mut failures = 0_usize;
     for &count in &sizes {
         for (name, distribution, order) in matrix_inputs(0_u64, u64::MAX, 1_000_000) {
             if let Err(reason) = host_run_fits(available_memory(), count, KEY_BYTES, per_key_byte) {
                 writeln!(file, "{}", not_run_line(name, count, reason))?;
                 eprintln!("{name}, {count} keys: not run, {reason:?}");
-                println!("| {name} | {count} | all | NOT RUN | | | |");
+                println!(
+                    "| {name} | {count} | all | NOT RUN | | | |{}",
+                    rayon_cell(rayon)
+                );
                 continue;
             }
             let input = InputSpec {
@@ -147,7 +170,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                         error.to_string(),
                     )?;
                     eprintln!("{name}, {count} keys: FAILED, {error}");
-                    println!("| {name} | {count} | all | FAILED | | | |");
+                    println!(
+                        "| {name} | {count} | all | FAILED | | | |{}",
+                        rayon_cell(rayon)
+                    );
                     continue;
                 }
             };
@@ -162,6 +188,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             };
             let reference = median(Sorter::Reference).unwrap_or(f64::NAN);
             let one_worker = median(Sorter::Parallel(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
+            let one_rayon = median(Sorter::Rayon(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
             let ratio =
                 |value: Option<f64>| value.map_or("n/a".to_string(), |value| format!("{value:.2}"));
             for result in &results {
@@ -179,10 +206,19 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 let [low, middle, high] = quartiles(&result.elapsed_ns).ok_or("no repetition")?;
                 let over_one = match result.sorter {
                     Sorter::Parallel(_) => ratio(speedup(one_worker, middle)),
+                    Sorter::Rayon(_) => ratio(speedup(one_rayon, middle)),
                     _ => String::new(),
                 };
+                let over_rayon = match (rayon, result.sorter) {
+                    (false, _) => String::new(),
+                    (true, Sorter::Parallel(workers)) => {
+                        let baseline = median(Sorter::Rayon(workers)).unwrap_or(f64::NAN);
+                        format!(" {} |", ratio(speedup(baseline, middle)))
+                    }
+                    (true, _) => "  |".to_string(),
+                };
                 println!(
-                    "| {name} | {count} | {} | {:.3} | {:.3} | {} | {over_one} |",
+                    "| {name} | {count} | {} | {:.3} | {:.3} | {} | {over_one} |{over_rayon}",
                     result.sorter,
                     middle / 1e6,
                     (high - low) / 1e6,

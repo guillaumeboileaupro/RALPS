@@ -1,8 +1,10 @@
 //! Captures raw timings and the hardware of P11.4 (BENCHMARKS.md): one line per measured repetition with every field
 //! that the protocol asks for, and the machine, the build and the GPU on the header lines.
 //!
-//! Usage: `raw_timings [--remedies] OUTPUT [KEYS...]`
+//! Usage: `raw_timings [--rayon] [--remedies] OUTPUT [KEYS...]`
 //!
+//! `--rayon` adds `par_sort_unstable_by` of Rayon with 1, 2, 4, 8 and all the logical processors after the other
+//! sorters, as the parallel standard sort (P13.6).
 //! `--remedies` turns on the remedies of P13.1 and P13.2 in every recursion (P13.5); the settings line records them.
 //!
 //! The sorters are `std`, the sequential recursion and the parallel recursion with 1, 2, 4, 8 and all the logical
@@ -27,20 +29,21 @@ use std::process::ExitCode;
 use std::thread;
 
 use ralps_bench::{
-    available_bytes, host_bytes_per_key_byte, host_run_fits, json_string, matrix_workers, measure,
-    missing_fields, peak_resident_bytes, read_caches, read_drm_cards, read_energy,
-    reset_peak_resident, time_root_split, CpuTopology, GeneratedKey, InputSpec, RawTiming, Reading,
-    Sorter, BUILD, RAW_TIMING_FIELDS,
+    available_bytes, host_bytes_per_key_byte, host_run_fits, json_string, measure, missing_fields,
+    peak_resident_bytes, read_caches, read_drm_cards, read_energy, reset_peak_resident,
+    time_root_split, CpuTopology, GeneratedKey, InputSpec, RawTiming, Reading, Sorter, BUILD,
+    RAW_TIMING_FIELDS,
 };
 use ralps_core::{BlockSettings, SortKey};
 
 mod common;
 
 use common::{
-    environment, matrix_inputs, settings, with_remedies, ProcessorTime, REPETITIONS, SEED, WARMUPS,
+    environment, matrix_inputs, matrix_sorters, settings, with_remedies, ProcessorTime,
+    REPETITIONS, SEED, WARMUPS,
 };
 
-const USAGE: &str = "usage: raw_timings [--remedies] OUTPUT [KEYS...]";
+const USAGE: &str = "usage: raw_timings [--rayon] [--remedies] OUTPUT [KEYS...]";
 const ENERGY: &str = "/sys/class/powercap/intel-rapl:0/energy_uj";
 
 fn main() -> ExitCode {
@@ -141,7 +144,7 @@ fn hardware_line() -> String {
 
 fn workers(sorter: Sorter) -> usize {
     match sorter {
-        Sorter::Parallel(workers) => workers.get(),
+        Sorter::Parallel(workers) | Sorter::Rayon(workers) => workers.get(),
         Sorter::Reference | Sorter::Sequential => 1,
     }
 }
@@ -328,6 +331,9 @@ fn check_file(path: &str, expected: usize) -> Result<Vec<String>, Box<dyn Error>
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let rayon = arguments
+        .next_if(|argument| argument == "--rayon")
+        .is_some();
     let remedies = arguments
         .next_if(|argument| argument == "--remedies")
         .is_some();
@@ -343,8 +349,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if remedies {
         settings = with_remedies(settings);
     }
-    let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
-    sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
+    let sorters = matrix_sorters(processors, rayon);
 
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;
