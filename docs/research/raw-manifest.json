@@ -531,5 +531,17 @@
   "bytes": 291222,
   "lines": 703,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p14-2-correctness-matrix.jsonl.gz",
+  "task": "P14.2",
+  "program": "crates/ralps-bench/src/bin/correctness_matrix.rs",
+  "command": "cargo run --release --locked -p ralps-bench --features gpu --bin correctness_matrix -- --samplesort docs/validation/p14-2-correctness-matrix.jsonl && gzip -9 docs/validation/p14-2-correctness-matrix.jsonl",
+  "note": "docs/research/40-samplesort-correctness.md",
+  "commit": "90b63eec95084610cf37b1d2e5b2e729132d9c17",
+  "sha256": "8b2110f8f6b92df77f13eed9c0f49a7c4159baa3844d803f67fd0ad9e8f51319",
+  "bytes": 174241,
+  "lines": 39603,
+  "changes": false
  }
 ]
