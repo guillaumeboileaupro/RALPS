@@ -6,7 +6,8 @@ use ralps_core::{
 };
 use rayon::prelude::*;
 
-use crate::{key_order_chunks, scatter_chunks, CpuPool};
+use crate::scatter::cut_output;
+use crate::{key_order_chunks, CpuPool};
 
 /// Number of buckets of one split of [`samplesort`]: 255 splitters in a tree of 8 levels.
 pub const SAMPLE_BUCKETS: usize = 1 << SAMPLE_LEVELS;
@@ -55,13 +56,14 @@ impl SampleStats {
 /// - with `detect_presorted`, an ordered block is one leaf, as in [`crate::sort_block`] (P13.1);
 /// - `config.max_depth()` bounds the depth of the splits;
 /// - `budget` must admit the scratch array of one copy of the keys, and `config.chunk_keys()` sets the
-///   chunks of the presortedness check.
+///   chunks of the presortedness check. The bucket bytes of a split, one byte per key, are not counted.
 ///
 /// A split takes `OVERSAMPLING` keys per bucket at a regular stride, sorts them and keeps every 16th one as
 /// a splitter. The 255 splitters form an implicit tree, and a key reaches its bucket in 8 comparisons
 /// without a branch that depends on it. Bucket `b` holds the keys above splitter `b - 1` and at most
-/// splitter `b`. Each chunk counts its keys per bucket in a private histogram, and [`scatter_chunks`]
-/// copies them into exclusive slices of the scratch array. Each bucket is then sorted by
+/// splitter `b`. Each chunk keeps the bucket of each key in one byte and counts its keys per bucket in a
+/// private histogram. The scratch array is then cut into one exclusive slice per chunk and bucket, as in
+/// [`crate::scatter_chunks`], and each chunk copies its keys into its own slices. Each bucket is then sorted by
 /// [`reference_sort`], or split again when it holds more than 4 times its share and more than
 /// `SAMPLE_MIN_KEYS` keys, and copied back.
 ///
@@ -164,19 +166,36 @@ impl Split<'_> {
     ) -> Result<Vec<usize>, ContractViolation> {
         let chunk_keys = keys.len().div_ceil(self.chunks).max(SAMPLE_MIN_KEYS);
         let chunks: Vec<&[K]> = keys.chunks(chunk_keys).collect();
-        let rows: Vec<Vec<u64>> = self
-            .pool
-            .run(|| chunks.par_iter().map(|chunk| tree.count(chunk)).collect());
+        let classified: Vec<(Vec<u8>, Vec<u64>)> = self.pool.run(|| {
+            chunks
+                .par_iter()
+                .map(|chunk| tree.classify(chunk))
+                .collect()
+        });
+        let rows: Vec<&[u64]> = classified.iter().map(|(_, row)| row.as_slice()).collect();
         let lengths: Vec<usize> = chunks.iter().map(|chunk| chunk.len()).collect();
         let offsets = WorkerOffsets::new(SAMPLE_BUCKETS, &rows, &lengths)?;
-        scatter_chunks(
-            self.pool,
-            &chunks,
-            &offsets,
-            |key| Ok(tree.bucket(key)),
-            scratch,
-        )?;
+        let mut slices = cut_output(&offsets, scratch)?;
+        self.pool.run(|| {
+            slices
+                .par_chunks_mut(SAMPLE_BUCKETS)
+                .with_max_len(1)
+                .zip(&chunks)
+                .zip(&classified)
+                .for_each(|((slices, chunk), (buckets, _))| place(chunk, buckets, slices));
+        });
         Ok(offsets.bins().positions().to_vec())
+    }
+}
+
+/// Copy the keys of one chunk to their buckets, in chunk order. The slices of the chunk hold exactly its
+/// keys of each bucket, so every position is written once.
+fn place<K: Copy>(chunk: &[K], buckets: &[u8], slices: &mut [&mut [K]]) {
+    let mut cursors = [0_usize; SAMPLE_BUCKETS];
+    for (&key, &bucket) in chunk.iter().zip(buckets) {
+        let bucket = usize::from(bucket);
+        slices[bucket][cursors[bucket]] = key;
+        cursors[bucket] += 1;
     }
 }
 
@@ -230,13 +249,17 @@ impl<K: SortKey> SplitterTree<K> {
         node - SAMPLE_BUCKETS
     }
 
-    /// Number of keys of `chunk` in each bucket.
-    fn count(&self, chunk: &[K]) -> Vec<u64> {
+    /// Bucket of each key of `chunk`, and the number of keys of `chunk` in each bucket.
+    fn classify(&self, chunk: &[K]) -> (Vec<u8>, Vec<u64>) {
+        let mut buckets = Vec::with_capacity(chunk.len());
         let mut counts = vec![0_u64; SAMPLE_BUCKETS];
         for &key in chunk {
-            counts[self.bucket(key)] += 1;
+            let bucket = self.bucket(key);
+            counts[bucket] += 1;
+            // There are 256 buckets.
+            buckets.push(bucket as u8);
         }
-        counts
+        (buckets, counts)
     }
 }
 
