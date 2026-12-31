@@ -1,0 +1,34 @@
+$ cargo test --locked -p ralps-bench --test remedies
+running 2 tests
+..
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+$ python3 -m unittest test_remedies  (in experiments)
+test_an_input_without_a_size_a_repeated_cell_or_no_cell_is_an_error (test_remedies.Cells) ... ok
+test_only_speedups_are_cells (test_remedies.Cells) ... ok
+test_sizes_come_from_the_manifest_lines (test_remedies.Cells) ... ok
+test_sorters_are_in_the_order_of_their_workers (test_remedies.Cells) ... ok
+test_a_missing_or_repeated_marker_is_an_error (test_remedies.Note) ... ok
+test_the_note_must_hold_the_regenerated_tables (test_remedies.Note) ... ok
+test_only_changed_verdicts_are_listed (test_remedies.Tables) ... ok
+test_runs_with_other_cells_are_an_error (test_remedies.Tables) ... ok
+test_the_drift_compares_the_shared_cells (test_remedies.Tables) ... ok
+test_the_summary_counts_each_verdict_per_size_and_sorter (test_remedies.Tables) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.010s
+
+OK
+
+$ python3 mutate_remedies.py (hand mutation testing; each mutant must make test_remedies fail)
+mutant 1: killed: '"repetition" not in record' -> '"repetition" in record'
+mutant 2: killed: 'if key in result:' -> 'if False:'
+mutant 3: killed: 'if not result:' -> 'if False:'
+mutant 4: killed: 'if set(before) != set(after):' -> 'if False:'
+mutant 5: killed: 'if before[key][0] != after[key][0]]' -> 'if before[key][1] != after[key][1]]'
+mutant 6: killed: 'return (0 if name == "std" else 1, 0)' -> 'return (1, 0)'
+mutant 7: killed: 'same = sum(before[key][0] == earlier[key][0] for key in shared)' -> 'same = sum(before[key][0] != earlier[key][0] for key in shared)'
+mutant 8: killed: 'ratios = sorted(before[key][1] / earlier[key][1] for key in shared)' -> 'ratios = sorted(earlier[key][1] / before[key][1] for key in shared)'
+mutant 9: killed: 'if text.count(BEGIN) != 1 or text.count(END) != 1:' -> 'if text.count(BEGIN) < 1 or text.count(END) < 1:'
+mutant 10: killed: '{old[verdict]} | {new[verdict]}' -> '{new[verdict]} | {old[verdict]}'
+10 of 10 mutants killed

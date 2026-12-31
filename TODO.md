@@ -2,9 +2,9 @@
 
 ## Status - 2026-12-30
 
-73 of 75 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input) and P13.2 (standard sort below a measured size) are done, and P13.3 (sampled splitters as a candidate) was measured as a negative result. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+74 of 79 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 adds a parallel standard sort as a baseline, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
-**[Roadmap of the 13 phases](DEV_PLAN.md#roadmap)**
+**[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
 Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
 
@@ -1814,14 +1814,14 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   CI evidence: PR #94 at `05b8064` passed phase-order, source-layout and tests; Codex could not review it (usage
   limit); merged as `49ad3b3` without Codex at the user's request.
 
-- [ ] P13.4 Split cells just above the GPU leaf capacity with a small grid
+- [x] P13.4 Split cells just above the GPU leaf capacity with a small grid
   - [x] Review prerequisite evidence and current implementation.
   - [x] Specify input/output contract and failure behavior for split cells just above the GPU leaf capacity with a small
   grid.
   - [x] Implement or document the contract in crates/ralps-gpu.
   - [x] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Remedy for: N5 of the negative results: from 1,048,576 keys a second level of the recursion multiplies the GPU
   submissions by about 80.
   Evidence: with `DeviceSortOptions::global_leaf_keys`, `device_sort_with` sorts a node above the leaf capacity and
@@ -1833,6 +1833,8 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   ([note](docs/research/36-gpu-global-leaves.md), [checks](docs/validation/p13-4-gpu-checks.txt)).
   Not done: off by default; one GPU, one input and one run per setting; 16,384 was not tuned; the network does not
   use shared memory for its early steps; the GPU still loses at every size.
+  CI evidence: PR #95 at `ae26c62` passed phase-order, source-layout and tests; Codex reviewed it with no finding;
+  merged as `4509ec6` at the user's request.
 
 - [ ] P13.5 Measure the remedies again
   - [ ] Review prerequisite evidence and current implementation.
@@ -1842,3 +1844,54 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Reason: the remedies of P13.1 to P13.4 are measured only by their own task.
+  Evidence: `--remedies` of `scaling_matrix`, `ablation_matrix`, `raw_timings` and `gpu_crossover` turns on the
+  presortedness check and the standard sort up to 100,000 keys, and the global leaves of 16,384 keys on the GPU; the
+  sampled splitters are left out. At `b580132`, clean tree, each run without and with the flag: at 100,000 keys the
+  154 slower cells of the raw timings become 155 undecided and 1 faster (two runs of `std`); with 12 workers at
+  10,000,000 keys sorted keys go from 0.06 to 1.43 times `std`, reverse from 0.15 to 1.16, and 8 of 13 inputs win
+  instead of 6; repeated keys, one thread and the GPU still lose. 2 bench tests, 10 tests of
+  `experiments/remedies.py`, 10 of 10 mutants killed ([note](docs/research/37-remedies.md),
+  [checks](docs/validation/p13-5-remedies-checks.txt)). Two noisy runs and five disturbed attempts were discarded.
+  Not done: one run of each setting; no intervals beyond 1,000,000 keys; the baseline is still the sequential `std`.
+
+- [ ] P13.6 Compare with a parallel standard sort
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the parallel standard sort baseline.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: every win of RALPS is measured against the sequential `std` sort; `par_sort_unstable` of Rayon on the same
+  12 workers was never measured.
+
+## P14 - Samplesort
+
+Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
+
+- [ ] P14.1 Add a parallel samplesort
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the parallel samplesort.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: a prototype outside the repository sorted spread inputs 1.1 to 1.5 times faster than `par_sort_unstable`
+  of Rayon, where the union grid loses to sampled splitters.
+
+- [ ] P14.2 Check the samplesort on the correctness matrix
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the samplesort on every cell of the correctness matrix.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: the prototype was checked only against `sort_unstable` on 7 distributions.
+
+- [ ] P14.3 Measure the samplesort against the standard sorts
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the comparison with `std` and Rayon.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: the prototype was measured once, on a loaded machine, without intervals.

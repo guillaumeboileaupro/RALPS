@@ -2,8 +2,9 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
 //!
+//! `--remedies` turns on the remedies of P13.1 and P13.2 together, with the measured size of P13.2 (P13.5).
 //! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). With
 //! `--standard-max-keys N`, every recursion sorts a block of at most N keys with the standard sort (P13.2). The
 //! settings are recorded in the environment line, with the other settings.
@@ -32,10 +33,12 @@ use ralps_bench::{
 
 mod common;
 
-use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{
+    environment, matrix_inputs, settings, with_remedies, ProcessorTime, REPETITIONS, SEED, WARMUPS,
+};
 
 const USAGE: &str =
-    "usage: scaling_matrix [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
+    "usage: scaling_matrix [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -65,6 +68,9 @@ fn not_run_line(name: &str, count: usize, reason: NotRun) -> String {
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let remedies = arguments
+        .next_if(|argument| argument == "--remedies")
+        .is_some();
     let detect_presorted = arguments
         .next_if(|argument| argument == "--detect-presorted")
         .is_some();
@@ -83,6 +89,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut settings = settings(processors)?;
     settings.detect_presorted = detect_presorted;
     settings.standard_max_keys = standard_max_keys;
+    if remedies {
+        settings = with_remedies(settings);
+    }
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(matrix_workers(processors).into_iter().map(Sorter::Parallel));
 

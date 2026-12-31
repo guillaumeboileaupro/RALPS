@@ -1,7 +1,10 @@
 //! Measures where the GPU sort becomes cheaper than the CPU sorts, and checks the router of P10.4 against the measured
 //! winner (P10.5, BENCHMARKS.md).
 //!
-//! Usage: `gpu_crossover [--allow-software] [--global-leaf-keys N] OUTPUT [KEYS...]`
+//! Usage: `gpu_crossover [--allow-software] [--remedies] [--global-leaf-keys N] OUTPUT [KEYS...]`
+//!
+//! `--remedies` turns on the remedies of P13.1 and P13.2 in the parallel recursion and global leaves of
+//! `REMEDY_GLOBAL_LEAF_KEYS` keys on the GPU, unless `--global-leaf-keys` gives another size (P13.5).
 //!
 //! With `--global-leaf-keys N`, `device_sort_with` sorts a node above the leaf capacity and of at most N keys in
 //! global memory instead of splitting it (P13.4). N is recorded in the line of the adapter.
@@ -36,10 +39,13 @@ use ralps_gpu::{
 
 #[path = "common/mod.rs"]
 mod common;
-use common::{environment, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{
+    environment, settings, with_remedies, ProcessorTime, REMEDY_GLOBAL_LEAF_KEYS, REPETITIONS,
+    SEED, WARMUPS,
+};
 
 const USAGE: &str =
-    "usage: gpu_crossover [--allow-software] [--global-leaf-keys N] OUTPUT [KEYS...]";
+    "usage: gpu_crossover [--allow-software] [--remedies] [--global-leaf-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 8] = [
     256, 1_024, 4_096, 16_384, 65_536, 262_144, 1_048_576, 2_097_152,
 ];
@@ -107,8 +113,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         arguments.remove(0);
     }
     let mut arguments = arguments.into_iter().peekable();
+    let remedies = arguments
+        .next_if(|argument| argument == "--remedies")
+        .is_some();
     let global_leaf_keys = match arguments.next_if(|argument| argument == "--global-leaf-keys") {
         Some(_) => arguments.next().ok_or(USAGE)?.parse::<usize>()?,
+        None if remedies => REMEDY_GLOBAL_LEAF_KEYS,
         None => 0,
     };
     let options = DeviceSortOptions { global_leaf_keys };
@@ -149,7 +159,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     };
 
     let processors = thread::available_parallelism()?;
-    let settings = settings(processors)?;
+    let mut settings = settings(processors)?;
+    if remedies {
+        settings = with_remedies(settings);
+    }
     let cpu_sorters = [Sorter::Reference, Sorter::Parallel(processors)];
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;

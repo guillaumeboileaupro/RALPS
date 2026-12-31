@@ -1,7 +1,10 @@
 //! Runs the matched ablations of P11.3 (BENCHMARKS.md): one recursion with five grids of the same number of cells,
 //! beside the standard sort and the sequential recursion of RALPS, on one thread.
 //!
-//! Usage: `ablation_matrix [--sampled-splitters] OUTPUT [KEYS...]`
+//! Usage: `ablation_matrix [--remedies] [--sampled-splitters] OUTPUT [KEYS...]`
+//!
+//! `--remedies` turns on the remedies of P13.1 and P13.2 in the recursion of RALPS (P13.5). The five grids do not
+//! change.
 //!
 //! With `--sampled-splitters`, the recursion of RALPS also counts the grid of sampled splitters at every node and
 //! lets the score choose it (P13.3). The setting is recorded in the environment line. The five grids do not change.
@@ -30,9 +33,11 @@ use ralps_core::{BlockSettings, SortKey};
 
 mod common;
 
-use common::{environment, matrix_inputs, settings, ProcessorTime, REPETITIONS, SEED, WARMUPS};
+use common::{
+    environment, matrix_inputs, settings, with_remedies, ProcessorTime, REPETITIONS, SEED, WARMUPS,
+};
 
-const USAGE: &str = "usage: ablation_matrix [--sampled-splitters] OUTPUT [KEYS...]";
+const USAGE: &str = "usage: ablation_matrix [--remedies] [--sampled-splitters] OUTPUT [KEYS...]";
 
 fn main() -> ExitCode {
     match run() {
@@ -188,6 +193,9 @@ impl Matrix<'_> {
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let remedies = arguments
+        .next_if(|argument| argument == "--remedies")
+        .is_some();
     let sampled_splitters = arguments
         .next_if(|argument| argument == "--sampled-splitters")
         .is_some();
@@ -201,6 +209,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let processors = thread::available_parallelism()?;
     let mut settings = settings(processors)?;
     settings.sampled_splitters = sampled_splitters;
+    if remedies {
+        settings = with_remedies(settings);
+    }
     let mut sorters = vec![AblationSorter::Reference, AblationSorter::Ralps];
     sorters.extend(GridVariant::ALL.map(AblationSorter::Grid));
 
