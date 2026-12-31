@@ -1,0 +1,37 @@
+$ cargo test --locked -p ralps-bench --test rayon_baseline --test uncertainty
+
+running 3 tests
+test rayon_is_named_by_its_workers ... ok
+test rayon_follows_the_earlier_sorters_with_the_same_workers ... ok
+test rayon_keeps_the_bits_of_the_reference_sort ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+
+running 12 tests
+test a_speedup_without_values_or_with_a_zero_time_is_refused ... ok
+test the_median_interval_of_ten_repetitions_is_the_second_and_ninth_values ... ok
+test a_raw_timing_line_is_read_again ... ok
+test too_few_values_or_a_wrong_level_give_no_interval ... ok
+test top_level_fields_keep_nested_values_whole ... ok
+test the_rank_follows_the_exact_binomial_law ... ok
+test the_bootstrap_percentiles_are_those_of_the_resampled_ratios ... ok
+test the_bootstrap_depends_only_on_its_seed ... ok
+test the_speedup_interval_separates_faster_slower_and_undecided ... ok
+uncertainty: File exists (os error 17)
+test the_program_writes_one_line_per_cell ... ok
+test the_program_fails_on_a_broken_raw_file ... ok
+test the_program_compares_each_parallel_recursion_with_rayon_of_as_many_workers ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
+$ python3 mutate_rayon.py  (each mutant applied alone, then the tests above)
+mutant 1 (rayon_baseline): killed: 'Self::Rayon(workers) => write!(f, "rayon-{workers}"),' -> 'Self::Rayon(workers) => write!(f, "parallel-{workers}"),'
+mutant 2 (rayon_baseline): killed: 'if matches!(sorter, Sorter::Reference | Sorter::Rayon(_)) {' -> 'if matches!(sorter, Sorter::Reference) {'
+mutant 3 (rayon_baseline): killed: 'pool.run(|| keys.par_sort_unstable_by(K::total_order));' -> 'pool.run(|| keys.par_sort_unstable_by(|a, b| a.total_order(b).reverse()));'
+mutant 4 (rayon_baseline): killed: 'sorters.extend(workers.into_iter().map(Sorter::Rayon));' -> 'sorters.extend(workers.into_iter().skip(1).map(Sorter::Rayon));'
+mutant 5 (uncertainty): killed: 'sorter: format!("{RAYON}{workers}"),' -> 'sorter: format!("{PARALLEL}{workers}"),'
+mutant 6 (uncertainty): killed: 'write_speedup(&mut line, "rayon_", &speedup);' -> 'write_speedup(&mut line, "", &speedup);'
+mutant 7 (uncertainty): killed: '(&mut rayon_verdicts, over_rayon)' -> '(&mut rayon_verdicts, verdict)'
+7 of 7 mutants killed

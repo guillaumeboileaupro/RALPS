@@ -5,7 +5,9 @@
 //! RAW is a file of the program `raw_timings`. Its repetitions are grouped in cells: one key type, input, sorter and
 //! number of workers. For each cell the program writes the median, the quartiles and a 95 % interval of order
 //! statistics of the median; for each sorter other than `std`, the speedup over `std` on the same input, its 95 %
-//! percentile bootstrap interval (10,000 resamples, seed 42) and a verdict: faster, slower or undecided.
+//! percentile bootstrap interval (10,000 resamples, seed 42) and a verdict: faster, slower or undecided. When RAW
+//! has the parallel standard sort of Rayon (`raw_timings --rayon`, P13.6), each parallel recursion also gets its
+//! speedup over Rayon with as many workers, with its interval and verdict, in the fields that start with `rayon_`.
 //!
 //! The file OUTPUT must not exist. Its first line names the source, its commit and the method; then one line per
 //! cell. A repetition line is a JSON object with a `repetition` key. The program exits with status 1 when:
@@ -30,6 +32,9 @@ use ralps_bench::{
 
 const USAGE: &str = "usage: uncertainty RAW OUTPUT";
 const BASELINE: &str = "std";
+/// Prefix of the sorters that the speedup over Rayon is computed for, and of the Rayon sorters.
+const PARALLEL: &str = "parallel-";
+const RAYON: &str = "rayon-";
 const SEED: u64 = 42;
 
 /// One key type, input, sorter and number of workers.
@@ -121,12 +126,16 @@ fn read_raw(text: &str) -> Report {
 }
 
 /// One line of OUTPUT, or the problem of the cell.
+/// Verdicts of one cell: over `std`, and over Rayon with as many workers.
+type Verdicts = (Option<Verdict>, Option<Verdict>);
+
 fn cell_line(
     key: &CellKey,
     cell: &Cell,
     baseline: Option<&Cell>,
+    rayon: Option<&Cell>,
     declared: usize,
-) -> Result<(String, Option<Verdict>, f64), String> {
+) -> Result<(String, Verdicts, f64), String> {
     let name = format!("{} {} {}", key.dtype, key.input, key.sorter);
     // A capture that lost its last repetitions still has 0 to n - 1, so the count comes from the header.
     let complete = cell.times.keys().copied().eq(0..declared);
@@ -164,10 +173,18 @@ fn cell_line(
         let speedup = speedup_interval(&base_times, &times, CONFIDENCE, BOOTSTRAP_RESAMPLES, SEED)
             .map_err(|error| format!("{name}: {error}"))?;
         verdict = Some(speedup.verdict());
-        write_speedup(&mut line, &speedup);
+        write_speedup(&mut line, "", &speedup);
+    }
+    let mut over_rayon = None;
+    if let Some(rayon) = rayon {
+        let base_times: Vec<u64> = rayon.times.values().copied().collect();
+        let speedup = speedup_interval(&base_times, &times, CONFIDENCE, BOOTSTRAP_RESAMPLES, SEED)
+            .map_err(|error| format!("{name} over Rayon: {error}"))?;
+        over_rayon = Some(speedup.verdict());
+        write_speedup(&mut line, "rayon_", &speedup);
     }
     line.push('}');
-    Ok((line, verdict, half_width))
+    Ok((line, (verdict, over_rayon), half_width))
 }
 
 /// Key type, input and SHA-256 of an input.
@@ -205,10 +222,11 @@ fn relative_half_width(interval: &MedianInterval) -> f64 {
     }
 }
 
-fn write_speedup(line: &mut String, speedup: &SpeedupInterval) {
+fn write_speedup(line: &mut String, prefix: &str, speedup: &SpeedupInterval) {
     let _ = write!(
         line,
-        ",\"speedup\":{:.6},\"speedup_low\":{:.6},\"speedup_high\":{:.6},\"verdict\":\"{}\"",
+        ",\"{prefix}speedup\":{:.6},\"{prefix}speedup_low\":{:.6},\"{prefix}speedup_high\":{:.6},\
+         \"{prefix}verdict\":\"{}\"",
         speedup.speedup,
         speedup.low,
         speedup.high,
@@ -248,6 +266,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     order.sort_by_key(|(_, cell)| cell.first_line);
     // Verdicts by key type and sorter: faster, slower, undecided.
     let mut verdicts: BTreeMap<(String, String), [usize; 3]> = BTreeMap::new();
+    let mut rayon_verdicts: BTreeMap<(String, String), [usize; 3]> = BTreeMap::new();
     let mut half_widths = Vec::new();
     let mut problems = Vec::new();
     let declared = report.declared.unwrap_or_else(|| {
@@ -261,15 +280,26 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             workers: 1,
             ..(*key).clone()
         };
-        match cell_line(key, cell, report.cells.get(&baseline_key), declared) {
-            Ok((line, verdict, half_width)) => {
+        let rayon = match key.sorter.strip_prefix(PARALLEL) {
+            Some(workers) => report.cells.get(&CellKey {
+                sorter: format!("{RAYON}{workers}"),
+                ..(*key).clone()
+            }),
+            None => None,
+        };
+        match cell_line(key, cell, report.cells.get(&baseline_key), rayon, declared) {
+            Ok((line, (verdict, over_rayon), half_width)) => {
                 writeln!(file, "{line}")?;
                 half_widths.push(half_width);
-                if let Some(verdict) = verdict {
-                    let counts = verdicts
-                        .entry((key.dtype.clone(), key.sorter.clone()))
-                        .or_default();
-                    counts[verdict as usize] += 1;
+                for (tally, verdict) in
+                    [(&mut verdicts, verdict), (&mut rayon_verdicts, over_rayon)]
+                {
+                    if let Some(verdict) = verdict {
+                        let counts = tally
+                            .entry((key.dtype.clone(), key.sorter.clone()))
+                            .or_default();
+                        counts[verdict as usize] += 1;
+                    }
                 }
             }
             Err(problem) => problems.push(problem),
@@ -292,6 +322,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     println!("speedup over {BASELINE}, by key type and sorter: faster / slower / undecided");
     for ((dtype, sorter), [faster, slower, undecided]) in &verdicts {
         println!("  {dtype} {sorter:<12} {faster:>2} / {slower:>2} / {undecided:>2}");
+    }
+    if !rayon_verdicts.is_empty() {
+        println!("speedup over Rayon with as many workers: faster / slower / undecided");
+        for ((dtype, sorter), [faster, slower, undecided]) in &rayon_verdicts {
+            println!("  {dtype} {sorter:<12} {faster:>2} / {slower:>2} / {undecided:>2}");
+        }
     }
     for problem in &report.problems {
         println!("problem: {problem}");

@@ -11,6 +11,7 @@ use ralps_core::{
     SortConfig, SortKey, WorkerOffsets,
 };
 use ralps_cpu::{CpuPool, PoolError};
+use rayon::slice::ParallelSliceMut;
 
 use crate::random::SplitMix64;
 
@@ -23,6 +24,9 @@ pub enum Sorter {
     Sequential,
     /// The recursion of `ralps-cpu` on a pool with this number of workers.
     Parallel(NonZeroUsize),
+    /// `par_sort_unstable_by` of Rayon with [`SortKey::total_order`], on a pool with this number of workers: the
+    /// parallel standard sort (P13.6).
+    Rayon(NonZeroUsize),
 }
 
 impl fmt::Display for Sorter {
@@ -31,6 +35,7 @@ impl fmt::Display for Sorter {
             Self::Reference => f.write_str("std"),
             Self::Sequential => f.write_str("sequential"),
             Self::Parallel(workers) => write!(f, "parallel-{workers}"),
+            Self::Rayon(workers) => write!(f, "rayon-{workers}"),
         }
     }
 }
@@ -41,9 +46,9 @@ pub struct Measurement {
     pub sorter: Sorter,
     /// Time of each measured repetition, in the order of the repetitions.
     pub elapsed_ns: Vec<u64>,
-    /// Number of split nodes. 0 for [`Sorter::Reference`].
+    /// Number of split nodes. 0 for [`Sorter::Reference`] and [`Sorter::Rayon`].
     pub splits: usize,
-    /// Number of leaves. 1 for [`Sorter::Reference`].
+    /// Number of leaves. 1 for [`Sorter::Reference`] and [`Sorter::Rayon`].
     pub leaves: usize,
     /// Keys of the largest leaf that needs a sort.
     pub largest_sorted_leaf: usize,
@@ -159,7 +164,9 @@ impl Run {
         settings: &BlockSettings,
     ) -> Result<Self, ScalingError> {
         let pool = match sorter {
-            Sorter::Parallel(workers) => Some(CpuPool::new(workers).map_err(ScalingError::Pool)?),
+            Sorter::Parallel(workers) | Sorter::Rayon(workers) => {
+                Some(CpuPool::new(workers).map_err(ScalingError::Pool)?)
+            }
             _ => None,
         };
         let measurement = Measurement {
@@ -181,7 +188,7 @@ impl Run {
         run.measurement.splits = splits;
         (run.measurement.leaves, run.measurement.largest_sorted_leaf) =
             leaves.into_inner().expect("no callback panics");
-        if sorter == Sorter::Reference {
+        if matches!(sorter, Sorter::Reference | Sorter::Rayon(_)) {
             run.measurement.leaves = 1;
             run.measurement.largest_sorted_leaf = keys.len();
         }
@@ -196,6 +203,10 @@ impl Run {
         on_leaf: impl Fn(BlockLeaf) + Sync,
     ) -> Result<usize, ScalingError> {
         let stats = match (&self.pool, self.measurement.sorter) {
+            (Some(pool), Sorter::Rayon(_)) => {
+                pool.run(|| keys.par_sort_unstable_by(K::total_order));
+                return Ok(0);
+            }
             (Some(pool), _) => ralps_cpu::sort_block(pool, keys, settings, on_leaf),
             (None, Sorter::Reference) => {
                 reference_sort(keys);

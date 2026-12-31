@@ -405,6 +405,81 @@ fn the_program_writes_one_line_per_cell() {
 }
 
 #[test]
+fn the_program_compares_each_parallel_recursion_with_rayon_of_as_many_workers() {
+    let std_times = [100, 104, 98, 101, 99, 103, 97, 102, 100, 96];
+    let mut lines = cell("std", std_times);
+    lines.extend(cell("parallel-2", [50, 52, 49, 51, 48, 50, 53, 47, 50, 51]));
+    lines.extend(cell("rayon-2", [70, 72, 69, 71, 68, 70, 73, 67, 70, 71]));
+    // A recursion without a Rayon of its size gets no comparison.
+    lines.extend(cell(
+        "parallel-4",
+        [200, 202, 199, 201, 198, 200, 203, 197, 200, 201],
+    ));
+    let (success, stdout, written) = run_program("rayon", &lines);
+    assert!(success, "{stdout}");
+    let line = |sorter: &str| {
+        let name = format!("\"sorter\":\"{sorter}\"");
+        written
+            .lines()
+            .find(|line| line.contains(&name))
+            .unwrap()
+            .to_string()
+    };
+    let parallel = line("parallel-2");
+    assert!(parallel.contains("\"verdict\":\"faster\""), "{parallel}");
+    assert!(parallel.contains("\"rayon_speedup\":1.4"), "{parallel}");
+    assert!(
+        parallel.contains("\"rayon_verdict\":\"faster\""),
+        "{parallel}"
+    );
+    assert!(
+        parallel.contains("\"rayon_speedup_low\":") && parallel.contains("\"rayon_speedup_high\":")
+    );
+    let rayon = line("rayon-2");
+    assert!(
+        rayon.contains("\"verdict\":\"faster\"") && !rayon.contains("rayon_"),
+        "{rayon}"
+    );
+    let slower = line("parallel-4");
+    assert!(
+        slower.contains("\"verdict\":\"slower\"") && !slower.contains("rayon_"),
+        "{slower}"
+    );
+    assert!(!line("std").contains("speedup"));
+    assert!(
+        stdout.contains("speedup over Rayon with as many workers"),
+        "{stdout}"
+    );
+    assert!(
+        stdout
+            .split("speedup over Rayon")
+            .nth(1)
+            .is_some_and(|section| section.contains("u64 parallel-2    1 /  0 /  0")),
+        "{stdout}"
+    );
+    // Without Rayon, the output has no comparison and the summary no section.
+    let (success, stdout, written) = run_program("no-rayon", &lines[..20]);
+    assert!(
+        success && !written.contains("rayon_") && !stdout.contains("Rayon"),
+        "{stdout}"
+    );
+    // An input that lacks the Rayon of another input is a problem.
+    let mut missing = lines.clone();
+    missing.extend(
+        cell("std", std_times)
+            .iter()
+            .chain(&cell("parallel-2", std_times))
+            .chain(&cell("parallel-4", std_times))
+            .map(|line| line.replace("\"uniform\"", "\"zipf\"")),
+    );
+    let (success, stdout, _) = run_program("missing-rayon", &missing);
+    assert!(
+        !success && stdout.contains("u64 zipf: no rayon-2 with 1 workers"),
+        "{stdout}"
+    );
+}
+
+#[test]
 fn the_program_fails_on_a_broken_raw_file() {
     let std_times = [100, 104, 98, 101, 99, 103, 97, 102, 100, 96];
     let mut missing = cell("std", std_times);

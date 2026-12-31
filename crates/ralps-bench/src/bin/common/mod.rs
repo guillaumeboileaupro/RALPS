@@ -8,7 +8,9 @@ use std::fs;
 use std::num::NonZeroUsize;
 use std::process::Command;
 
-use ralps_bench::{matrix_distributions, Distribution, GeneratedKey, Order};
+use ralps_bench::{
+    matrix_distributions, matrix_workers, Distribution, GeneratedKey, Order, Sorter,
+};
 use ralps_core::{BlockSettings, CostModel, Fallback, MemoryBudget, SortParameters};
 
 pub const WARMUPS: usize = 3;
@@ -118,6 +120,19 @@ pub fn with_remedies(settings: BlockSettings) -> BlockSettings {
         standard_max_keys: ralps_cpu::MEASURED_STANDARD_MAX_KEYS,
         ..settings
     }
+}
+
+/// The sorters of the matrices: `std`, the sequential recursion and the parallel recursion with each number of
+/// workers of `matrix_workers`. With `rayon`, the parallel standard sort of Rayon follows with the same numbers of
+/// workers (P13.6), so the earlier sorters keep their place.
+pub fn matrix_sorters(processors: NonZeroUsize, rayon: bool) -> Vec<Sorter> {
+    let workers = matrix_workers(processors);
+    let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
+    sorters.extend(workers.iter().copied().map(Sorter::Parallel));
+    if rayon {
+        sorters.extend(workers.into_iter().map(Sorter::Rayon));
+    }
+    sorters
 }
 
 /// Output of a command in one line, or "unknown".
