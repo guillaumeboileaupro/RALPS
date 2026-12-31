@@ -77,6 +77,9 @@ before the split, and a size threshold below which RALPS calls `std`, would reco
 method without either. Both are off by default since. With the presortedness check (P13.1), 12 workers beat `std` on
 sorted and reverse keys at 10,000,000 keys ([presorted input](33-presorted-input.md)). With the threshold of
 100,000 keys (P13.2), every sorter ties with `std` up to that size ([standard threshold](34-standard-threshold.md)).
+Measured together at one commit (P13.5), the two remedies turn the 154 slower cells of the raw timings at 100,000
+keys into ties, and 12 workers then beat `std` on 8 of the 13 inputs at 10,000,000 keys instead of 6; repeated keys
+still lose ([remedies](37-remedies.md)).
 
 **N5. The GPU.** Each submission costs about 3 ms on the integrated Intel UHD ([crossover](23-gpu-crossover.md),
 consistent with the [GPU costs](20-gpu-costs.md)). Above
@@ -118,7 +121,8 @@ python3 -m unittest discover -s experiments
   [sampled splitters](35-sampled-splitters.md)), a presortedness
   check (measured since by P13.1, [presorted input](33-presorted-input.md)), a size threshold (P13.2,
   [standard threshold](34-standard-threshold.md)), or a smaller grid for cells just above the GPU leaf capacity (measured since by
-  P13.4 as a sort in global memory, [global leaves](36-gpu-global-leaves.md)).
+  P13.4 as a sort in global memory, [global leaves](36-gpu-global-leaves.md)). P13.5 measured them together
+  ([remedies](37-remedies.md)).
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
 - Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
   times at 10,000,000 keys.

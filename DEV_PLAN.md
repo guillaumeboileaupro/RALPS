@@ -12,7 +12,7 @@ Provisional estimate of cumulative active agent work, as of 2026-12-24; not meas
 | P12 - Scientific report | 1 h |
 | Total | 6-8 h |
 
-74 of 75 top-level tasks are checked in the current TODO; the open task is P13.5, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
+74 of 79 top-level tasks are checked in the current TODO; the open tasks are P13.5, P13.6 and P14.1 to P14.3, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
 
 Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
 
@@ -36,6 +36,7 @@ flowchart TD
     P11["P11 - Benchmarks<br/>done"]:::done
     P12["P12 - Report<br/>done"]:::done
     P13["P13 - Remedies<br/>in progress"]:::active
+    P14["P14 - Samplesort<br/>not started"]:::open
     P01 --> P02
     P02 --> P03
     P03 --> P04
@@ -51,6 +52,7 @@ flowchart TD
     P10 --> P11
     P11 --> P12
     P12 --> P13
+    P13 --> P14
     classDef done fill:#d4edda,stroke:#1e7e34,color:#000
     classDef active fill:#cce5ff,stroke:#004085,color:#000
     classDef suspended fill:#fff3cd,stroke:#b8860b,color:#000
@@ -836,6 +838,54 @@ The tasks test the remedies proposed by the [negative results](docs/research/30-
 - Reason: the remedies of P13.1 to P13.4 are measured only by their own task.
 - Implementation: keep the earlier path behind the configuration, so that before and after run from one commit.
 - Verification: every speedup with its interval and verdict, from one run, against the earlier run, and every check of `experiments` at 0 problems.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P13.6 Compare with a parallel standard sort
+
+- Scope: Add `par_sort_unstable_by` of Rayon with `SortKey::total_order` as a baseline of the scaling matrix and of the raw timings with intervals, with the same pool sizes as the parallel recursion, and report the speedup of RALPS over it. Target: crates/ralps-bench.
+- Prerequisite: P13.5 evidence reviewed.
+- Reason: every win of RALPS is measured against the sequential `std` sort; a parallel standard sort on the same 12 workers was never measured, so the wins may not survive a fair baseline.
+- Implementation: keep the earlier sorters and their output, so that the new baseline runs from one commit beside them.
+- Verification: the output of the baseline equal to `reference_sort` bit for bit, every speedup of RALPS over it with its interval and verdict, and every check of `experiments` at 0 problems.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
+
+## P14 - Samplesort
+
+Dependencies: P13. Target: crates/ralps-cpu and crates/ralps-bench. Estimate: not estimated.
+
+The union grid of RALPS is slower than sampled splitters (P13.3) and was never measured against a parallel standard sort. A prototype outside the repository, a parallel samplesort with 255 splitters in an implicit tree, a classification without branches, the disjoint scatter of RALPS and a standard sort per bucket, sorted spread inputs 1.1 to 1.5 times faster than `par_sort_unstable` of Rayon, on a loaded machine. The phase replaces the union grid by this method and measures it; it may come out negative.
+
+### P14.1 Add a parallel samplesort
+
+- Scope: Add a parallel samplesort to ralps-cpu: splitters drawn from a sample, a classification without branches, private histograms, the disjoint scatter into exclusive output slices, a standard sort per bucket and a recursion on oversized buckets, with the presorted detection of P13.1 and the standard sort below the size of P13.2. Target: crates/ralps-cpu.
+- Prerequisite: P13 evidence reviewed.
+- Reason: the prototype lost to Rayon on sorted and reversed input, which the detection of P13.1 handles.
+- Implementation: no `unsafe`; keep the recursion of RALPS and its output, so that both sorters run from one commit.
+- Verification: the output equal to `reference_sort` bit for bit on every distribution, with equal splitters, a single distinct key and `NaN` and signed zeros for `f64`.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P14.2 Check the samplesort on the correctness matrix
+
+- Scope: Run the samplesort on every cell of the correctness matrix and on the adversarial inputs of the earlier tasks. Target: crates/ralps-bench.
+- Prerequisite: P14.1 evidence reviewed.
+- Reason: the prototype was checked only against `sort_unstable` on 7 distributions.
+- Implementation: make the samplesort a sorter of the existing matrix rather than a new harness.
+- Verification: every cell equal to `reference_sort` bit for bit, and mutants of the classification and of the scatter killed.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P14.3 Measure the samplesort against the standard sorts
+
+- Scope: Measure the samplesort against `sort_unstable`, `par_sort_unstable` of Rayon and the recursion of RALPS, with intervals and verdicts, on the scaling matrix and the raw timings. Target: crates/ralps-bench.
+- Prerequisite: P14.2 evidence reviewed.
+- Reason: the prototype was measured once, on a loaded machine, without intervals.
+- Implementation: discard and redo any run disturbed by another load, and record the discarded runs.
+- Verification: every speedup with its interval and verdict, and every check of `experiments` at 0 problems.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
