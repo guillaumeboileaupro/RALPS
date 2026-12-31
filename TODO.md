@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-74 of 79 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 adds a parallel standard sort as a baseline, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+75 of 79 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 adds a parallel standard sort as a baseline, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
@@ -1836,13 +1836,13 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   CI evidence: PR #95 at `ae26c62` passed phase-order, source-layout and tests; Codex reviewed it with no finding;
   merged as `4509ec6` at the user's request.
 
-- [ ] P13.5 Measure the remedies again
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for the measurements of the remedies.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+- [x] P13.5 Measure the remedies again
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for the measurements of the remedies.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Reason: the remedies of P13.1 to P13.4 are measured only by their own task.
   Evidence: `--remedies` of `scaling_matrix`, `ablation_matrix`, `raw_timings` and `gpu_crossover` turns on the
   presortedness check and the standard sort up to 100,000 keys, and the global leaves of 16,384 keys on the GPU; the
@@ -1853,6 +1853,8 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   `experiments/remedies.py`, 10 of 10 mutants killed ([note](docs/research/37-remedies.md),
   [checks](docs/validation/p13-5-remedies-checks.txt)). Two noisy runs and five disturbed attempts were discarded.
   Not done: one run of each setting; no intervals beyond 1,000,000 keys; the baseline is still the sequential `std`.
+  CI evidence: PR #96 at `9132daf` passed phase-order, source-layout and tests; Codex hit its usage limit and did not
+  review it; merged as `eca35a5` at the user's request.
 
 - [ ] P13.6 Compare with a parallel standard sort
   - [ ] Review prerequisite evidence and current implementation.
