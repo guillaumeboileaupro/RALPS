@@ -81,6 +81,12 @@ Measured together at one commit (P13.5), the two remedies turn the 154 slower ce
 keys into ties, and 12 workers then beat `std` on 8 of the 13 inputs at 10,000,000 keys instead of 6; repeated keys
 still lose ([remedies](37-remedies.md)).
 
+**N7. A parallel baseline.** The wins above are over the sequential `std`. Against `par_sort_unstable_by` of Rayon
+with as many workers (P13.6), 12 workers of RALPS are slower on 20 of the 26 inputs at 1,000,000 keys, by 0.19 to
+0.52 times, and faster only on constant, sorted and reverse keys, by 1.24 to 1.80 times. On uniform keys at
+10,000,000 keys they reach 0.76 of Rayon. Rayon with 1 worker is already 1.3 to 11 times faster than the
+sequential recursion ([parallel baseline](38-parallel-baseline.md)).
+
 **N5. The GPU.** Each submission costs about 3 ms on the integrated Intel UHD ([crossover](23-gpu-crossover.md),
 consistent with the [GPU costs](20-gpu-costs.md)). Above
 about 1,000,000 keys some cells exceed the leaf capacity of 4,096 keys, and a second level of the recursion multiplies
@@ -125,4 +131,4 @@ python3 -m unittest discover -s experiments
   ([remedies](37-remedies.md)).
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
 - Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
-  times at 10,000,000 keys.
+  times at 10,000,000 keys. These wins are over `std`; against Rayon they are losses (N7).

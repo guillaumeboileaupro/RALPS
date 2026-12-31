@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-75 of 79 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 adds a parallel standard sort as a baseline, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+75 of 79 top-level tasks are checked on main, and the roadmap marks P01-P12 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
@@ -1865,6 +1865,16 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
   - [ ] Review diff, update documentation and record blockers.
   Reason: every win of RALPS is measured against the sequential `std` sort; `par_sort_unstable` of Rayon on the same
   12 workers was never measured.
+  Evidence: `Sorter::Rayon` runs `par_sort_unstable_by(SortKey::total_order)` on its own pool; `--rayon` of
+  `raw_timings` and `scaling_matrix` adds it for each pool size, and `uncertainty` gives each `parallel-N` cell its
+  speedup over `rayon-N` with interval and verdict. At `ad0d223`, clean tree, with `--remedies`: with 12 workers at
+  1,000,000 keys RALPS is slower than Rayon on 20 of 26 inputs (0.19 to 0.52) and faster only on constant, sorted
+  and reverse keys (1.24 to 1.80); on uniform keys at 10,000,000 keys it reaches 0.76; Rayon with 1 worker is 1.3 to
+  11 times faster than the sequential recursion. 3 baseline tests, 1 uncertainty test, 7 of 7 mutants killed
+  ([note](docs/research/38-parallel-baseline.md), [checks](docs/validation/p13-6-rayon-checks.txt)). One disturbed
+  attempt was discarded.
+  Not done: at 10,000,000 keys only uniform keys ran, the memory guard refused the other inputs; one run; other
+  parallel sorts were not measured.
 
 ## P14 - Samplesort
 

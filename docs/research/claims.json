@@ -6,9 +6,10 @@
   "text": "No performance superiority has been established.",
   "evidence": [
    "docs/research/30-negative-results.md",
-   "docs/research/25-scaling-matrix.md"
+   "docs/research/25-scaling-matrix.md",
+   "docs/research/38-parallel-baseline.md"
   ],
-  "reason": "12 workers beat std only from 1,000,000 keys on spread inputs; no baseline other than std was measured."
+  "reason": "12 workers beat std only from 1,000,000 keys on spread inputs; against par_sort_unstable_by of Rayon with as many workers, 12 workers are slower on 20 of the 26 inputs at 1,000,000 keys."
  },
  {
   "id": "C02",

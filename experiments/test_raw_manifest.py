@@ -34,7 +34,7 @@ class CommittedManifest(unittest.TestCase):
 
     def test_every_raw_file_has_one_entry(self):
         self.assertEqual(sorted(item["path"] for item in manifest()), raw_files(ROOT))
-        self.assertEqual(len(raw_files(ROOT)), 41)
+        self.assertEqual(len(raw_files(ROOT)), 44)
 
     def test_two_entries_match_an_independent_reading_of_the_files(self):
         data = (ROOT / RAW / "p11-1-correctness-matrix.jsonl.gz").read_bytes()

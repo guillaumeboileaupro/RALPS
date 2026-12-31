@@ -495,5 +495,41 @@
   "bytes": 211950,
   "lines": 522,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p13-6-raw.jsonl",
+  "task": "P13.6",
+  "program": "crates/ralps-bench/src/bin/raw_timings.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --features gpu --bin raw_timings -- --rayon --remedies docs/validation/p13-6-raw.jsonl 100000 1000000 10000000",
+  "note": "docs/research/38-parallel-baseline.md",
+  "commit": "ad0d2238785dba45ad96a858e7ced9d1b36f9cde",
+  "sha256": "fadb50cb6734bac170e88a23d22031d296f9153c01ba7b78207a049672393e8c",
+  "bytes": 1735071,
+  "lines": 7803,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p13-6-uncertainty.jsonl",
+  "task": "P13.6",
+  "program": "crates/ralps-bench/src/bin/uncertainty.rs",
+  "command": "cargo run --release --locked -p ralps-bench --bin uncertainty -- docs/validation/p13-6-raw.jsonl docs/validation/p13-6-uncertainty.jsonl",
+  "note": "docs/research/38-parallel-baseline.md",
+  "source": "docs/validation/p13-6-raw.jsonl",
+  "commit": "ad0d2238785dba45ad96a858e7ced9d1b36f9cde",
+  "sha256": "3987162710c3abf5fa887c61a06fc909b066754c8fc866e510580b9bdb10d0da",
+  "bytes": 297064,
+  "lines": 649
+ },
+ {
+  "path": "docs/validation/p13-6-scaling.jsonl",
+  "task": "P13.6",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- --rayon --remedies docs/validation/p13-6-scaling.jsonl 1000 10000 100000 1000000 10000000",
+  "note": "docs/research/38-parallel-baseline.md",
+  "commit": "ad0d2238785dba45ad96a858e7ced9d1b36f9cde",
+  "sha256": "cab2ad3c220e4cf94f50ecebb48534eb83fa579dc1e4a2c7c3d9d6302c78dbea",
+  "bytes": 291222,
+  "lines": 703,
+  "changes": false
  }
 ]
