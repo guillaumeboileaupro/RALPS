@@ -1,0 +1,46 @@
+commit 3de7862
+
+$ cargo test --release --locked -p ralps-cpu --lib --test samplesort
+
+running 12 tests
+test isa::tests::an_unsupported_request_is_not_replaced ... ok
+test isa::tests::sets_are_listed_from_the_slowest_to_the_fastest ... ok
+test isa::tests::the_fastest_supported_set_is_chosen ... ok
+test pool::tests::threads_that_cannot_start_are_an_error ... ok
+test count::tests::chunks_run_at_the_same_time_on_different_workers ... ok
+test samplesort::tests::equal_splitters_give_no_tree ... ok
+test reduce::tests::ranges_of_cells_are_added_at_the_same_time_by_the_given_pool ... ok
+test samplesort::tests::a_key_goes_to_the_bucket_of_the_splitters_below_it ... ok
+test schedule::tests::the_first_error_in_position_order_is_kept ... ok
+test schedule::tests::large_children_wait_for_their_own_split ... ok
+test schedule::tests::steps_on_the_pool_return_the_sequential_values ... ok
+test schedule::tests::groups_hold_every_key_once_and_are_few ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test small_blocks_empty_blocks_and_the_depth_bound_use_the_reference ... ok
+test the_remedies_and_the_budget_decide_before_the_split ... ok
+test spread_keys_are_split_and_a_bucket_far_above_its_share_is_split_again ... ok
+test hard_floats_keep_the_bits_of_the_reference ... ok
+test every_distribution_gives_the_bits_of_the_reference_for_every_number_of_workers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+$ cargo clippy --locked -p ralps-cpu --all-targets -- -D warnings
+exit 0
+
+$ python3 mutate_samplesort.py .  (each mutant applied alone, then the tests above)
+mutant 1: killed: 'usize::from(key.total_order(&self.nodes[node]).is_gt())' -> 'usize::from(key.total_order(&self.nodes[node]).is_ge())'
+mutant 2: killed: 'if first.total_order(&last).is_eq() {' -> 'if first.total_order(&last).is_le() {'
+mutant 3: killed: 'if bucket.len() > share && bucket.len() > SAMPLE_MIN_KEYS {' -> 'if bucket.len() > share && bucket.len() > SAMPLE_MIN_KEYS && false {'
+mutant 4: killed: 'home.copy_from_slice(bucket);' -> '(deleted)'
+mutant 5: killed: 'splits: 1,' -> 'splits: 0,'
+mutant 6: killed: 'keys.len() > SAMPLE_MIN_KEYS && settings.budget.admits(bytes)' -> 'keys.len() > SAMPLE_MIN_KEYS'
+mutant 7: killed: 'let middle = splitters.len() / 2;' -> 'let middle = splitters.len() / 3;'
+mutant 8: killed: '.map(|bucket| sample[bucket * OVERSAMPLING])' -> '.map(|bucket| sample[bucket])'
+mutant 9: killed: 'let tree = (keys.len() > SAMPLE_MIN_KEYS && depth > 0)' -> 'let tree = (keys.len() > SAMPLE_MIN_KEYS)'
+mutant 10: killed: 'cursors[bucket] += 1;' -> 'cursors[bucket] += usize::from(bucket > 0);'
+mutant 11: killed: 'counts[bucket] += 1;' -> 'counts[bucket.min(254)] += 1;'
+11 of 11 mutants killed

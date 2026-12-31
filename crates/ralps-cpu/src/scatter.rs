@@ -45,7 +45,7 @@ pub fn scatter_chunks<K: Copy + Send + Sync>(
 
 /// Cut the output into the ranges of `offsets`. The result has one slice per chunk and bin, chunk after
 /// chunk.
-fn cut_output<'a, K>(
+pub(crate) fn cut_output<'a, K>(
     offsets: &WorkerOffsets,
     output: &'a mut [K],
 ) -> Result<Vec<&'a mut [K]>, ContractViolation> {
