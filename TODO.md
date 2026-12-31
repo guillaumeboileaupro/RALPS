@@ -1891,6 +1891,14 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   - [ ] Review diff, update documentation and record blockers.
   Reason: a prototype outside the repository sorted spread inputs 1.1 to 1.5 times faster than `par_sort_unstable`
   of Rayon, where the union grid loses to sampled splitters.
+  Evidence: `samplesort` of `ralps-cpu` splits a block by 255 sampled splitters in an implicit tree, classifies each
+  key once into one byte, scatters each chunk into exclusive slices of one scratch array and sorts each bucket by
+  `reference_sort` or splits it again; the standard threshold, the presortedness check, the depth bound and the
+  budget decide before a split. Its output equals `reference_sort` bit for bit on 10 distributions with 1 to 7
+  workers, on hard `f64`, `i64` and `f32` keys and on small blocks; 5 integration and 2 unit tests, 11 of 11 mutants
+  killed ([note](docs/research/39-samplesort.md), [checks](docs/validation/p14-1-samplesort-checks.txt)).
+  Not done: no timing (P14.3); the regular sample can miss a periodic input; no equality buckets; the bucket bytes
+  are not in the budget.
 
 - [ ] P14.2 Check the samplesort on the correctness matrix
   - [ ] Review prerequisite evidence and current implementation.
