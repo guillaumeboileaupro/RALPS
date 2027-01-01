@@ -1,10 +1,13 @@
 //! Runs the correctness matrix of P11.1 (BENCHMARKS.md): every sorter on every key type, distribution, order and
 //! size, each output checked by `check_sorted` and against the bits of `reference_sort`.
 //!
-//! Usage: `correctness_matrix [--sampled-splitters] OUTPUT [KEYS...]`
+//! Usage: `correctness_matrix [--sampled-splitters] [--samplesort] OUTPUT [KEYS...]`
 //!
 //! With `--sampled-splitters`, every recursion also counts the grid of sampled splitters at every node and lets the
 //! score choose it (P13.3). The setting is recorded in the environment line.
+//!
+//! With `--samplesort`, each configuration also runs `samplesort` of `ralps-cpu` on each pool, as `samplesort-N`
+//! (P14.2). It reads the settings of the configuration.
 //!
 //! The sizes default to 0, 1, 2, 3, 1,000, 10,000, 100,000 and 1,000,000 keys. The sorters are the sequential
 //! recursion and the parallel recursion with 1, 2, 4, 8 and all the logical processors, with the default grid and
@@ -33,7 +36,8 @@ use ralps_cpu::CpuPool;
 mod common;
 use common::{environment, settings, SEED};
 
-const USAGE: &str = "usage: correctness_matrix [--sampled-splitters] OUTPUT [KEYS...]";
+const USAGE: &str =
+    "usage: correctness_matrix [--sampled-splitters] [--samplesort] OUTPUT [KEYS...]";
 const SIZES: [usize; 8] = [0, 1, 2, 3, 1_000, 10_000, 100_000, 1_000_000];
 
 fn main() -> ExitCode {
@@ -121,6 +125,8 @@ struct Sorters<'a> {
     name: &'static str,
     settings: &'a BlockSettings,
     pools: &'a [(usize, CpuPool)],
+    /// Also run `samplesort` on each pool.
+    samplesort: bool,
     #[cfg(feature = "gpu")]
     gpu: Option<&'a gpu::Gpu>,
 }
@@ -178,6 +184,16 @@ fn check_type<K: GeneratedKey>(
                         });
                         cells.push((format!("parallel-{workers}"), result));
                     }
+                    if configuration.samplesort {
+                        for (workers, pool) in configuration.pools {
+                            let result = run_cell(keys, &expected, |work| {
+                                ralps_cpu::samplesort(pool, work, settings)
+                                    .map(|_| ())
+                                    .map_err(|error| format!("{error:?}"))
+                            });
+                            cells.push((format!("samplesort-{workers}"), result));
+                        }
+                    }
                     #[cfg(feature = "gpu")]
                     if let Some(gpu) = configuration.gpu {
                         let pool = &configuration.pools[configuration.pools.len() - 1].1;
@@ -231,6 +247,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
     let sampled_splitters = arguments
         .next_if(|argument| argument == "--sampled-splitters")
+        .is_some();
+    let samplesort = arguments
+        .next_if(|argument| argument == "--samplesort")
         .is_some();
     let path = arguments.next().ok_or(USAGE)?;
     let mut sizes = arguments
@@ -291,6 +310,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             name: "default",
             settings: &default,
             pools: &pools,
+            samplesort,
             #[cfg(feature = "gpu")]
             gpu: opened.as_ref().ok(),
         },
@@ -298,6 +318,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             name: "grid-16",
             settings: &small,
             pools: &pools,
+            samplesort,
             #[cfg(feature = "gpu")]
             gpu: None,
         },

@@ -1,0 +1,20 @@
+commit 90b63ee
+
+$ cargo test --locked -p ralps-bench --test samplesort_matrix
+
+running 2 tests
+test the_program_runs_the_samplesort_on_every_pool_and_configuration ... ok
+test every_type_distribution_and_order_passes_and_most_are_split ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.79s
+
+$ cargo clippy --locked -p ralps-bench --all-targets -- -D warnings
+exit 0
+
+$ python3 mutate_matrix.py .  (each mutant applied alone, then the tests above)
+mutant 1: killed: 'cells.push((format!("samplesort-{workers}"), result));' -> 'cells.push((format!("parallel-{workers}"), result));'
+mutant 2: killed: 'if configuration.samplesort {' -> 'if configuration.samplesort && false {'
+mutant 3: killed: 'ralps_cpu::samplesort(pool, work, settings)' -> 'ralps_cpu::samplesort(pool, &mut work[1..], settings)'
+mutant 4: killed: '.next_if(|argument| argument == "--samplesort")' -> '.next_if(|argument| argument == "--sample-sort")'
+mutant 5: killed: 'samplesort,' -> 'samplesort: false,'
+5 of 5 mutants killed

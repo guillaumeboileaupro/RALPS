@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-76 of 79 top-level tasks are checked on main, and the roadmap marks P01-P13 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+77 of 79 top-level tasks are checked on main, and the roadmap marks P01-P13 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it and P14.2 checked it on the correctness matrix. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
@@ -1882,13 +1882,13 @@ Dependencies: P12; target crates/ralps-cpu, crates/ralps-core, crates/ralps-gpu 
 
 Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
 
-- [ ] P14.1 Add a parallel samplesort
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for the parallel samplesort.
-  - [ ] Implement or document the contract in crates/ralps-cpu.
-  - [ ] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+- [x] P14.1 Add a parallel samplesort
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for the parallel samplesort.
+  - [x] Implement or document the contract in crates/ralps-cpu.
+  - [x] Add targeted nominal and adversarial verification.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Reason: a prototype outside the repository sorted spread inputs 1.1 to 1.5 times faster than `par_sort_unstable`
   of Rayon, where the union grid loses to sampled splitters.
   Evidence: `samplesort` of `ralps-cpu` splits a block by 255 sampled splitters in an implicit tree, classifies each
@@ -1899,6 +1899,8 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   killed ([note](docs/research/39-samplesort.md), [checks](docs/validation/p14-1-samplesort-checks.txt)).
   Not done: no timing (P14.3); the regular sample can miss a periodic input; no equality buckets; the bucket bytes
   are not in the budget.
+  CI evidence: PR #99 at `7a89253` passed phase-order (rerun once #98 had closed P13), source-layout and tests;
+  Codex reviewed it with no finding; merged as `634ba9f` at the user's request.
 
 - [ ] P14.2 Check the samplesort on the correctness matrix
   - [ ] Review prerequisite evidence and current implementation.
@@ -1908,6 +1910,13 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Reason: the prototype was checked only against `sort_unstable` on 7 distributions.
+  Evidence: `correctness_matrix --samplesort` adds `samplesort-N` on each pool of both configurations. At `90b63ee`,
+  clean sort code, with the GPU: all 38,016 cells pass both oracles, the 15,840 samplesort cells included (3,960 of
+  them at 100,000 and 1,000,000 keys, where a split can run). 2 tests (every type, distribution and order at 66,313
+  keys without and with the remedies; the program rows), 5 of 5 mutants killed
+  ([note](docs/research/40-samplesort-correctness.md), [checks](docs/validation/p14-2-samplesort-checks.txt)).
+  Not done: the matrix does not record the splits; no size above 1,000,000 keys; the remedies are not on in the
+  matrix cells.
 
 - [ ] P14.3 Measure the samplesort against the standard sorts
   - [ ] Review prerequisite evidence and current implementation.
