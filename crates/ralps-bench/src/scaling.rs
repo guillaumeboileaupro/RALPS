@@ -27,6 +27,8 @@ pub enum Sorter {
     /// `par_sort_unstable_by` of Rayon with [`SortKey::total_order`], on a pool with this number of workers: the
     /// parallel standard sort (P13.6).
     Rayon(NonZeroUsize),
+    /// [`ralps_cpu::samplesort`] on a pool with this number of workers (P14.3).
+    Samplesort(NonZeroUsize),
 }
 
 impl fmt::Display for Sorter {
@@ -36,6 +38,7 @@ impl fmt::Display for Sorter {
             Self::Sequential => f.write_str("sequential"),
             Self::Parallel(workers) => write!(f, "parallel-{workers}"),
             Self::Rayon(workers) => write!(f, "rayon-{workers}"),
+            Self::Samplesort(workers) => write!(f, "samplesort-{workers}"),
         }
     }
 }
@@ -50,7 +53,7 @@ pub struct Measurement {
     pub splits: usize,
     /// Number of leaves. 1 for [`Sorter::Reference`] and [`Sorter::Rayon`].
     pub leaves: usize,
-    /// Keys of the largest leaf that needs a sort.
+    /// Keys of the largest leaf that needs a sort. 0 for [`Sorter::Samplesort`], which does not record it.
     pub largest_sorted_leaf: usize,
 }
 
@@ -150,6 +153,12 @@ fn time_sort<K: SortKey>(
     Ok(work.iter().zip(expected).all(same).then_some(elapsed))
 }
 
+/// Splits of one sort, and the leaves of a samplesort.
+struct SortCounts {
+    splits: usize,
+    sample_leaves: Option<usize>,
+}
+
 /// A sorter with its pool.
 struct Run {
     pool: Option<CpuPool>,
@@ -164,7 +173,7 @@ impl Run {
         settings: &BlockSettings,
     ) -> Result<Self, ScalingError> {
         let pool = match sorter {
-            Sorter::Parallel(workers) | Sorter::Rayon(workers) => {
+            Sorter::Parallel(workers) | Sorter::Rayon(workers) | Sorter::Samplesort(workers) => {
                 Some(CpuPool::new(workers).map_err(ScalingError::Pool)?)
             }
             _ => None,
@@ -178,16 +187,19 @@ impl Run {
         };
         let mut run = Self { pool, measurement };
         let leaves = Mutex::new((0, 0));
-        let splits = run.sort(&mut keys.to_vec(), settings, |leaf| {
+        let counts = run.sort(&mut keys.to_vec(), settings, |leaf| {
             let mut leaves = leaves.lock().expect("no callback panics");
             leaves.0 += 1;
             if leaf.reason.needs_sort() {
                 leaves.1 = leaf.range.len().max(leaves.1);
             }
         })?;
-        run.measurement.splits = splits;
+        run.measurement.splits = counts.splits;
         (run.measurement.leaves, run.measurement.largest_sorted_leaf) =
             leaves.into_inner().expect("no callback panics");
+        if let Some(sample_leaves) = counts.sample_leaves {
+            run.measurement.leaves = sample_leaves;
+        }
         if matches!(sorter, Sorter::Reference | Sorter::Rayon(_)) {
             run.measurement.leaves = 1;
             run.measurement.largest_sorted_leaf = keys.len();
@@ -195,26 +207,38 @@ impl Run {
         Ok(run)
     }
 
-    /// Sort `keys` and return the number of splits.
+    /// Sort `keys` and return the number of splits, with the leaves of the samplesort, which has no callback.
     fn sort<K: SortKey>(
         &self,
         keys: &mut [K],
         settings: &BlockSettings,
         on_leaf: impl Fn(BlockLeaf) + Sync,
-    ) -> Result<usize, ScalingError> {
+    ) -> Result<SortCounts, ScalingError> {
+        let splits = |splits| SortCounts {
+            splits,
+            sample_leaves: None,
+        };
         let stats = match (&self.pool, self.measurement.sorter) {
             (Some(pool), Sorter::Rayon(_)) => {
                 pool.run(|| keys.par_sort_unstable_by(K::total_order));
-                return Ok(0);
+                return Ok(splits(0));
+            }
+            (Some(pool), Sorter::Samplesort(_)) => {
+                let stats =
+                    ralps_cpu::samplesort(pool, keys, settings).map_err(ScalingError::Internal)?;
+                return Ok(SortCounts {
+                    splits: stats.splits,
+                    sample_leaves: Some(stats.leaves),
+                });
             }
             (Some(pool), _) => ralps_cpu::sort_block(pool, keys, settings, on_leaf),
             (None, Sorter::Reference) => {
                 reference_sort(keys);
-                return Ok(0);
+                return Ok(splits(0));
             }
             (None, _) => ralps_core::sort_block(keys, settings, on_leaf),
         };
-        Ok(stats.map_err(ScalingError::Internal)?.splits)
+        Ok(splits(stats.map_err(ScalingError::Internal)?.splits))
     }
 }
 

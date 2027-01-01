@@ -2,11 +2,14 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--rayon] [--samplesort] [--remedies] [--detect-presorted] [--standard-max-keys N]
+//! OUTPUT [KEYS...]`
 //!
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with the same numbers of workers after the other sorters, as the
 //! parallel standard sort (P13.6), and a column with the speedup of each parallel recursion over Rayon with as many
 //! workers.
+//! `--samplesort` adds the samplesort of `ralps-cpu` with the same numbers of workers after them (P14.3); with
+//! `--rayon` it gets its speedup over Rayon with as many workers too.
 //! `--remedies` turns on the remedies of P13.1 and P13.2 together, with the measured size of P13.2 (P13.5).
 //! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). With
 //! `--standard-max-keys N`, every recursion sorts a block of at most N keys with the standard sort (P13.2). The
@@ -42,7 +45,8 @@ use common::{
 };
 
 const USAGE: &str =
-    "usage: scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
+    "usage: scaling_matrix [--rayon] [--samplesort] [--remedies] [--detect-presorted] \
+                     [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -84,6 +88,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let rayon = arguments
         .next_if(|argument| argument == "--rayon")
         .is_some();
+    let samplesort = arguments
+        .next_if(|argument| argument == "--samplesort")
+        .is_some();
     let remedies = arguments
         .next_if(|argument| argument == "--remedies")
         .is_some();
@@ -108,7 +115,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if remedies {
         settings = with_remedies(settings);
     }
-    let sorters = matrix_sorters(processors, rayon);
+    let sorters = matrix_sorters(processors, rayon, samplesort);
 
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;
@@ -189,6 +196,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             let reference = median(Sorter::Reference).unwrap_or(f64::NAN);
             let one_worker = median(Sorter::Parallel(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
             let one_rayon = median(Sorter::Rayon(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
+            let one_sample = median(Sorter::Samplesort(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
             let ratio =
                 |value: Option<f64>| value.map_or("n/a".to_string(), |value| format!("{value:.2}"));
             for result in &results {
@@ -207,11 +215,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 let over_one = match result.sorter {
                     Sorter::Parallel(_) => ratio(speedup(one_worker, middle)),
                     Sorter::Rayon(_) => ratio(speedup(one_rayon, middle)),
+                    Sorter::Samplesort(_) => ratio(speedup(one_sample, middle)),
                     _ => String::new(),
                 };
                 let over_rayon = match (rayon, result.sorter) {
                     (false, _) => String::new(),
-                    (true, Sorter::Parallel(workers)) => {
+                    (true, Sorter::Parallel(workers) | Sorter::Samplesort(workers)) => {
                         let baseline = median(Sorter::Rayon(workers)).unwrap_or(f64::NAN);
                         format!(" {} |", ratio(speedup(baseline, middle)))
                     }

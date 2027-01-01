@@ -124,13 +124,16 @@ pub fn with_remedies(settings: BlockSettings) -> BlockSettings {
 
 /// The sorters of the matrices: `std`, the sequential recursion and the parallel recursion with each number of
 /// workers of `matrix_workers`. With `rayon`, the parallel standard sort of Rayon follows with the same numbers of
-/// workers (P13.6), so the earlier sorters keep their place.
-pub fn matrix_sorters(processors: NonZeroUsize, rayon: bool) -> Vec<Sorter> {
+/// workers (P13.6), then with `samplesort` the samplesort (P14.3), so the earlier sorters keep their place.
+pub fn matrix_sorters(processors: NonZeroUsize, rayon: bool, samplesort: bool) -> Vec<Sorter> {
     let workers = matrix_workers(processors);
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(workers.iter().copied().map(Sorter::Parallel));
     if rayon {
-        sorters.extend(workers.into_iter().map(Sorter::Rayon));
+        sorters.extend(workers.iter().copied().map(Sorter::Rayon));
+    }
+    if samplesort {
+        sorters.extend(workers.into_iter().map(Sorter::Samplesort));
     }
     sorters
 }

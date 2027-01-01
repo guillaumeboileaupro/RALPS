@@ -1,10 +1,11 @@
 //! Captures raw timings and the hardware of P11.4 (BENCHMARKS.md): one line per measured repetition with every field
 //! that the protocol asks for, and the machine, the build and the GPU on the header lines.
 //!
-//! Usage: `raw_timings [--rayon] [--remedies] OUTPUT [KEYS...]`
+//! Usage: `raw_timings [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]`
 //!
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with 1, 2, 4, 8 and all the logical processors after the other
 //! sorters, as the parallel standard sort (P13.6).
+//! `--samplesort` adds the samplesort of `ralps-cpu` with the same numbers of workers after them (P14.3).
 //! `--remedies` turns on the remedies of P13.1 and P13.2 in every recursion (P13.5); the settings line records them.
 //!
 //! The sorters are `std`, the sequential recursion and the parallel recursion with 1, 2, 4, 8 and all the logical
@@ -43,7 +44,7 @@ use common::{
     REPETITIONS, SEED, WARMUPS,
 };
 
-const USAGE: &str = "usage: raw_timings [--rayon] [--remedies] OUTPUT [KEYS...]";
+const USAGE: &str = "usage: raw_timings [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]";
 const ENERGY: &str = "/sys/class/powercap/intel-rapl:0/energy_uj";
 
 fn main() -> ExitCode {
@@ -144,7 +145,9 @@ fn hardware_line() -> String {
 
 fn workers(sorter: Sorter) -> usize {
     match sorter {
-        Sorter::Parallel(workers) | Sorter::Rayon(workers) => workers.get(),
+        Sorter::Parallel(workers) | Sorter::Rayon(workers) | Sorter::Samplesort(workers) => {
+            workers.get()
+        }
         Sorter::Reference | Sorter::Sequential => 1,
     }
 }
@@ -334,6 +337,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let rayon = arguments
         .next_if(|argument| argument == "--rayon")
         .is_some();
+    let samplesort = arguments
+        .next_if(|argument| argument == "--samplesort")
+        .is_some();
     let remedies = arguments
         .next_if(|argument| argument == "--remedies")
         .is_some();
@@ -349,7 +355,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if remedies {
         settings = with_remedies(settings);
     }
-    let sorters = matrix_sorters(processors, rayon);
+    let sorters = matrix_sorters(processors, rayon, samplesort);
 
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;

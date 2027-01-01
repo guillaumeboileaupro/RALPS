@@ -556,3 +556,43 @@ fn the_program_fails_on_a_broken_raw_file() {
         "{stdout}"
     );
 }
+
+#[test]
+fn the_program_compares_each_samplesort_with_rayon_of_as_many_workers() {
+    let mut lines = cell("std", [100, 104, 98, 101, 99, 103, 97, 102, 100, 96]);
+    lines.extend(cell("rayon-2", [70, 72, 69, 71, 68, 70, 73, 67, 70, 71]));
+    lines.extend(cell(
+        "samplesort-2",
+        [35, 36, 34, 35, 36, 35, 34, 36, 35, 35],
+    ));
+    // A samplesort without a Rayon of its size gets no comparison.
+    lines.extend(cell(
+        "samplesort-4",
+        [90, 91, 89, 90, 92, 90, 88, 91, 90, 89],
+    ));
+    let (success, stdout, written) = run_program("samplesort", &lines);
+    assert!(success, "{stdout}");
+    let line = |sorter: &str| {
+        let name = format!("\"sorter\":\"{sorter}\"");
+        written
+            .lines()
+            .find(|line| line.contains(&name))
+            .unwrap()
+            .to_string()
+    };
+    let sample = line("samplesort-2");
+    assert!(sample.contains("\"rayon_speedup\":2.0"), "{sample}");
+    assert!(sample.contains("\"rayon_verdict\":\"faster\""), "{sample}");
+    let alone = line("samplesort-4");
+    assert!(
+        alone.contains("\"verdict\":\"faster\"") && !alone.contains("rayon_"),
+        "{alone}"
+    );
+    assert!(
+        stdout
+            .split("speedup over Rayon")
+            .nth(1)
+            .is_some_and(|section| section.contains("u64 samplesort-2  1 /  0 /  0")),
+        "{stdout}"
+    );
+}

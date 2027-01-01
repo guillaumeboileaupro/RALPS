@@ -87,7 +87,7 @@ fn rayon_keeps_the_bits_of_the_reference_sort() {
 
 #[test]
 fn rayon_follows_the_earlier_sorters_with_the_same_workers() {
-    let earlier = matrix_sorters(count(12), false);
+    let earlier = matrix_sorters(count(12), false, false);
     let names: Vec<String> = earlier.iter().map(ToString::to_string).collect();
     assert_eq!(
         names,
@@ -101,7 +101,7 @@ fn rayon_follows_the_earlier_sorters_with_the_same_workers() {
             "parallel-12"
         ]
     );
-    let with_rayon = matrix_sorters(count(12), true);
+    let with_rayon = matrix_sorters(count(12), true, false);
     assert_eq!(with_rayon[..earlier.len()], earlier[..]);
     let rayon: Vec<Sorter> = with_rayon[earlier.len()..].to_vec();
     let parallel: Vec<Sorter> = earlier
@@ -113,7 +113,7 @@ fn rayon_follows_the_earlier_sorters_with_the_same_workers() {
         .collect();
     assert_eq!(rayon, parallel);
     // On a machine of 3 processors, the last pool has 3 workers for both sorters.
-    let small = matrix_sorters(count(3), true);
+    let small = matrix_sorters(count(3), true, false);
     assert_eq!(small.last(), Some(&Sorter::Rayon(count(3))));
     assert!(small.contains(&Sorter::Parallel(count(3))));
 }
