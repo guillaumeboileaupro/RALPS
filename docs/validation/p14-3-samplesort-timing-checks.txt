@@ -50,3 +50,18 @@ mutant 10 (load_retry): killed: 'let max_load = max_other_load(&mut arguments)?;
 
 $ scaling_matrix --max-other-load 0 OUT 1000  (by hand: the retry path)
 exit 0; 7 discarded_attempt lines, 0 disturbed inputs, 91 timing lines; the kept inputs report 0.0 %
+
+commit 2b0ca90 (fix: a failed measurement is never retried; Codex review of PR #101)
+
+$ cargo test --locked --release -p ralps-bench --test load_retry
+test a_failed_measurement_is_kept_whatever_the_load ... ok
+test only_a_known_load_above_the_limit_is_over ... ok
+test the_limit_is_read_at_the_front_and_leaves_the_other_arguments ... ok
+test scaling_matrix_refuses_a_wrong_limit_and_keeps_every_input_below_a_high_one ... ok
+test result: ok. 4 passed; 0 failed
+
+mutant: 'if !measured || !over_load(load, limit) {' -> 'if !over_load(load, limit) {': killed
+
+$ MALLOC_ARENA_MAX=1 raw_timings --rayon --samplesort --remedies OUT 1000000  (outside the repository, no load limit)
+exit 0
+4420 repetition lines checked, 0 problems, 0 failed measurements, 0 disturbed inputs

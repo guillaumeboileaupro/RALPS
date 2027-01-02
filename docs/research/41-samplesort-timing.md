@@ -107,6 +107,14 @@ Before this option, the runner script redid the whole series whenever anything d
 discarded that way, most after a few seconds; their logs are not in the repository. One run at a load of 10 % to
 46 % finished 26 inputs and was set aside; it is not used.
 
+At `4b5119b`, a failed measurement above the limit was discarded like a noisy one, and its error was not recorded
+(Codex review of PR #101). Since `2b0ca90`, a failed measurement is kept and reported whatever the load. The sorters
+are deterministic and have no `unsafe` code, so a wrong output would repeat in every attempt. Every discarded
+attempt belongs to an input that has a kept attempt with valid outputs, except the 6 disturbed inputs, all at
+1,000,000 keys. A run of `raw_timings --rayon --samplesort --remedies` at 1,000,000 keys at `2b0ca90`, outside the
+repository and without a load limit, checked all 26 inputs of that size: 4,420 repetition lines, 0 failed
+measurements ([checks](../validation/p14-3-samplesort-timing-checks.txt)).
+
 The load of an input is computed from processor ticks of 10 ms. On inputs that take a few milliseconds it jumps
 between values such as 0 % and 50 %.
 
@@ -130,7 +138,8 @@ MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_mat
   without a Rayon of its size gets none.
 - `crates/ralps-bench/tests/load_retry.rs`: the parsing of `--max-other-load`, the detection of a load above the
   limit, and a run of `scaling_matrix` under a limit that nothing reaches.
-- Mutation testing: 10 of 10 mutants killed ([checks](../validation/p14-3-samplesort-timing-checks.txt)).
+- `load_retry.rs` also checks that a failed measurement is kept whatever the load.
+- Mutation testing: 10 of 10 mutants killed, and the mutant that retries a failed measurement is killed too ([checks](../validation/p14-3-samplesort-timing-checks.txt)).
 
 ## Limits
 
