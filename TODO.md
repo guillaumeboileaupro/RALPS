@@ -2,9 +2,9 @@
 
 ## Status - 2026-12-30
 
-79 of 79 top-level tasks are checked on main, and the roadmap marks P01-P14 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+79 of 82 top-level tasks are checked on main, and the roadmap marks P01-P14 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. P15 adds equality buckets and a threshold measured for the samplesort, then measures it again. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
-**[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
+**[Roadmap of the 15 phases](DEV_PLAN.md#roadmap)**
 
 Unchecked means not verified. Do not mark a parent complete until every applicable child has evidence.
 
@@ -1943,3 +1943,36 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   CI evidence: PR #101 at `e939b79` passed phase-order, source-layout and tests; Codex reviewed `724b8ce` and found
   that a failed measurement could be discarded as a noisy attempt (P2), fixed by `2b0ca90`; the fix was not reviewed
   again by Codex; merged as `95be9b5` at the user's request.
+
+## P15 - Equality buckets
+
+Dependencies: P14; target crates/ralps-cpu and crates/ralps-bench.
+
+- [ ] P15.1 Add equality buckets to the samplesort
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the equality buckets of the samplesort.
+  - [ ] Implement or document the contract in crates/ralps-cpu.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: on duplicate keys at 10,000,000 keys the samplesort reaches only 0.33 to 0.38 of Rayon, because it keeps
+  splitting and sorting blocks of equal keys (P14.3).
+
+- [ ] P15.2 Measure a standard threshold for the samplesort
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the threshold of the samplesort.
+  - [ ] Implement or document the contract in crates/ralps-cpu and crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: the remedies send every block of at most 100,000 keys to `std`, a size measured for the union grid, so
+  the samplesort never splits there and is 0.29 to 0.56 of Rayon (P14.3).
+
+- [ ] P15.3 Measure the samplesort again against the standard sorts
+  - [ ] Review prerequisite evidence and current implementation.
+  - [ ] Specify input/output contract and failure behavior for the comparison with P14.3, `std` and Rayon.
+  - [ ] Implement or document the contract in crates/ralps-bench.
+  - [ ] Add targeted nominal and adversarial verification.
+  - [ ] Execute applicable checks and attach raw evidence.
+  - [ ] Review diff, update documentation and record blockers.
+  Reason: a gain on repeated keys must be measured with intervals against P14.3, and must not cost the spread keys.
