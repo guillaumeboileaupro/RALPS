@@ -1,5 +1,6 @@
 //! Checks `--max-other-load` of P14.3: the limit is parsed at the front of the arguments and refused outside 0 to
-//! 100, a load above it is detected and an unknown load never is, and a limit that other programs cannot reach
+//! 100, a load above it is detected and an unknown load never is, a failed measurement is never retried, and a limit
+//! that other programs cannot reach
 //! leaves the output of `scaling_matrix` without a discarded or disturbed input.
 
 use std::fs;
@@ -9,7 +10,7 @@ use std::process::Command;
 #[path = "../src/bin/common/mod.rs"]
 mod bench_common;
 
-use bench_common::{max_other_load, over_load, LOAD_ATTEMPTS};
+use bench_common::{load_decision, max_other_load, over_load, LoadDecision, LOAD_ATTEMPTS};
 
 fn arguments(values: &[&str]) -> std::iter::Peekable<std::vec::IntoIter<String>> {
     values
@@ -51,6 +52,34 @@ fn only_a_known_load_above_the_limit_is_over() {
     assert!(!over_load("3.5", Some(20.0)));
     assert!(!over_load("null", Some(20.0)));
     assert!(!over_load("95.0", None));
+}
+
+#[test]
+fn a_failed_measurement_is_kept_whatever_the_load() {
+    let limit = Some(20.0);
+    // A noisy but valid attempt is measured again, then the input is disturbed at the last attempt.
+    assert_eq!(load_decision(true, 1, "35.0", limit), LoadDecision::Retry);
+    assert_eq!(
+        load_decision(true, LOAD_ATTEMPTS - 1, "35.0", limit),
+        LoadDecision::Retry
+    );
+    assert_eq!(
+        load_decision(true, LOAD_ATTEMPTS, "35.0", limit),
+        LoadDecision::Disturbed
+    );
+    assert_eq!(load_decision(true, 3, "12.0", limit), LoadDecision::Keep);
+    // A failed attempt is kept, so that its error is reported and not hidden by a later attempt.
+    for attempt in [1, LOAD_ATTEMPTS] {
+        assert_eq!(
+            load_decision(false, attempt, "35.0", limit),
+            LoadDecision::Keep
+        );
+        assert_eq!(
+            load_decision(false, attempt, "12.0", limit),
+            LoadDecision::Keep
+        );
+    }
+    assert_eq!(load_decision(true, 1, "95.0", None), LoadDecision::Keep);
 }
 
 fn scratch(name: &str) -> PathBuf {

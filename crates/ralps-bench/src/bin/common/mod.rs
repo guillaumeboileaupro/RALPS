@@ -191,6 +191,34 @@ pub fn over_load(load: &str, limit: Option<f64>) -> bool {
     }
 }
 
+/// What to do with one measured attempt of an input under `--max-other-load`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadDecision {
+    /// Keep the attempt: it is below the limit, or its measurement failed and the failure must be reported.
+    Keep,
+    /// Discard the attempt and measure the input again.
+    Retry,
+    /// Record the input as disturbed, without timing: the last attempt is still above the limit.
+    Disturbed,
+}
+
+/// The decision for attempt `attempt` (from 1) whose measurement succeeded or not and saw `load`. A failed
+/// measurement is always kept, whatever the load, so that no error is hidden by a retry (P14.3).
+pub fn load_decision(
+    measured: bool,
+    attempt: usize,
+    load: &str,
+    limit: Option<f64>,
+) -> LoadDecision {
+    if !measured || !over_load(load, limit) {
+        LoadDecision::Keep
+    } else if attempt < LOAD_ATTEMPTS {
+        LoadDecision::Retry
+    } else {
+        LoadDecision::Disturbed
+    }
+}
+
 /// Processor time since the start of the system, in clock ticks.
 #[derive(Clone, Copy)]
 pub struct ProcessorTime {

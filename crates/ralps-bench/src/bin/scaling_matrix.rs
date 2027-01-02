@@ -7,7 +7,8 @@
 //!
 //! `--max-other-load P` measures an input again when other programs used more than P % of the machine during its
 //! measurement, up to `LOAD_ATTEMPTS` times; each discarded attempt is a line with `discarded_attempt`, and an input
-//! that stays above P is a line with `disturbed` and no timing (P14.3).
+//! that stays above P is a line with `disturbed` and no timing (P14.3). A failed measurement is reported as a failure,
+//! whatever the load, and never measured again.
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with the same numbers of workers after the other sorters, as the
 //! parallel standard sort (P13.6), and a column with the speedup of each parallel recursion over Rayon with as many
 //! workers.
@@ -43,8 +44,8 @@ use ralps_bench::{
 mod common;
 
 use common::{
-    environment, matrix_inputs, matrix_sorters, max_other_load, over_load, settings, with_remedies,
-    ProcessorTime, LOAD_ATTEMPTS, REPETITIONS, SEED, WARMUPS,
+    environment, load_decision, matrix_inputs, matrix_sorters, max_other_load, settings,
+    with_remedies, LoadDecision, ProcessorTime, REPETITIONS, SEED, WARMUPS,
 };
 
 const USAGE: &str =
@@ -173,7 +174,8 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                     SEED,
                 );
                 let load = ProcessorTime::others_since(start);
-                if attempt < LOAD_ATTEMPTS && over_load(&load, max_load) {
+                if load_decision(measured.is_ok(), attempt, &load, max_load) == LoadDecision::Retry
+                {
                     writeln!(
                         file,
                         "{{\"input\":\"{name}\",\"count\":{count},\"discarded_attempt\":{attempt},\
@@ -185,7 +187,8 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 }
                 break (measured, load);
             };
-            if over_load(&load, max_load) {
+            if load_decision(measured.is_ok(), attempt, &load, max_load) == LoadDecision::Disturbed
+            {
                 disturbed += 1;
                 writeln!(
                     file,

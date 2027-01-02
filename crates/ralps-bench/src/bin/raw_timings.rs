@@ -5,7 +5,8 @@
 //!
 //! `--max-other-load P` measures an input again when other programs used more than P % of the machine during its
 //! measurement, up to `LOAD_ATTEMPTS` times; each discarded attempt is a line with `discarded_attempt`, and an input
-//! that stays above P is a line with `disturbed` and no timing (P14.3).
+//! that stays above P is a line with `disturbed` and no timing (P14.3). A failed measurement is reported as a failure,
+//! whatever the load, and never measured again.
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with 1, 2, 4, 8 and all the logical processors after the other
 //! sorters, as the parallel standard sort (P13.6).
 //! `--samplesort` adds the samplesort of `ralps-cpu` with the same numbers of workers after them (P14.3).
@@ -43,8 +44,8 @@ use ralps_core::{BlockSettings, SortKey};
 mod common;
 
 use common::{
-    environment, matrix_inputs, matrix_sorters, max_other_load, over_load, settings, with_remedies,
-    ProcessorTime, LOAD_ATTEMPTS, REPETITIONS, SEED, WARMUPS,
+    environment, load_decision, matrix_inputs, matrix_sorters, max_other_load, settings,
+    with_remedies, LoadDecision, ProcessorTime, REPETITIONS, SEED, WARMUPS,
 };
 
 const USAGE: &str =
@@ -236,7 +237,9 @@ impl Capture<'_> {
                         SEED,
                     );
                     let load = ProcessorTime::others_since(start);
-                    if attempt < LOAD_ATTEMPTS && over_load(&load, self.max_load) {
+                    if load_decision(measured.is_ok(), attempt, &load, self.max_load)
+                        == LoadDecision::Retry
+                    {
                         writeln!(
                         self.file,
                         "{{{prefix},\"discarded_attempt\":{attempt},\"other_programs_percent\":{load}}}"
@@ -250,7 +253,9 @@ impl Capture<'_> {
                     }
                     break (reset, before, energy_before, measured, load);
                 };
-                if over_load(&load, self.max_load) {
+                if load_decision(measured.is_ok(), attempt, &load, self.max_load)
+                    == LoadDecision::Disturbed
+                {
                     writeln!(
                         self.file,
                         "{{{prefix},\"disturbed\":{{\"attempts\":{attempt},\"other_programs_percent\":{load}}}}}"
