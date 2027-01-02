@@ -157,6 +157,40 @@ fn file_value(path: &str, key: &str) -> String {
     value.unwrap_or("unknown").to_string()
 }
 
+/// Attempts of one input under `--max-other-load` before it is recorded as disturbed (P14.3).
+pub const LOAD_ATTEMPTS: usize = 10;
+
+/// `--max-other-load P` at the front of `arguments`: the largest part of the machine, in percent, that other
+/// programs may use during the measurement of an input, or `None` without the flag.
+pub fn max_other_load(
+    arguments: &mut std::iter::Peekable<impl Iterator<Item = String>>,
+) -> Result<Option<f64>, String> {
+    if arguments
+        .next_if(|argument| argument == "--max-other-load")
+        .is_none()
+    {
+        return Ok(None);
+    }
+    let value = arguments
+        .next()
+        .ok_or("--max-other-load needs a percentage")?;
+    match value.parse::<f64>() {
+        Ok(limit) if (0.0..100.0).contains(&limit) => Ok(Some(limit)),
+        _ => Err(format!(
+            "--max-other-load {value}: not a percentage from 0 to 100"
+        )),
+    }
+}
+
+/// Whether `load`, a value of [`ProcessorTime::others_since`], is above `limit`. An unknown load or no limit is
+/// never above.
+pub fn over_load(load: &str, limit: Option<f64>) -> bool {
+    match (limit, load.parse::<f64>()) {
+        (Some(limit), Ok(load)) => load > limit,
+        _ => false,
+    }
+}
+
 /// Processor time since the start of the system, in clock ticks.
 #[derive(Clone, Copy)]
 pub struct ProcessorTime {

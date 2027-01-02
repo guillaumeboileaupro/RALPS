@@ -2,9 +2,12 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--rayon] [--samplesort] [--remedies] [--detect-presorted] [--standard-max-keys N]
-//! OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--max-other-load P] [--rayon] [--samplesort] [--remedies] [--detect-presorted]
+//! [--standard-max-keys N] OUTPUT [KEYS...]`
 //!
+//! `--max-other-load P` measures an input again when other programs used more than P % of the machine during its
+//! measurement, up to `LOAD_ATTEMPTS` times; each discarded attempt is a line with `discarded_attempt`, and an input
+//! that stays above P is a line with `disturbed` and no timing (P14.3).
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with the same numbers of workers after the other sorters, as the
 //! parallel standard sort (P13.6), and a column with the speedup of each parallel recursion over Rayon with as many
 //! workers.
@@ -40,12 +43,12 @@ use ralps_bench::{
 mod common;
 
 use common::{
-    environment, matrix_inputs, matrix_sorters, settings, with_remedies, ProcessorTime,
-    REPETITIONS, SEED, WARMUPS,
+    environment, matrix_inputs, matrix_sorters, max_other_load, over_load, settings, with_remedies,
+    ProcessorTime, LOAD_ATTEMPTS, REPETITIONS, SEED, WARMUPS,
 };
 
 const USAGE: &str =
-    "usage: scaling_matrix [--rayon] [--samplesort] [--remedies] [--detect-presorted] \
+    "usage: scaling_matrix [--max-other-load P] [--rayon] [--samplesort] [--remedies] [--detect-presorted] \
                      [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
@@ -85,6 +88,7 @@ fn rayon_cell(rayon: bool) -> &'static str {
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let max_load = max_other_load(&mut arguments)?;
     let rayon = arguments
         .next_if(|argument| argument == "--rayon")
         .is_some();
@@ -138,6 +142,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     );
     println!("|---|---:|---|---:|---:|---:|---:|{rayon_rule}");
     let mut failures = 0_usize;
+    let mut disturbed = 0_usize;
     for &count in &sizes {
         for (name, distribution, order) in matrix_inputs(0_u64, u64::MAX, 1_000_000) {
             if let Err(reason) = host_run_fits(available_memory(), count, KEY_BYTES, per_key_byte) {
@@ -156,16 +161,44 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 seed: SEED,
             }
             .build()?;
-            let start = ProcessorTime::now();
-            let measured = measure(
-                input.keys(),
-                &settings,
-                &sorters,
-                WARMUPS,
-                REPETITIONS,
-                SEED,
-            );
-            let load = ProcessorTime::others_since(start);
+            let mut attempt = 1;
+            let (measured, load) = loop {
+                let start = ProcessorTime::now();
+                let measured = measure(
+                    input.keys(),
+                    &settings,
+                    &sorters,
+                    WARMUPS,
+                    REPETITIONS,
+                    SEED,
+                );
+                let load = ProcessorTime::others_since(start);
+                if attempt < LOAD_ATTEMPTS && over_load(&load, max_load) {
+                    writeln!(
+                        file,
+                        "{{\"input\":\"{name}\",\"count\":{count},\"discarded_attempt\":{attempt},\
+                         \"other_programs_percent\":{load}}}"
+                    )?;
+                    eprintln!("{name}, {count} keys: attempt {attempt} discarded, other programs used {load}%");
+                    attempt += 1;
+                    continue;
+                }
+                break (measured, load);
+            };
+            if over_load(&load, max_load) {
+                disturbed += 1;
+                writeln!(
+                    file,
+                    "{{\"input\":\"{name}\",\"count\":{count},\"disturbed\":{{\"attempts\":{attempt},\
+                     \"other_programs_percent\":{load}}}}}"
+                )?;
+                eprintln!("{name}, {count} keys: disturbed, other programs used {load}% in attempt {attempt}");
+                println!(
+                    "| {name} | {count} | all | DISTURBED | | | |{}",
+                    rayon_cell(rayon)
+                );
+                continue;
+            }
             let results = match measured {
                 Ok(results) => results,
                 Err(error) => {
@@ -235,6 +268,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 );
             }
         }
+    }
+    if disturbed > 0 {
+        eprintln!("scaling_matrix: {disturbed} inputs disturbed, without timing");
     }
     if failures > 0 {
         eprintln!("scaling_matrix: {failures} measurements failed");

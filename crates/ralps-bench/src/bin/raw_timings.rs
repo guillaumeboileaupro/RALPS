@@ -1,8 +1,11 @@
 //! Captures raw timings and the hardware of P11.4 (BENCHMARKS.md): one line per measured repetition with every field
 //! that the protocol asks for, and the machine, the build and the GPU on the header lines.
 //!
-//! Usage: `raw_timings [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]`
+//! Usage: `raw_timings [--max-other-load P] [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]`
 //!
+//! `--max-other-load P` measures an input again when other programs used more than P % of the machine during its
+//! measurement, up to `LOAD_ATTEMPTS` times; each discarded attempt is a line with `discarded_attempt`, and an input
+//! that stays above P is a line with `disturbed` and no timing (P14.3).
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with 1, 2, 4, 8 and all the logical processors after the other
 //! sorters, as the parallel standard sort (P13.6).
 //! `--samplesort` adds the samplesort of `ralps-cpu` with the same numbers of workers after them (P14.3).
@@ -40,11 +43,12 @@ use ralps_core::{BlockSettings, SortKey};
 mod common;
 
 use common::{
-    environment, matrix_inputs, matrix_sorters, settings, with_remedies, ProcessorTime,
-    REPETITIONS, SEED, WARMUPS,
+    environment, matrix_inputs, matrix_sorters, max_other_load, over_load, settings, with_remedies,
+    ProcessorTime, LOAD_ATTEMPTS, REPETITIONS, SEED, WARMUPS,
 };
 
-const USAGE: &str = "usage: raw_timings [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]";
+const USAGE: &str =
+    "usage: raw_timings [--max-other-load P] [--rayon] [--samplesort] [--remedies] OUTPUT [KEYS...]";
 const ENERGY: &str = "/sys/class/powercap/intel-rapl:0/energy_uj";
 
 fn main() -> ExitCode {
@@ -157,6 +161,10 @@ struct Capture<'a> {
     settings: &'a BlockSettings,
     sorters: Vec<Sorter>,
     per_key_byte: u64,
+    /// `--max-other-load`.
+    max_load: Option<f64>,
+    /// Inputs left out because other programs stayed above `max_load`.
+    disturbed: usize,
     /// Repetition lines that the file must hold.
     expected_lines: usize,
     failures: usize,
@@ -208,24 +216,52 @@ impl Capture<'_> {
                         split.total_ns, split.bounds_ns, split.count_ns, split.count_passes, split.scatter_ns,
                     )?;
                 }
-                // The peak and the energy cover the warmups, the measured repetitions and the checks of all the
-                // sorters of this input.
-                let reset = reset_peak_resident().map_err(|error| error.to_string());
-                // Right after the reset the peak is the resident memory of the process before the measurement.
-                let before = read("/proc/self/status")
-                    .as_deref()
-                    .and_then(peak_resident_bytes);
-                let energy_before = read_energy(Path::new(ENERGY));
-                let start = ProcessorTime::now();
-                let measured = measure(
-                    input.keys(),
-                    self.settings,
-                    &self.sorters,
-                    WARMUPS,
-                    REPETITIONS,
-                    SEED,
-                );
-                let load = ProcessorTime::others_since(start);
+                let mut attempt = 1;
+                let (reset, before, energy_before, measured, load) = loop {
+                    // The peak and the energy cover the warmups, the measured repetitions and the checks of all the
+                    // sorters of this input, in its kept attempt.
+                    let reset = reset_peak_resident().map_err(|error| error.to_string());
+                    // Right after the reset the peak is the resident memory of the process before the measurement.
+                    let before = read("/proc/self/status")
+                        .as_deref()
+                        .and_then(peak_resident_bytes);
+                    let energy_before = read_energy(Path::new(ENERGY));
+                    let start = ProcessorTime::now();
+                    let measured = measure(
+                        input.keys(),
+                        self.settings,
+                        &self.sorters,
+                        WARMUPS,
+                        REPETITIONS,
+                        SEED,
+                    );
+                    let load = ProcessorTime::others_since(start);
+                    if attempt < LOAD_ATTEMPTS && over_load(&load, self.max_load) {
+                        writeln!(
+                        self.file,
+                        "{{{prefix},\"discarded_attempt\":{attempt},\"other_programs_percent\":{load}}}"
+                    )?;
+                        eprintln!(
+                        "{} {name}, {count} keys: attempt {attempt} discarded, other programs used {load}%",
+                        K::NAME
+                    );
+                        attempt += 1;
+                        continue;
+                    }
+                    break (reset, before, energy_before, measured, load);
+                };
+                if over_load(&load, self.max_load) {
+                    writeln!(
+                        self.file,
+                        "{{{prefix},\"disturbed\":{{\"attempts\":{attempt},\"other_programs_percent\":{load}}}}}"
+                    )?;
+                    eprintln!(
+                        "{} {name}, {count} keys: disturbed, other programs used {load}% in attempt {attempt}",
+                        K::NAME
+                    );
+                    self.disturbed += 1;
+                    continue;
+                }
                 let peak = match &reset {
                     Ok(()) => read("/proc/self/status")
                         .as_deref()
@@ -334,6 +370,7 @@ fn check_file(path: &str, expected: usize) -> Result<Vec<String>, Box<dyn Error>
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let max_load = max_other_load(&mut arguments)?;
     let rayon = arguments
         .next_if(|argument| argument == "--rayon")
         .is_some();
@@ -373,6 +410,8 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         settings: &settings,
         sorters,
         per_key_byte,
+        max_load,
+        disturbed: 0,
         expected_lines: 0,
         failures: 0,
     };
@@ -384,10 +423,11 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         eprintln!("raw_timings: {problem}");
     }
     println!(
-        "{} repetition lines checked, {} problems, {} failed measurements",
+        "{} repetition lines checked, {} problems, {} failed measurements, {} disturbed inputs",
         capture.expected_lines,
         problems.len(),
-        capture.failures
+        capture.failures,
+        capture.disturbed
     );
     if capture.failures > 0 || !problems.is_empty() {
         return Ok(ExitCode::FAILURE);
