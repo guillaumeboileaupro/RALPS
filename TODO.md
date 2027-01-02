@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-78 of 79 top-level tasks are checked on main, and the roadmap marks P01-P13 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+79 of 79 top-level tasks are checked on main, and the roadmap marks P01-P14 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
@@ -1920,13 +1920,13 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   CI evidence: PR #100 at `4f0c10f` passed phase-order, source-layout and tests; Codex reviewed it with no finding;
   merged as `fecddba` at the user's request.
 
-- [ ] P14.3 Measure the samplesort against the standard sorts
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for the comparison with `std` and Rayon.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+- [x] P14.3 Measure the samplesort against the standard sorts
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for the comparison with `std` and Rayon.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Reason: the prototype was measured once, on a loaded machine, without intervals.
   Evidence: `raw_timings` and `scaling_matrix` with `--samplesort` add `samplesort-N` after Rayon, and `uncertainty`
   gives each its speedup over `rayon-N`; `--max-other-load 20` measures an input again, up to 10 times, when other
@@ -1940,3 +1940,6 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   [checks](docs/validation/p14-3-samplesort-timing-checks.txt)).
   Not done: the prototype's gain of 1.1 to 1.5 times is not reproduced; at 100,000 keys the remedies send every
   block to `std`, with the threshold of the union grid; no equality buckets; the retry path was checked by hand only.
+  CI evidence: PR #101 at `e939b79` passed phase-order, source-layout and tests; Codex reviewed `724b8ce` and found
+  that a failed measurement could be discarded as a noisy attempt (P2), fixed by `2b0ca90`; the fix was not reviewed
+  again by Codex; merged as `95be9b5` at the user's request.

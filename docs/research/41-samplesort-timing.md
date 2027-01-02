@@ -137,7 +137,9 @@ MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_mat
 - `crates/ralps-bench/tests/uncertainty.rs`: each `samplesort-N` gets its speedup over `rayon-N`, and a samplesort
   without a Rayon of its size gets none.
 - `crates/ralps-bench/tests/load_retry.rs`: the parsing of `--max-other-load`, the detection of a load above the
-  limit, and a run of `scaling_matrix` under a limit that nothing reaches.
+  limit, and a run of `scaling_matrix` under a limit, where every input ends measured, not run or disturbed. A
+  first version of this test assumed that a limit of 99.9 % is never reached; a load counted in ticks of 10 ms can
+  read 100 % on an input of 1,000 keys, and the test failed once in the CI of PR #102.
 - `load_retry.rs` also checks that a failed measurement is kept whatever the load.
 - Mutation testing: 10 of 10 mutants killed, and the mutant that retries a failed measurement is killed too ([checks](../validation/p14-3-samplesort-timing-checks.txt)).
 
