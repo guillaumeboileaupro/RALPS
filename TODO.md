@@ -1936,7 +1936,7 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   and reverse keys. Across the 77 cells, `samplesort-12` is faster than `rayon-12` on 19, slower on 31, undecided on
   27 (`parallel-12`: 15, 56, 6). It is 1.5 to 2.2 times faster than the parallel recursion. 102 attempts were
   discarded and redone for load, and 6 inputs stayed above 20 % and have no timing; 282 earlier series were
-  discarded. 4 tests added, 10 of 10 mutants killed ([note](docs/research/41-samplesort-timing.md),
+  discarded. 7 tests added, 10 of 10 mutants killed ([note](docs/research/41-samplesort-timing.md),
   [checks](docs/validation/p14-3-samplesort-timing-checks.txt)).
   Not done: the prototype's gain of 1.1 to 1.5 times is not reproduced; at 100,000 keys the remedies send every
   block to `std`, with the threshold of the union grid; no equality buckets; the retry path was checked by hand only.
