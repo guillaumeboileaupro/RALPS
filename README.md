@@ -45,7 +45,7 @@ Test whether adaptive profiling reduces imbalance sufficiently to compensate for
 - [Analytical experiments](experiments/README.md)
 
 ## Current status
-The method is specified and its lemmas have reference tests. `ralps-core` contains a sequential recursion of the method. Its score is not calibrated. `ralps-cpu` contains a parallel recursion, and a parallel samplesort that ties with the parallel standard sort of Rayon on spread keys at 10,000,000 keys and loses to it on repeated keys ([samplesort](docs/research/39-samplesort.md), [timing](docs/research/41-samplesort-timing.md)). In the [scaling matrix](docs/research/25-scaling-matrix.md), 12 workers on 6 cores are 3.8 to 5.6 times faster than one at 10,000,000 keys, and faster than the Rust standard sort only from 1,000,000 keys: at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys). The GPU engine sorts a block, but it is slower than the CPU at every measured size ([negative results](docs/research/30-negative-results.md)). The public API only offers the Rust reference sort.
+The method is specified and its lemmas have reference tests. `ralps-core` contains a sequential recursion of the method. Its score is not calibrated. `ralps-cpu` contains a parallel recursion, and a parallel samplesort that ties with the parallel standard sort of Rayon on spread keys at 10,000,000 keys and loses to it on repeated keys ([samplesort](docs/research/39-samplesort.md), [timing](docs/research/41-samplesort-timing.md)); its frequent keys now get equality buckets, checked on the correctness matrix but not yet timed ([equality buckets](docs/research/42-equality-buckets.md)). In the [scaling matrix](docs/research/25-scaling-matrix.md), 12 workers on 6 cores are 3.8 to 5.6 times faster than one at 10,000,000 keys, and faster than the Rust standard sort only from 1,000,000 keys: at 10,000,000 keys on six inputs (constant, exponential, log-uniform, lognormal, normal and uniform keys). The GPU engine sorts a block, but it is slower than the CPU at every measured size ([negative results](docs/research/30-negative-results.md)). The public API only offers the Rust reference sort.
 
 ```text
 cargo test --all
@@ -70,7 +70,7 @@ The `gpu` feature adds the GPU crate, which computes the bounds, the histogram, 
 
 `python3 experiments/review_claims.py --check` checks each registered claim of the documents against its text and the raw files ([claim review](docs/research/31-claim-review.md)).
 
-`python3 experiments/raw_manifest.py --check` checks the manifest of the 48 raw result files and the command that wrote each one ([commands and manifest](docs/research/32-reproduction.md)); `--history` also checks each commit in a full clone.
+`python3 experiments/raw_manifest.py --check` checks the manifest of the 49 raw result files and the command that wrote each one ([commands and manifest](docs/research/32-reproduction.md)); `--history` also checks each commit in a full clone.
 
 ## Interactive analytical models
 Open locally in a browser. These are analytical illustrations, not measured benchmarks.

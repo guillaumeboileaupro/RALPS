@@ -1,0 +1,48 @@
+commit ad26a52
+
+$ cargo test --locked --release -p ralps-cpu --lib --test samplesort  (the tests of the samplesort shown; every test passed)
+test samplesort::tests::equal_splitters_give_no_tree ... ok
+test samplesort::tests::distinct_splitters_keep_one_bucket_each ... ok
+test samplesort::tests::splitters_that_all_repeat_give_at_most_256_output_buckets ... ok
+test samplesort::tests::a_key_goes_to_the_bucket_of_the_splitters_below_it ... ok
+test samplesort::tests::output_buckets_follow_the_key_order_and_only_frequent_splitters_have_an_equality_bucket ... ok
+test small_blocks_empty_blocks_and_the_depth_bound_use_the_reference ... ok
+test frequent_floats_keep_their_bits_in_equality_buckets ... ok
+test the_remedies_and_the_budget_decide_before_the_split ... ok
+test hard_floats_keep_the_bits_of_the_reference ... ok
+test spread_keys_are_split_and_a_bucket_far_above_its_share_is_split_again ... ok
+test every_distribution_gives_the_bits_of_the_reference_for_every_number_of_workers ... ok
+
+$ cargo test --locked --release -p ralps-bench --test samplesort_matrix --test samplesort_timing
+test the_program_runs_the_samplesort_on_every_pool_and_configuration ... ok
+test every_type_distribution_and_order_passes_and_most_are_split ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+test samplesort_follows_the_earlier_sorters_with_the_same_workers ... ok
+test samplesort_is_named_by_its_workers ... ok
+test samplesort_keeps_the_bits_of_the_reference_sort_and_records_its_splits ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+$ cargo clippy --locked -p ralps-cpu --all-targets -- -D warnings
+exit 0
+
+$ python3 mutate_equal.py .  (each mutant applied alone, then the tests of ralps-cpu above)
+mutant 1: killed: 'equal[index] = if count > 1 {' -> 'equal[index] = if count > 2 {'
+mutant 2: killed: '&self.equal' -> '&self.regular'
+mutant 3: killed: 'if tree.is_equal[index] {' -> 'if false && tree.is_equal[index] {'
+mutant 4: killed: 'is_equal[next] = equality;' -> 'is_equal[next] = false;'
+mutant 5: killed: 'upper.resize(SAMPLE_BUCKETS, last);' -> 'upper.resize(SAMPLE_BUCKETS, first);'
+mutant 6: killed: 'regular[distinct.len()..].fill(above);' -> 'regular[distinct.len()..].fill(0);'
+mutant 7: killed: 'if previous.total_order(&splitter).is_eq()' -> 'if previous.total_order(&splitter).is_le()'
+mutant 8: killed: 'regular[index] = output(&mut is_equal, false);' -> 'regular[index] = output(&mut is_equal, true);'
+8 of 8 mutants killed
+
+$ correctness_matrix --samplesort (with the GPU)
+| Key | Cells | Failures |
+|---|---:|---:|
+| u32 | 6336 | 0 |
+| u64 | 6336 | 0 |
+| i32 | 6336 | 0 |
+| i64 | 6336 | 0 |
+| f32 | 6336 | 0 |
+| f64 | 6336 | 0 |
+| all | 38016 | 0 |

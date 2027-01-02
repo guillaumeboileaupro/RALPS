@@ -579,5 +579,17 @@
   "bytes": 473323,
   "lines": 1160,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p15-1-correctness-matrix.jsonl.gz",
+  "task": "P15.1",
+  "program": "crates/ralps-bench/src/bin/correctness_matrix.rs",
+  "command": "cargo run --release --locked -p ralps-bench --features gpu --bin correctness_matrix -- --samplesort docs/validation/p15-1-correctness-matrix.jsonl && gzip -9 docs/validation/p15-1-correctness-matrix.jsonl",
+  "note": "docs/research/42-equality-buckets.md",
+  "commit": "ad26a52bf9498408f2440223547f16b013ef7845",
+  "sha256": "ffa30dee8771d7ef42b960dadb9cae83dc96955b373e92647d59146d1b62e309",
+  "bytes": 174241,
+  "lines": 39603,
+  "changes": false
  }
 ]
