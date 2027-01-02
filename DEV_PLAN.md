@@ -12,7 +12,7 @@ Provisional estimate of cumulative active agent work, as of 2026-12-24; not meas
 | P12 - Scientific report | 1 h |
 | Total | 6-8 h |
 
-79 of 79 top-level tasks are checked in the current TODO; no task is open. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
+79 of 82 top-level tasks are checked in the current TODO; the open tasks are P15.1 to P15.3, not estimated. These are updated agent-work estimates, not replacements for the initial provisional phase estimates below. The normative phase dependencies and completion checks remain unchanged. Actual device and transfer-inclusive measurements require the Intel UHD Graphics or another supported real GPU; software emulation is not hardware evidence.
 
 Task status and evidence are in [TODO.md](TODO.md). One agent per PR. No sprints. Initial estimates are provisional.
 
@@ -37,6 +37,7 @@ flowchart TD
     P12["P12 - Report<br/>done"]:::done
     P13["P13 - Remedies<br/>done"]:::done
     P14["P14 - Samplesort<br/>done"]:::done
+    P15["P15 - Equality buckets<br/>not started"]:::open
     P01 --> P02
     P02 --> P03
     P03 --> P04
@@ -53,6 +54,7 @@ flowchart TD
     P11 --> P12
     P12 --> P13
     P13 --> P14
+    P14 --> P15
     classDef done fill:#d4edda,stroke:#1e7e34,color:#000
     classDef active fill:#cce5ff,stroke:#004085,color:#000
     classDef suspended fill:#fff3cd,stroke:#b8860b,color:#000
@@ -886,6 +888,44 @@ The union grid of RALPS is slower than sampled splitters (P13.3) and was never m
 - Reason: the prototype was measured once, on a loaded machine, without intervals.
 - Implementation: discard and redo any run disturbed by another load, and record the discarded runs.
 - Verification: every speedup with its interval and verdict, and every check of `experiments` at 0 problems.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+Phase gate: all task evidence reviewed; applicable checks pass; PR and worktree cleanup recorded.
+
+## P15 - Equality buckets
+
+Dependencies: P14. Target: crates/ralps-cpu and crates/ralps-bench. Estimate: not estimated.
+
+The samplesort of P14 ties with Rayon on spread keys at 10,000,000 keys, but reaches only 0.33 to 0.38 of it on duplicate keys and 0.52 to 0.61 on clusters (P14.3). It has no equality buckets, so it keeps splitting and sorting blocks of equal keys. At 100,000 keys it never splits, because the remedies send every block of at most 100,000 keys to `std`, a size that P13.2 measured for the union grid and not for the samplesort. The phase adds equality buckets, measures a threshold for the samplesort and measures it again; it may come out negative.
+
+### P15.1 Add equality buckets to the samplesort
+
+- Scope: When a splitter repeats in the sample, give the keys equal to it a bucket of their own, which is neither sorted nor split again, in the classification and the scatter of the samplesort. Target: crates/ralps-cpu.
+- Prerequisite: P14 evidence reviewed.
+- Reason: on duplicate keys at 10,000,000 keys the samplesort is 86.1 ms against 28.5 ms for Rayon (P14.3).
+- Implementation: no `unsafe`; keep the output and the statistics of the samplesort, and count the equality buckets.
+- Verification: the output equal to `reference_sort` bit for bit on every distribution, with few distinct keys, one heavy key, `NaN` payloads and signed zeros for `f64`; the samplesort cells of the correctness matrix pass; mutants of the equality test killed.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P15.2 Measure a standard threshold for the samplesort
+
+- Scope: Measure the size below which one call of `std` is faster than the samplesort, as P13.2 did for the union grid, and give the samplesort its own threshold instead of `MEASURED_STANDARD_MAX_KEYS`. Target: crates/ralps-cpu and crates/ralps-bench.
+- Prerequisite: P15.1 evidence reviewed.
+- Reason: with the remedies on, the samplesort never splits a block of 100,000 keys, and is 0.29 to 0.56 of Rayon there (P14.3).
+- Implementation: a sweep of sizes with the intervals of `uncertainty`, under `--max-other-load`; keep the threshold of the union grid for the recursion.
+- Verification: the measured threshold with its interval, and the samplesort faster than or undecided against `std` just above it.
+- Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
+- Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
+
+### P15.3 Measure the samplesort again against the standard sorts
+
+- Scope: Measure the samplesort with equality buckets and its threshold against `sort_unstable`, `par_sort_unstable` of Rayon and the recursion of RALPS, with intervals and verdicts, on the scaling matrix and the raw timings, as P14.3 did. Target: crates/ralps-bench.
+- Prerequisite: P15.2 evidence reviewed.
+- Reason: P14.3 is the baseline to compare with; a gain on repeated keys must not cost the spread keys.
+- Implementation: the runs of P14.3 with `--max-other-load 20`; record the discarded attempts and the disturbed inputs.
+- Verification: every speedup with its interval and verdict, the verdicts of P14.3 beside them, and every check of `experiments` at 0 problems.
 - Evidence: changed files, requirement mapping, exact commands, exit status, raw output and unresolved limitations.
 - Stop: do not advance if the contract fails, evidence is missing or hardware is unavailable.
 
