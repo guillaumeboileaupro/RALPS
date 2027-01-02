@@ -87,6 +87,13 @@ with as many workers (P13.6), 12 workers of RALPS are slower on 20 of the 26 inp
 10,000,000 keys they reach 0.76 of Rayon. Rayon with 1 worker is already 1.3 to 11 times faster than the
 sequential recursion ([parallel baseline](38-parallel-baseline.md)).
 
+**N8. The samplesort.** The parallel samplesort of P14 (P14.3) does not beat Rayon either. With 12 workers it ties
+at 10,000,000 keys on spread inputs (median speedup 1.01 for u64 keys and 0.98 for f64 keys, mostly "undecided"),
+and it is slower at 1,000,000 keys (0.84 and 0.88). On duplicate keys it reaches only 0.33 to 0.38 of Rayon, because
+it has no equality buckets. It wins only on constant, sorted and reverse keys, as the parallel recursion did. It is
+1.5 to 2.2 times faster than the parallel recursion. The gain of 1.1 to 1.5 times that the prototype showed was
+not reproduced ([samplesort timing](41-samplesort-timing.md)).
+
 **N5. The GPU.** Each submission costs about 3 ms on the integrated Intel UHD ([crossover](23-gpu-crossover.md),
 consistent with the [GPU costs](20-gpu-costs.md)). Above
 about 1,000,000 keys some cells exceed the leaf capacity of 4,096 keys, and a second level of the recursion multiplies
@@ -131,4 +138,4 @@ python3 -m unittest discover -s experiments
   ([remedies](37-remedies.md)).
 - The bandwidth answer (3) is quoted from P08.5 and is not recomputed by the script.
 - Positive results are not listed here: 12 workers win at 1,000,000 keys and above on spread inputs, and on constant keys at 10,000,000, by 1.38 to 1.71
-  times at 10,000,000 keys. These wins are over `std`; against Rayon they are losses (N7).
+  times at 10,000,000 keys. These wins are over `std`; against Rayon they are losses (N7), and the samplesort only ties (N8).
