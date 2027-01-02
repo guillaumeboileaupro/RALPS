@@ -28,13 +28,23 @@ pub struct SampleStats {
     pub splits: usize,
     /// Number of blocks sorted by [`reference_sort`], reversed or left in place, buckets included.
     pub leaves: usize,
+    /// Number of nonempty equality buckets: leaves whose keys all equal one splitter, left in place (P15.1).
+    pub equal_buckets: usize,
 }
 
 impl SampleStats {
     fn leaf() -> Self {
         Self {
-            splits: 0,
             leaves: 1,
+            ..Self::default()
+        }
+    }
+
+    fn equal_bucket() -> Self {
+        Self {
+            leaves: 1,
+            equal_buckets: 1,
+            ..Self::default()
         }
     }
 
@@ -42,6 +52,7 @@ impl SampleStats {
         Self {
             splits: self.splits + other.splits,
             leaves: self.leaves + other.leaves,
+            equal_buckets: self.equal_buckets + other.equal_buckets,
         }
     }
 }
@@ -59,10 +70,13 @@ impl SampleStats {
 ///   chunks of the presortedness check. The bucket bytes of a split, one byte per key, are not counted.
 ///
 /// A split takes `OVERSAMPLING` keys per bucket at a regular stride, sorts them and keeps every 16th one as
-/// a splitter. The 255 splitters form an implicit tree, and a key reaches its bucket in 8 comparisons
-/// without a branch that depends on it. Bucket `b` holds the keys above splitter `b - 1` and at most
-/// splitter `b`. Each chunk keeps the bucket of each key in one byte and counts its keys per bucket in a
-/// private histogram. The scratch array is then cut into one exclusive slice per chunk and bucket, as in
+/// a splitter. The distinct splitters, padded with the largest one to 255, form an implicit tree, and a key
+/// reaches its bucket in 8 comparisons without a branch that depends on it. A key above distinct splitter
+/// `j - 1` and at most distinct splitter `j` goes to the bucket of `j`, and a key above all of them to the last
+/// bucket. A splitter that occurs at least twice among the 255 is frequent in the block: the keys equal to it
+/// get an equality bucket of their own, right after the bucket of `j`, and that bucket is neither sorted nor
+/// split again (P15.1). Each chunk keeps the bucket of each key in one byte and counts its keys per bucket in
+/// a private histogram. The scratch array is then cut into one exclusive slice per chunk and bucket, as in
 /// [`crate::scatter_chunks`], and each chunk copies its keys into its own slices. Each bucket is then sorted by
 /// [`reference_sort`], or split again when it holds more than 4 times its share and more than
 /// `SAMPLE_MIN_KEYS` keys, and copied back.
@@ -134,12 +148,18 @@ impl Split<'_> {
         let buckets = cut(scratch, &positions)
             .into_iter()
             .zip(cut(keys, &positions));
-        let buckets: Vec<_> = buckets.filter(|(bucket, _)| !bucket.is_empty()).collect();
+        let buckets: Vec<_> = buckets
+            .enumerate()
+            .filter(|(_, (bucket, _))| !bucket.is_empty())
+            .collect();
         let stats = buckets
             .into_par_iter()
             .with_max_len(1)
-            .map(|(bucket, home)| {
-                let stats = if bucket.len() > share && bucket.len() > SAMPLE_MIN_KEYS {
+            .map(|(index, (bucket, home))| {
+                let stats = if tree.is_equal[index] {
+                    // Every key of the bucket equals its splitter, so it is in order.
+                    SampleStats::equal_bucket()
+                } else if bucket.len() > share && bucket.len() > SAMPLE_MIN_KEYS {
                     // The home of the bucket is free until the copy, so it is the scratch of the bucket.
                     self.sort(bucket, home, depth - 1)?
                 } else {
@@ -152,7 +172,7 @@ impl Split<'_> {
             .try_reduce(SampleStats::default, |a, b| Ok(a.add(b)))?;
         Ok(stats.add(SampleStats {
             splits: 1,
-            leaves: 0,
+            ..SampleStats::default()
         }))
     }
 
@@ -211,10 +231,20 @@ fn cut<'a, K>(keys: &'a mut [K], positions: &[usize]) -> Vec<&'a mut [K]> {
     slices
 }
 
-/// The 255 splitters of a split in an implicit tree: node `i` has the children `2 i` and `2 i + 1`, and node
-/// 0 is not used.
+/// The splitters of a split in an implicit tree: node `i` has the children `2 i` and `2 i + 1`, and node 0 is
+/// not used. The tree gives the number of padded distinct splitters below a key; the tables turn it into the
+/// output bucket of the key.
 struct SplitterTree<K> {
     nodes: Vec<K>,
+    /// Distinct splitter `j` at index `j`, then the largest splitter up to index 255.
+    upper: Vec<K>,
+    /// Output bucket of the keys of tree bucket `j` that are not equal to `upper[j]`.
+    regular: [u8; SAMPLE_BUCKETS],
+    /// Output bucket of the keys of tree bucket `j` that are equal to `upper[j]`: its equality bucket, or
+    /// `regular[j]` when splitter `j` has none.
+    equal: [u8; SAMPLE_BUCKETS],
+    /// Whether an output bucket is an equality bucket.
+    is_equal: [bool; SAMPLE_BUCKETS],
 }
 
 impl<K: SortKey> SplitterTree<K> {
@@ -235,18 +265,65 @@ impl<K: SortKey> SplitterTree<K> {
         if first.total_order(&last).is_eq() {
             return None;
         }
+        // Distinct splitters, each with the number of times it occurs.
+        let mut distinct: Vec<(K, usize)> = Vec::with_capacity(splitters.len());
+        for &splitter in &splitters {
+            match distinct.last_mut() {
+                Some((previous, count)) if previous.total_order(&splitter).is_eq() => *count += 1,
+                _ => distinct.push((splitter, 1)),
+            }
+        }
+        let mut upper: Vec<K> = distinct.iter().map(|&(splitter, _)| splitter).collect();
+        upper.resize(SAMPLE_BUCKETS, last);
         let mut nodes = vec![first; SAMPLE_BUCKETS];
-        fill(&mut nodes, &splitters, 1);
-        Some(Self { nodes })
+        fill(&mut nodes, &upper[..SAMPLE_BUCKETS - 1], 1);
+        // Output buckets in key order: the bucket of each distinct splitter, then its equality bucket when it
+        // occurs twice or more, and the bucket above the largest splitter last. A splitter that occurs `c`
+        // times takes `c` of the 255 places, so there are at most 256 output buckets.
+        let mut regular = [0_u8; SAMPLE_BUCKETS];
+        let mut equal = [0_u8; SAMPLE_BUCKETS];
+        let mut is_equal = [false; SAMPLE_BUCKETS];
+        let mut next = 0_usize;
+        let mut output = |is_equal: &mut [bool; SAMPLE_BUCKETS], equality: bool| {
+            is_equal[next] = equality;
+            next += 1;
+            // At most 256 output buckets, as above.
+            (next - 1) as u8
+        };
+        for (index, &(_, count)) in distinct.iter().enumerate() {
+            regular[index] = output(&mut is_equal, false);
+            equal[index] = if count > 1 {
+                output(&mut is_equal, true)
+            } else {
+                regular[index]
+            };
+        }
+        let above = output(&mut is_equal, false);
+        regular[distinct.len()..].fill(above);
+        equal[distinct.len()..].fill(above);
+        Some(Self {
+            nodes,
+            upper,
+            regular,
+            equal,
+            is_equal,
+        })
     }
 
-    /// Bucket of a key: the number of splitters below it.
+    /// Output bucket of a key.
     fn bucket(&self, key: K) -> usize {
         let mut node = 1;
         for _ in 0..SAMPLE_LEVELS {
             node = 2 * node + usize::from(key.total_order(&self.nodes[node]).is_gt());
         }
-        node - SAMPLE_BUCKETS
+        // The number of padded distinct splitters below the key.
+        let below = node - SAMPLE_BUCKETS;
+        let table = if key.total_order(&self.upper[below]).is_eq() {
+            &self.equal
+        } else {
+            &self.regular
+        };
+        usize::from(table[below])
     }
 
     /// Bucket of each key of `chunk`, and the number of keys of `chunk` in each bucket.
@@ -288,6 +365,74 @@ mod tests {
             let below = (1..SAMPLE_BUCKETS as u64).filter(|&b| b * 16 < key).count();
             assert_eq!(tree.bucket(key), below, "key {key}");
         }
+        assert_eq!(tree.bucket(u64::MAX), SAMPLE_BUCKETS - 1);
+    }
+
+    /// A sample of `SAMPLE_BUCKETS * OVERSAMPLING` keys where each value of `heavy` fills `width` places.
+    fn sample_with(heavy: &[u64], width: usize) -> Vec<u64> {
+        let size = SAMPLE_BUCKETS * OVERSAMPLING;
+        let mut keys: Vec<u64> = (0..size as u64).map(|key| key * 10).collect();
+        for (index, &value) in heavy.iter().enumerate() {
+            let start = (index + 1) * size / (heavy.len() + 1);
+            keys[start..start + width].fill(value);
+        }
+        keys.sort_unstable();
+        keys
+    }
+
+    #[test]
+    fn output_buckets_follow_the_key_order_and_only_frequent_splitters_have_an_equality_bucket() {
+        // 3 values that take 100 places each, so about 6 splitters each, and values between them.
+        let heavy = [10_005, 20_005, 30_005];
+        let keys = sample_with(&heavy, 100);
+        let tree = SplitterTree::sample(&keys).unwrap();
+        let mut probes: Vec<u64> = keys
+            .iter()
+            .flat_map(|&key| [key.saturating_sub(1), key, key + 1])
+            .collect();
+        probes.extend([0, u64::MAX]);
+        probes.sort_unstable();
+        let buckets: Vec<usize> = probes.iter().map(|&key| tree.bucket(key)).collect();
+        assert!(
+            buckets.windows(2).all(|pair| pair[0] <= pair[1]),
+            "bucket order"
+        );
+        for (&key, &bucket) in probes.iter().zip(&buckets) {
+            assert_eq!(tree.is_equal[bucket], heavy.contains(&key), "key {key}");
+        }
+        // The keys just below and above a heavy value are in other buckets.
+        for value in heavy {
+            let bucket = tree.bucket(value);
+            assert!(tree.bucket(value - 1) < bucket && bucket < tree.bucket(value + 1));
+        }
+        assert_eq!(
+            tree.is_equal.iter().filter(|&&equal| equal).count(),
+            heavy.len()
+        );
+    }
+
+    #[test]
+    fn splitters_that_all_repeat_give_at_most_256_output_buckets() {
+        // The splitters are 0 once, then 1 to 127 twice each: 128 distinct splitters, 127 equality buckets and
+        // the bucket above 127, which is the last of the 256.
+        let size = SAMPLE_BUCKETS * OVERSAMPLING;
+        let keys: Vec<u64> = (0..size as u64).map(|index| index / 32).collect();
+        let tree = SplitterTree::sample(&keys).unwrap();
+        assert_eq!(tree.bucket(u64::MAX), SAMPLE_BUCKETS - 1);
+        assert_eq!(tree.is_equal.iter().filter(|&&equal| equal).count(), 127);
+        // Each key from 0 to 128 has a bucket of its own, in order; 128 is above every splitter.
+        let buckets: Vec<usize> = (0..=size as u64 / 32).map(|key| tree.bucket(key)).collect();
+        assert!(
+            buckets.windows(2).all(|pair| pair[0] < pair[1]),
+            "{buckets:?}"
+        );
+    }
+
+    #[test]
+    fn distinct_splitters_keep_one_bucket_each() {
+        let keys: Vec<u64> = (0..SAMPLE_BUCKETS as u64 * OVERSAMPLING as u64).collect();
+        let tree = SplitterTree::sample(&keys).unwrap();
+        assert!(!tree.is_equal.contains(&true));
         assert_eq!(tree.bucket(u64::MAX), SAMPLE_BUCKETS - 1);
     }
 

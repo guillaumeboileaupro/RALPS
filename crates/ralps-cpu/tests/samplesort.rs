@@ -124,9 +124,22 @@ fn spread_keys_are_split_and_a_bucket_far_above_its_share_is_split_again() {
     let uniform = check(keys("uniform"), 4, &settings());
     assert_eq!(uniform.splits, 1);
     assert!(uniform.leaves > SAMPLE_BUCKETS / 2, "{uniform:?}");
-    // The bucket of 0 holds a third of the keys. Its own sample sees only 0, so it is one leaf.
+    assert_eq!(uniform.equal_buckets, 0, "{uniform:?}");
+    // A third of the keys are 0: 0 is a frequent splitter, and its keys are one equality bucket.
     let heavy = check(keys("heavy"), 4, &settings());
     assert_eq!(heavy.splits, 1, "{heavy:?}");
+    assert_eq!(heavy.equal_buckets, 1, "{heavy:?}");
+    // Both keys are frequent: two equality buckets, and no other bucket has keys.
+    assert_eq!(
+        check(keys("two distinct"), 4, &settings()),
+        SampleStats {
+            splits: 1,
+            leaves: 2,
+            equal_buckets: 2
+        }
+    );
+    let zipf = check(keys("zipf"), 4, &settings());
+    assert!(zipf.equal_buckets >= 2, "{zipf:?}");
     let narrow = check(keys("narrow"), 4, &settings());
     assert_eq!(narrow.splits, 2, "{narrow:?}");
     // A regular sample of the periodic keys is constant: no split.
@@ -134,7 +147,8 @@ fn spread_keys_are_split_and_a_bucket_far_above_its_share_is_split_again() {
         check(keys("periodic"), 4, &settings()),
         SampleStats {
             splits: 0,
-            leaves: 1
+            leaves: 1,
+            equal_buckets: 0
         }
     );
     assert_eq!(check(&vec![42_u64; KEYS], 4, &settings()).splits, 0);
@@ -188,7 +202,8 @@ fn small_blocks_empty_blocks_and_the_depth_bound_use_the_reference() {
             stats,
             SampleStats {
                 splits: 0,
-                leaves: 1
+                leaves: 1,
+                equal_buckets: 0
             },
             "{count} keys"
         );
@@ -221,4 +236,29 @@ fn the_remedies_and_the_budget_decide_before_the_split() {
     assert_eq!(check(&keys, 2, &tight).splits, 0);
     tight.budget = MemoryBudget::Bytes(KEYS * 8);
     assert_eq!(check(&keys, 2, &tight).splits, 1);
+}
+
+#[test]
+fn frequent_floats_keep_their_bits_in_equality_buckets() {
+    // Frequent NaN payloads of both signs and both zeros, and spread floats between them.
+    let frequent = [
+        f64::from_bits(0x7FF8_0000_0000_0001),
+        f64::from_bits(0xFFF8_0000_0000_0002),
+        -0.0,
+        0.0,
+        1.5,
+    ];
+    let keys: Vec<f64> = random(8, KEYS)
+        .into_iter()
+        .enumerate()
+        .map(|(index, bits)| match index % 4 {
+            0 => frequent[index / 4 % frequent.len()],
+            _ => (bits >> 11) as f64 - (1_u64 << 52) as f64,
+        })
+        .collect();
+    for workers in [1, 3] {
+        let stats = check(&keys, workers, &settings());
+        // Each frequent float has its own equality bucket: -0.0 and 0.0 are distinct keys.
+        assert_eq!(stats.equal_buckets, frequent.len(), "{stats:?}");
+    }
 }

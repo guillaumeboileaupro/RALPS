@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-79 of 82 top-level tasks are checked on main, and the roadmap marks P01-P14 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. P15 adds equality buckets and a threshold measured for the samplesort, then measures it again. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+79 of 82 top-level tasks are checked on main, and the roadmap marks P01-P14 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. P15 adds equality buckets and a threshold measured for the samplesort, then measures it again: P15.1 added the equality buckets. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 15 phases](DEV_PLAN.md#roadmap)**
 
@@ -1957,6 +1957,15 @@ Dependencies: P14; target crates/ralps-cpu and crates/ralps-bench.
   - [ ] Review diff, update documentation and record blockers.
   Reason: on duplicate keys at 10,000,000 keys the samplesort reaches only 0.33 to 0.38 of Rayon, because it keeps
   splitting and sorting blocks of equal keys (P14.3).
+  Evidence: a splitter that occurs twice or more among the 255 of a split gets an equality bucket right after the
+  bucket below it, neither sorted nor split again; the tree holds the distinct splitters, padded with the largest,
+  and one comparison more per key chooses between two tables of output buckets, at most 256. `SampleStats` counts
+  the equality buckets. At `ad26a52`, clean sort code, with the GPU: all 38,016 cells of the correctness matrix pass,
+  the 15,840 samplesort cells included. 4 unit and 1 integration tests added (order of the output buckets, 256
+  buckets, frequent `u64` and `f64` keys with NaN payloads and both zeros), 8 of 8 mutants killed
+  ([note](docs/research/42-equality-buckets.md), [checks](docs/validation/p15-1-equality-checks.txt)).
+  Not done: no timing (P15.3); the matrix does not record the equality buckets; the extra comparison runs on every
+  key.
 
 - [ ] P15.2 Measure a standard threshold for the samplesort
   - [ ] Review prerequisite evidence and current implementation.
