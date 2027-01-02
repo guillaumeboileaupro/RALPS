@@ -2,11 +2,18 @@
 //! and the parallel recursion with 1, 2, 4, 8 and all the logical processors, on 13 inputs of u64 keys and sizes by
 //! powers of ten.
 //!
-//! Usage: `scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]`
+//! Usage: `scaling_matrix [--max-other-load P] [--rayon] [--samplesort] [--remedies] [--detect-presorted]
+//! [--standard-max-keys N] OUTPUT [KEYS...]`
 //!
+//! `--max-other-load P` measures an input again when other programs used more than P % of the machine during its
+//! measurement, up to `LOAD_ATTEMPTS` times; each discarded attempt is a line with `discarded_attempt`, and an input
+//! that stays above P is a line with `disturbed` and no timing (P14.3). A failed measurement is reported as a failure,
+//! whatever the load, and never measured again.
 //! `--rayon` adds `par_sort_unstable_by` of Rayon with the same numbers of workers after the other sorters, as the
 //! parallel standard sort (P13.6), and a column with the speedup of each parallel recursion over Rayon with as many
 //! workers.
+//! `--samplesort` adds the samplesort of `ralps-cpu` with the same numbers of workers after them (P14.3); with
+//! `--rayon` it gets its speedup over Rayon with as many workers too.
 //! `--remedies` turns on the remedies of P13.1 and P13.2 together, with the measured size of P13.2 (P13.5).
 //! With `--detect-presorted`, every recursion first checks whether its block is already in order (P13.1). With
 //! `--standard-max-keys N`, every recursion sorts a block of at most N keys with the standard sort (P13.2). The
@@ -37,12 +44,13 @@ use ralps_bench::{
 mod common;
 
 use common::{
-    environment, matrix_inputs, matrix_sorters, settings, with_remedies, ProcessorTime,
-    REPETITIONS, SEED, WARMUPS,
+    environment, load_decision, matrix_inputs, matrix_sorters, max_other_load, settings,
+    with_remedies, LoadDecision, ProcessorTime, REPETITIONS, SEED, WARMUPS,
 };
 
 const USAGE: &str =
-    "usage: scaling_matrix [--rayon] [--remedies] [--detect-presorted] [--standard-max-keys N] OUTPUT [KEYS...]";
+    "usage: scaling_matrix [--max-other-load P] [--rayon] [--samplesort] [--remedies] [--detect-presorted] \
+                     [--standard-max-keys N] OUTPUT [KEYS...]";
 const SIZES: [usize; 6] = [1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000];
 const KEY_BYTES: usize = std::mem::size_of::<u64>();
 
@@ -81,8 +89,12 @@ fn rayon_cell(rayon: bool) -> &'static str {
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1).peekable();
+    let max_load = max_other_load(&mut arguments)?;
     let rayon = arguments
         .next_if(|argument| argument == "--rayon")
+        .is_some();
+    let samplesort = arguments
+        .next_if(|argument| argument == "--samplesort")
         .is_some();
     let remedies = arguments
         .next_if(|argument| argument == "--remedies")
@@ -108,7 +120,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     if remedies {
         settings = with_remedies(settings);
     }
-    let sorters = matrix_sorters(processors, rayon);
+    let sorters = matrix_sorters(processors, rayon, samplesort);
 
     // `create_new` never replaces earlier results.
     let mut file = File::create_new(&path)?;
@@ -131,6 +143,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     );
     println!("|---|---:|---|---:|---:|---:|---:|{rayon_rule}");
     let mut failures = 0_usize;
+    let mut disturbed = 0_usize;
     for &count in &sizes {
         for (name, distribution, order) in matrix_inputs(0_u64, u64::MAX, 1_000_000) {
             if let Err(reason) = host_run_fits(available_memory(), count, KEY_BYTES, per_key_byte) {
@@ -149,16 +162,46 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 seed: SEED,
             }
             .build()?;
-            let start = ProcessorTime::now();
-            let measured = measure(
-                input.keys(),
-                &settings,
-                &sorters,
-                WARMUPS,
-                REPETITIONS,
-                SEED,
-            );
-            let load = ProcessorTime::others_since(start);
+            let mut attempt = 1;
+            let (measured, load) = loop {
+                let start = ProcessorTime::now();
+                let measured = measure(
+                    input.keys(),
+                    &settings,
+                    &sorters,
+                    WARMUPS,
+                    REPETITIONS,
+                    SEED,
+                );
+                let load = ProcessorTime::others_since(start);
+                if load_decision(measured.is_ok(), attempt, &load, max_load) == LoadDecision::Retry
+                {
+                    writeln!(
+                        file,
+                        "{{\"input\":\"{name}\",\"count\":{count},\"discarded_attempt\":{attempt},\
+                         \"other_programs_percent\":{load}}}"
+                    )?;
+                    eprintln!("{name}, {count} keys: attempt {attempt} discarded, other programs used {load}%");
+                    attempt += 1;
+                    continue;
+                }
+                break (measured, load);
+            };
+            if load_decision(measured.is_ok(), attempt, &load, max_load) == LoadDecision::Disturbed
+            {
+                disturbed += 1;
+                writeln!(
+                    file,
+                    "{{\"input\":\"{name}\",\"count\":{count},\"disturbed\":{{\"attempts\":{attempt},\
+                     \"other_programs_percent\":{load}}}}}"
+                )?;
+                eprintln!("{name}, {count} keys: disturbed, other programs used {load}% in attempt {attempt}");
+                println!(
+                    "| {name} | {count} | all | DISTURBED | | | |{}",
+                    rayon_cell(rayon)
+                );
+                continue;
+            }
             let results = match measured {
                 Ok(results) => results,
                 Err(error) => {
@@ -189,6 +232,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             let reference = median(Sorter::Reference).unwrap_or(f64::NAN);
             let one_worker = median(Sorter::Parallel(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
             let one_rayon = median(Sorter::Rayon(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
+            let one_sample = median(Sorter::Samplesort(NonZeroUsize::MIN)).unwrap_or(f64::NAN);
             let ratio =
                 |value: Option<f64>| value.map_or("n/a".to_string(), |value| format!("{value:.2}"));
             for result in &results {
@@ -207,11 +251,12 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 let over_one = match result.sorter {
                     Sorter::Parallel(_) => ratio(speedup(one_worker, middle)),
                     Sorter::Rayon(_) => ratio(speedup(one_rayon, middle)),
+                    Sorter::Samplesort(_) => ratio(speedup(one_sample, middle)),
                     _ => String::new(),
                 };
                 let over_rayon = match (rayon, result.sorter) {
                     (false, _) => String::new(),
-                    (true, Sorter::Parallel(workers)) => {
+                    (true, Sorter::Parallel(workers) | Sorter::Samplesort(workers)) => {
                         let baseline = median(Sorter::Rayon(workers)).unwrap_or(f64::NAN);
                         format!(" {} |", ratio(speedup(baseline, middle)))
                     }
@@ -226,6 +271,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 );
             }
         }
+    }
+    if disturbed > 0 {
+        eprintln!("scaling_matrix: {disturbed} inputs disturbed, without timing");
     }
     if failures > 0 {
         eprintln!("scaling_matrix: {failures} measurements failed");

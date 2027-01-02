@@ -124,13 +124,16 @@ pub fn with_remedies(settings: BlockSettings) -> BlockSettings {
 
 /// The sorters of the matrices: `std`, the sequential recursion and the parallel recursion with each number of
 /// workers of `matrix_workers`. With `rayon`, the parallel standard sort of Rayon follows with the same numbers of
-/// workers (P13.6), so the earlier sorters keep their place.
-pub fn matrix_sorters(processors: NonZeroUsize, rayon: bool) -> Vec<Sorter> {
+/// workers (P13.6), then with `samplesort` the samplesort (P14.3), so the earlier sorters keep their place.
+pub fn matrix_sorters(processors: NonZeroUsize, rayon: bool, samplesort: bool) -> Vec<Sorter> {
     let workers = matrix_workers(processors);
     let mut sorters = vec![Sorter::Reference, Sorter::Sequential];
     sorters.extend(workers.iter().copied().map(Sorter::Parallel));
     if rayon {
-        sorters.extend(workers.into_iter().map(Sorter::Rayon));
+        sorters.extend(workers.iter().copied().map(Sorter::Rayon));
+    }
+    if samplesort {
+        sorters.extend(workers.into_iter().map(Sorter::Samplesort));
     }
     sorters
 }
@@ -152,6 +155,68 @@ fn file_value(path: &str, key: &str) -> String {
     let line = text.lines().find(|line| line.contains(key));
     let value = line.map(|line| line.rsplit(':').next().unwrap_or(line).trim());
     value.unwrap_or("unknown").to_string()
+}
+
+/// Attempts of one input under `--max-other-load` before it is recorded as disturbed (P14.3).
+pub const LOAD_ATTEMPTS: usize = 10;
+
+/// `--max-other-load P` at the front of `arguments`: the largest part of the machine, in percent, that other
+/// programs may use during the measurement of an input, or `None` without the flag.
+pub fn max_other_load(
+    arguments: &mut std::iter::Peekable<impl Iterator<Item = String>>,
+) -> Result<Option<f64>, String> {
+    if arguments
+        .next_if(|argument| argument == "--max-other-load")
+        .is_none()
+    {
+        return Ok(None);
+    }
+    let value = arguments
+        .next()
+        .ok_or("--max-other-load needs a percentage")?;
+    match value.parse::<f64>() {
+        Ok(limit) if (0.0..100.0).contains(&limit) => Ok(Some(limit)),
+        _ => Err(format!(
+            "--max-other-load {value}: not a percentage from 0 to 100"
+        )),
+    }
+}
+
+/// Whether `load`, a value of [`ProcessorTime::others_since`], is above `limit`. An unknown load or no limit is
+/// never above.
+pub fn over_load(load: &str, limit: Option<f64>) -> bool {
+    match (limit, load.parse::<f64>()) {
+        (Some(limit), Ok(load)) => load > limit,
+        _ => false,
+    }
+}
+
+/// What to do with one measured attempt of an input under `--max-other-load`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadDecision {
+    /// Keep the attempt: it is below the limit, or its measurement failed and the failure must be reported.
+    Keep,
+    /// Discard the attempt and measure the input again.
+    Retry,
+    /// Record the input as disturbed, without timing: the last attempt is still above the limit.
+    Disturbed,
+}
+
+/// The decision for attempt `attempt` (from 1) whose measurement succeeded or not and saw `load`. A failed
+/// measurement is always kept, whatever the load, so that no error is hidden by a retry (P14.3).
+pub fn load_decision(
+    measured: bool,
+    attempt: usize,
+    load: &str,
+    limit: Option<f64>,
+) -> LoadDecision {
+    if !measured || !over_load(load, limit) {
+        LoadDecision::Keep
+    } else if attempt < LOAD_ATTEMPTS {
+        LoadDecision::Retry
+    } else {
+        LoadDecision::Disturbed
+    }
 }
 
 /// Processor time since the start of the system, in clock ticks.

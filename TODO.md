@@ -2,7 +2,7 @@
 
 ## Status - 2026-12-30
 
-77 of 79 top-level tasks are checked on main, and the roadmap marks P01-P13 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it and P14.2 checked it on the correctness matrix. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
+78 of 79 top-level tasks are checked on main, and the roadmap marks P01-P13 done. P13 adds the 5 remedies proposed by the negative results; P13.1 (presorted input), P13.2 (standard sort below a measured size) and P13.4 (GPU global leaves) are done, P13.5 measured them together, and P13.3 (sampled splitters as a candidate) was measured as a negative result. P13.6 measured the parallel sort of Rayon as a baseline, which beats RALPS on most inputs, and P14 replaces the union grid by a parallel samplesort: P14.1 added it, P14.2 checked it on the correctness matrix, and P14.3 measured it: it ties with Rayon on spread keys at 10,000,000 keys and loses on repeated keys. The earlier [planning estimate](DEV_PLAN.md#remaining-work-estimate---2026-12-24) of 2026-12-24 is kept for the record. All measurements come from one laptop (Intel Core i7-10850H, 6 cores) with an integrated Intel UHD Graphics. CUDA, a discrete or NVIDIA GPU, other machines and the baselines of the benchmark protocol other than the Rust standard sort and the parallel sort of Rayon were not measured; see the [negative results](docs/research/30-negative-results.md), the [claim review](docs/research/31-claim-review.md) and the [raw manifest](docs/research/32-reproduction.md).
 
 **[Roadmap of the 14 phases](DEV_PLAN.md#roadmap)**
 
@@ -1902,13 +1902,13 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   CI evidence: PR #99 at `7a89253` passed phase-order (rerun once #98 had closed P13), source-layout and tests;
   Codex reviewed it with no finding; merged as `634ba9f` at the user's request.
 
-- [ ] P14.2 Check the samplesort on the correctness matrix
-  - [ ] Review prerequisite evidence and current implementation.
-  - [ ] Specify input/output contract and failure behavior for the samplesort on every cell of the correctness matrix.
-  - [ ] Implement or document the contract in crates/ralps-bench.
-  - [ ] Add targeted nominal and adversarial verification.
-  - [ ] Execute applicable checks and attach raw evidence.
-  - [ ] Review diff, update documentation and record blockers.
+- [x] P14.2 Check the samplesort on the correctness matrix
+  - [x] Review prerequisite evidence and current implementation.
+  - [x] Specify input/output contract and failure behavior for the samplesort on every cell of the correctness matrix.
+  - [x] Implement or document the contract in crates/ralps-bench.
+  - [x] Add targeted nominal and adversarial verification.
+  - [x] Execute applicable checks and attach raw evidence.
+  - [x] Review diff, update documentation and record blockers.
   Reason: the prototype was checked only against `sort_unstable` on 7 distributions.
   Evidence: `correctness_matrix --samplesort` adds `samplesort-N` on each pool of both configurations. At `90b63ee`,
   clean sort code, with the GPU: all 38,016 cells pass both oracles, the 15,840 samplesort cells included (3,960 of
@@ -1917,6 +1917,8 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   ([note](docs/research/40-samplesort-correctness.md), [checks](docs/validation/p14-2-samplesort-checks.txt)).
   Not done: the matrix does not record the splits; no size above 1,000,000 keys; the remedies are not on in the
   matrix cells.
+  CI evidence: PR #100 at `4f0c10f` passed phase-order, source-layout and tests; Codex reviewed it with no finding;
+  merged as `fecddba` at the user's request.
 
 - [ ] P14.3 Measure the samplesort against the standard sorts
   - [ ] Review prerequisite evidence and current implementation.
@@ -1926,3 +1928,15 @@ Dependencies: P13; target crates/ralps-cpu and crates/ralps-bench.
   - [ ] Execute applicable checks and attach raw evidence.
   - [ ] Review diff, update documentation and record blockers.
   Reason: the prototype was measured once, on a loaded machine, without intervals.
+  Evidence: `raw_timings` and `scaling_matrix` with `--samplesort` add `samplesort-N` after Rayon, and `uncertainty`
+  gives each its speedup over `rayon-N`; `--max-other-load 20` measures an input again, up to 10 times, when other
+  programs used more than 20 % of the machine. At `4b5119b`, clean sort code, remedies on: with 12 workers the
+  samplesort ties with Rayon at 10,000,000 keys (median 1.01 for u64, 0.98 for f64, mostly "undecided"), is slower at
+  1,000,000 keys (0.84, 0.88), and reaches 0.33 to 0.38 of Rayon on duplicate keys; it wins only on constant, sorted
+  and reverse keys. Across the 77 cells, `samplesort-12` is faster than `rayon-12` on 19, slower on 31, undecided on
+  27 (`parallel-12`: 15, 56, 6). It is 1.5 to 2.2 times faster than the parallel recursion. 102 attempts were
+  discarded and redone for load, and 6 inputs stayed above 20 % and have no timing; 282 earlier series were
+  discarded. 7 tests added, 10 of 10 mutants killed ([note](docs/research/41-samplesort-timing.md),
+  [checks](docs/validation/p14-3-samplesort-timing-checks.txt)).
+  Not done: the prototype's gain of 1.1 to 1.5 times is not reproduced; at 100,000 keys the remedies send every
+  block to `std`, with the threshold of the union grid; no equality buckets; the retry path was checked by hand only.

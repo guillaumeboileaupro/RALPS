@@ -7,9 +7,10 @@
   "evidence": [
    "docs/research/30-negative-results.md",
    "docs/research/25-scaling-matrix.md",
-   "docs/research/38-parallel-baseline.md"
+   "docs/research/38-parallel-baseline.md",
+   "docs/research/41-samplesort-timing.md"
   ],
-  "reason": "12 workers beat std only from 1,000,000 keys on spread inputs; against par_sort_unstable_by of Rayon with as many workers, 12 workers are slower on 20 of the 26 inputs at 1,000,000 keys."
+  "reason": "12 workers beat std only from 1,000,000 keys on spread inputs; against par_sort_unstable_by of Rayon with as many workers, 12 workers are slower on 20 of the 26 inputs at 1,000,000 keys.; the parallel samplesort of P14 ties with Rayon on spread keys at 10,000,000 keys and is slower at 1,000,000 keys and on repeated keys."
  },
  {
   "id": "C02",

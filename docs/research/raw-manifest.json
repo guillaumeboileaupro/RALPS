@@ -543,5 +543,41 @@
   "bytes": 174241,
   "lines": 39603,
   "changes": false
+ },
+ {
+  "path": "docs/validation/p14-3-raw.jsonl",
+  "task": "P14.3",
+  "program": "crates/ralps-bench/src/bin/raw_timings.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --features gpu --bin raw_timings -- --max-other-load 20 --rayon --samplesort --remedies docs/validation/p14-3-raw.jsonl 100000 1000000 10000000",
+  "note": "docs/research/41-samplesort-timing.md",
+  "commit": "4b5119b45317cd5f79c9b20eaf47412224972f4d",
+  "sha256": "ab62a8fe98063bacf76099cb70a466bf68bc856fb2b9ac620066284b1ac3efc6",
+  "bytes": 3467252,
+  "lines": 15367,
+  "changes": false
+ },
+ {
+  "path": "docs/validation/p14-3-uncertainty.jsonl",
+  "task": "P14.3",
+  "program": "crates/ralps-bench/src/bin/uncertainty.rs",
+  "command": "cargo run --release --locked -p ralps-bench --bin uncertainty -- docs/validation/p14-3-raw.jsonl docs/validation/p14-3-uncertainty.jsonl",
+  "note": "docs/research/41-samplesort-timing.md",
+  "source": "docs/validation/p14-3-raw.jsonl",
+  "commit": "4b5119b45317cd5f79c9b20eaf47412224972f4d",
+  "sha256": "4823a8ce079107c04a0693ba594cddf85fdd9c3b262c5e52929188e542686d82",
+  "bytes": 632358,
+  "lines": 1310
+ },
+ {
+  "path": "docs/validation/p14-3-scaling.jsonl",
+  "task": "P14.3",
+  "program": "crates/ralps-bench/src/bin/scaling_matrix.rs",
+  "command": "MALLOC_ARENA_MAX=1 cargo run --release --locked -p ralps-bench --bin scaling_matrix -- --max-other-load 20 --rayon --samplesort --remedies docs/validation/p14-3-scaling.jsonl 1000 10000 100000 1000000 10000000",
+  "note": "docs/research/41-samplesort-timing.md",
+  "commit": "4b5119b45317cd5f79c9b20eaf47412224972f4d",
+  "sha256": "d223db9101354d123174bcc6036b777365b2e5f3e4ccde251a80f4179581362d",
+  "bytes": 473323,
+  "lines": 1160,
+  "changes": false
  }
 ]

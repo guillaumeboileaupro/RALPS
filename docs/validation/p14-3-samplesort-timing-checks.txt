@@ -1,0 +1,67 @@
+commit 4b5119b (the measurements ran on it; the samplesort sorter is from 9f601d6)
+
+$ cargo test --locked --release -p ralps-bench --test samplesort_timing --test load_retry --test uncertainty --test rayon_baseline
+running 3 tests
+test only_a_known_load_above_the_limit_is_over ... ok
+test the_limit_is_read_at_the_front_and_leaves_the_other_arguments ... ok
+test scaling_matrix_refuses_a_wrong_limit_and_keeps_every_input_below_a_high_one ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+running 3 tests
+test rayon_follows_the_earlier_sorters_with_the_same_workers ... ok
+test rayon_is_named_by_its_workers ... ok
+test rayon_keeps_the_bits_of_the_reference_sort ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+running 3 tests
+test samplesort_follows_the_earlier_sorters_with_the_same_workers ... ok
+test samplesort_is_named_by_its_workers ... ok
+test samplesort_keeps_the_bits_of_the_reference_sort_and_records_its_splits ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+running 13 tests
+test a_speedup_without_values_or_with_a_zero_time_is_refused ... ok
+test a_raw_timing_line_is_read_again ... ok
+test the_median_interval_of_ten_repetitions_is_the_second_and_ninth_values ... ok
+test top_level_fields_keep_nested_values_whole ... ok
+test the_rank_follows_the_exact_binomial_law ... ok
+test the_bootstrap_depends_only_on_its_seed ... ok
+test the_bootstrap_percentiles_are_those_of_the_resampled_ratios ... ok
+test too_few_values_or_a_wrong_level_give_no_interval ... ok
+test the_speedup_interval_separates_faster_slower_and_undecided ... ok
+test the_program_writes_one_line_per_cell ... ok
+test the_program_fails_on_a_broken_raw_file ... ok
+test the_program_compares_each_samplesort_with_rayon_of_as_many_workers ... ok
+test the_program_compares_each_parallel_recursion_with_rayon_of_as_many_workers ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+$ cargo clippy --locked -p ralps-bench --all-targets -- -D warnings
+exit 0
+
+$ python3 mutate_timing.py .  (each mutant applied alone, then its tests)
+mutant 1 (samplesort_timing): killed: 'Self::Samplesort(workers) => write!(f, "samplesort-{workers}"),' -> 'Self::Samplesort(workers) => write!(f, "parallel-{workers}"),'
+mutant 2 (samplesort_timing): killed: 'ralps_cpu::samplesort(pool, keys, settings).map_err' -> 'ralps_cpu::samplesort(pool, &mut keys[..0], settings).map_err'
+mutant 3 (samplesort_timing): killed: 'splits: stats.splits,' -> 'splits: 0,'
+mutant 4 (samplesort_timing): killed: 'sample_leaves: Some(stats.leaves),' -> 'sample_leaves: None,'
+mutant 5 (samplesort_timing): killed: 'sorters.extend(workers.into_iter().map(Sorter::Samplesort));' -> 'sorters.extend(workers.into_iter().skip(1).map(Sorter::Samplesort));'
+mutant 6 (uncertainty): killed: 'const OVER_RAYON: [&str; 2] = ["parallel-", "samplesort-"];' -> 'const OVER_RAYON: [&str; 2] = ["parallel-", "parallel-"];'
+mutant 7 (load_retry): killed: '(Some(limit), Ok(load)) => load > limit,' -> '(Some(limit), Ok(load)) => load >= limit,'
+mutant 8 (load_retry): killed: '_ => false,' -> '_ => true,'
+mutant 9 (load_retry): killed: 'Ok(limit) if (0.0..100.0).contains(&limit)' -> 'Ok(limit) if (0.0..=100.0).contains(&limit)'
+mutant 10 (load_retry): killed: 'let max_load = max_other_load(&mut arguments)?;' -> 'let max_load = max_other_load(&mut arguments).unwrap_or(None);'
+10 of 10 mutants killed
+
+$ scaling_matrix --max-other-load 0 OUT 1000  (by hand: the retry path)
+exit 0; 7 discarded_attempt lines, 0 disturbed inputs, 91 timing lines; the kept inputs report 0.0 %
+
+commit 2b0ca90 (fix: a failed measurement is never retried; Codex review of PR #101)
+
+$ cargo test --locked --release -p ralps-bench --test load_retry
+test a_failed_measurement_is_kept_whatever_the_load ... ok
+test only_a_known_load_above_the_limit_is_over ... ok
+test the_limit_is_read_at_the_front_and_leaves_the_other_arguments ... ok
+test scaling_matrix_refuses_a_wrong_limit_and_keeps_every_input_below_a_high_one ... ok
+test result: ok. 4 passed; 0 failed
+
+mutant: 'if !measured || !over_load(load, limit) {' -> 'if !over_load(load, limit) {': killed
+
+$ MALLOC_ARENA_MAX=1 raw_timings --rayon --samplesort --remedies OUT 1000000  (outside the repository, no load limit)
+exit 0
+4420 repetition lines checked, 0 problems, 0 failed measurements, 0 disturbed inputs

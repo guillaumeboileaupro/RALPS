@@ -7,7 +7,8 @@
 //! statistics of the median; for each sorter other than `std`, the speedup over `std` on the same input, its 95 %
 //! percentile bootstrap interval (10,000 resamples, seed 42) and a verdict: faster, slower or undecided. When RAW
 //! has the parallel standard sort of Rayon (`raw_timings --rayon`, P13.6), each parallel recursion also gets its
-//! speedup over Rayon with as many workers, with its interval and verdict, in the fields that start with `rayon_`.
+//! speedup over Rayon with as many workers, with its interval and verdict, in the fields that start with `rayon_`;
+//! so does each samplesort (`raw_timings --samplesort`, P14.3).
 //!
 //! The file OUTPUT must not exist. Its first line names the source, its commit and the method; then one line per
 //! cell. A repetition line is a JSON object with a `repetition` key. The program exits with status 1 when:
@@ -32,8 +33,8 @@ use ralps_bench::{
 
 const USAGE: &str = "usage: uncertainty RAW OUTPUT";
 const BASELINE: &str = "std";
-/// Prefix of the sorters that the speedup over Rayon is computed for, and of the Rayon sorters.
-const PARALLEL: &str = "parallel-";
+/// Prefixes of the sorters that the speedup over Rayon is computed for, and of the Rayon sorters.
+const OVER_RAYON: [&str; 2] = ["parallel-", "samplesort-"];
 const RAYON: &str = "rayon-";
 const SEED: u64 = 42;
 
@@ -280,7 +281,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             workers: 1,
             ..(*key).clone()
         };
-        let rayon = match key.sorter.strip_prefix(PARALLEL) {
+        let workers = OVER_RAYON
+            .iter()
+            .find_map(|prefix| key.sorter.strip_prefix(prefix));
+        let rayon = match workers {
             Some(workers) => report.cells.get(&CellKey {
                 sorter: format!("{RAYON}{workers}"),
                 ..(*key).clone()
